@@ -75,9 +75,9 @@ with Anthropic's streamed text and tool-call arguments handled per content
 block; only the `[DONE]` terminator is kept as written. Every request body and
 every stream event in these corpora is a JSON object. The export rebuilds each
 stream's framing: every frame is written back as its `event:` (masked unless a
-protocol defines the name) and one `data:` field, so SSE comments and `id:`
-fields are dropped and multi-line data is joined. Only `--raw` (below) skips
-redaction. Filler is expanded from a keyed hash of the *whole*
+protocol defines the name) and a `data:` field for each line of its data. SSE
+comments and `id:` fields are dropped, and JSON data is re-encoded on one line.
+Only `--raw` (below) skips redaction. Filler is expanded from a keyed hash of the *whole*
 string rather than per word, so it is not a substitution cipher.
 
 Exports use a random per-export key that is never written down, and redact

@@ -78,9 +78,9 @@ defmodule Ixway.Observe.Redactor do
   bodies. Undecodable bodies go through `text/2`. The last two also apply
   to individual frame payloads, except the `[DONE]` terminator.
   Each frame is written back as its `event:`, masked unless a protocol
-  defines that name, and one `data:` field.
-  Comments, `id:` and other fields are dropped and multi-line data is
-  joined with newlines.
+  defines that name, and a `data:` field for each line of its data, so a
+  reader gets the same lines back. JSON data is re-encoded on one line.
+  Comments, `id:` and other fields are dropped.
   """
 
   alias Ixway.Dialect.SSE
@@ -389,8 +389,17 @@ defmodule Ixway.Observe.Redactor do
     end
   end
 
-  defp frame(nil, data), do: "data: #{data}\n\n"
-  defp frame(event, data), do: "event: #{event}\ndata: #{data}\n\n"
+  # A reader joins an event's `data:` fields with newlines and ignores a line
+  # without a field name, so each line of the data needs its own field. A value
+  # that ends in a bare carriage return would merge with a plain newline into
+  # one CRLF; ending the frame's lines with CRLF keeps the two apart.
+  defp frame(event, data) do
+    fields = data |> String.split("\n") |> Enum.map(&"data: #{&1}")
+    fields = if event, do: ["event: #{event}" | fields], else: fields
+    line_end = if Enum.any?(fields, &String.contains?(&1, "\r")), do: "\r\n", else: "\n"
+
+    Enum.map_join(fields, &(&1 <> line_end)) <> line_end
+  end
 
   defp weave(<<>>, _filler, acc), do: acc
 

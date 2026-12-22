@@ -380,6 +380,35 @@ defmodule Ixway.Observe.RedactorTest do
       assert String.ends_with?(redacted, "data: [DONE]\n\n")
     end
 
+    test "opaque data keeps its lines, blank ones included, and its events" do
+      for {name, input, events} <- [
+            {"multiline", "data: first\ndata: second\n\n", [{nil, "first\nsecond"}]},
+            {"CRLF", "data: first\r\ndata: second\r\n\r\n", [{nil, "first\nsecond"}]},
+            {"blank line", "data: first\ndata:\ndata: third\n\n", [{nil, "first\n\nthird"}]},
+            {"blank at each end", "data:\ndata: middle\ndata:\n\n", [{nil, "\nmiddle\n"}]},
+            {"only an empty line", "data:\n\n", [{nil, ""}]},
+            {"leading spaces", "data:   first\ndata:\tsecond\n\n", [{nil, "  first\n\tsecond"}]},
+            {"bare carriage returns", "data: a\rb\r\r\ndata: c\r\r\n\r\n",
+             [{nil, "a\rb\r\nc\r"}]},
+            {"named, then the terminator",
+             "event: ping\ndata: first\ndata: second\n\ndata: [DONE]\n\n",
+             [{"ping", "first\nsecond"}, {nil, "[DONE]"}]}
+          ] do
+        # The input means what the table says it does.
+        assert input |> SSE.parse() |> Enum.map(&{&1.event, &1.data}) == events, name
+
+        redacted = Redactor.sse(input, @key)
+        refute redacted =~ ~r/first|second|middle|third/, name
+
+        assert redacted |> SSE.parse() |> Enum.map(&{&1.event, &1.data}) ==
+                 Enum.map(events, fn
+                   {event, "[DONE]"} -> {event, "[DONE]"}
+                   {event, data} -> {event, Redactor.text(data, @key)}
+                 end),
+               name
+      end
+    end
+
     test "protocol names in a payload or in streamed arguments don't shield content" do
       payload = %{"messages" => [%{"role" => "user", "name" => "Synthetic Person"}]}
 
