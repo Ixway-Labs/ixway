@@ -24,7 +24,7 @@ defmodule Ixway.Observe.Redactor do
     * **Schema is preserved**, because every parser downstream walks keys and
       dispatches on `type`. Values are what gets destroyed.
 
-  Filler is expanded from a keyed hash of the *whole* string rather than per
+  Filler is expanded from one keyed hash of the *whole* string rather than per
   word. Per-word substitution would preserve length and identity just as well
   while leaving a substitution cipher that frequency analysis undoes.
 
@@ -269,43 +269,41 @@ defmodule Ixway.Observe.Redactor do
     events = SSE.parse_json(body)
     replacements = Map.merge(tool_input_fragments(events, key), text_fragments(events, key))
 
-    {frames, _consumed} =
-      Enum.map_reduce(events, %{}, fn event, consumed ->
-        redact_frame(event, consumed, replacements, key)
-      end)
+    {frames, _unused} =
+      Enum.map_reduce(events, replacements, &redact_frame(&1, &2, key))
 
     Enum.join(frames)
   end
 
-  defp redact_frame(%{data: "[DONE]"} = raw, consumed, _replacements, key),
-    do: {frame(event_name(raw, key), "[DONE]"), consumed}
+  defp redact_frame(%{data: "[DONE]"} = raw, replacements, key),
+    do: {frame(event_name(raw, key), "[DONE]"), replacements}
 
-  defp redact_frame(%{json: nil, data: data} = raw, consumed, _replacements, key) do
+  defp redact_frame(%{json: nil, data: data} = raw, replacements, key) do
     payload =
       case Jason.decode(data) do
         {:ok, decoded} -> Jason.encode!(value(decoded, key))
         {:error, _} -> text(data, key)
       end
 
-    {frame(event_name(raw, key), payload), consumed}
+    {frame(event_name(raw, key), payload), replacements}
   end
 
-  defp redact_frame(%{json: json} = raw, consumed, replacements, key) do
+  defp redact_frame(%{json: json} = raw, replacements, key) do
     case streamed_field(json) do
       nil ->
-        {frame(event_name(raw, key), Jason.encode!(value(json, key))), consumed}
+        {frame(event_name(raw, key), Jason.encode!(value(json, key))), replacements}
 
       {index, field} ->
-        slot = {index, field}
-        position = Map.get(consumed, slot, 0)
-        fragment = replacements |> Map.get(slot, []) |> Enum.at(position, "")
+        # Each frame takes the next fragment of its block.
+        {fragment, replacements} =
+          Map.get_and_update!(replacements, {index, field}, fn [next | rest] -> {next, rest} end)
 
         # Redact the frame *first*, then inject — the fragment is already
         # redacted, and running it through again would re-redact it as prose,
         # which is exactly the destruction this path exists to avoid.
         json = json |> value(key) |> put_in(["delta", field], fragment)
 
-        {frame(event_name(raw, key), Jason.encode!(json)), Map.put(consumed, slot, position + 1)}
+        {frame(event_name(raw, key), Jason.encode!(json)), replacements}
     end
   end
 
@@ -411,20 +409,20 @@ defmodule Ixway.Observe.Redactor do
     weave(rest, filler, <<acc::binary, replacement>>)
   end
 
-  # Counter-mode keyed-hash expansion, mapped into an alphabet that never needs
-  # JSON escaping — so a redacted body re-encodes without the escape sequences
-  # of the original changing its size.
+  # The string is hashed once, into a key of its own, and that key is expanded
+  # in counter mode, so the work grows with the length rather than its square.
+  # Every byte of the string still decides every byte of the filler. The
+  # alphabet never needs JSON escaping, so a redacted body re-encodes without
+  # the escape sequences of the original changing its size.
   defp filler(key, seed, size) do
-    0
-    |> Stream.iterate(&(&1 + 1))
-    |> Stream.map(&:crypto.mac(:hmac, :sha256, key, ["text", seed, <<&1::32>>]))
-    |> Enum.reduce_while(<<>>, fn block, acc ->
-      acc = <<acc::binary, block::binary>>
-      if byte_size(acc) >= size, do: {:halt, acc}, else: {:cont, acc}
-    end)
-    |> binary_part(0, size)
-    |> :binary.bin_to_list()
-    |> Enum.map(&:binary.at(@alphabet, rem(&1, @alphabet_size)))
-    |> :erlang.list_to_binary()
+    seed_key = :crypto.mac(:hmac, :sha256, key, ["text", seed])
+    blocks = div(size + @key_bytes - 1, @key_bytes)
+
+    stream =
+      for block <- 0..(blocks - 1)//1,
+          into: <<>>,
+          do: :crypto.mac(:hmac, :sha256, seed_key, <<block::32>>)
+
+    for <<byte <- stream>>, into: <<>>, do: <<:binary.at(@alphabet, rem(byte, @alphabet_size))>>
   end
 end

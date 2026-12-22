@@ -69,6 +69,90 @@ defmodule Ixway.Observe.RedactorTest do
     end
   end
 
+  describe "large bodies" do
+    # Counted in bytes handed to the hash, so the result is the same on any
+    # machine. scripts/fixtures/redaction_scaling.exs shows the time.
+    defp hashed_bytes(fun) do
+      session = :trace.session_create(:redactor_test, self(), [])
+      :trace.function(session, {:crypto, :mac, 4}, true, [:global])
+
+      task =
+        Task.async(fn ->
+          receive do: (:go -> fun.())
+        end)
+
+      :trace.process(session, task.pid, true, [:call])
+      send(task.pid, :go)
+      Task.await(task)
+      delivered = :trace.delivered(session, task.pid)
+      receive do: ({:trace_delivered, _pid, ^delivered} -> :ok)
+      :trace.session_destroy(session)
+      drain(0)
+    end
+
+    defp drain(total) do
+      receive do
+        {:trace, _pid, :call, {:crypto, :mac, [_type, _hash, _key, data]}} ->
+          drain(total + IO.iodata_length(data))
+      after
+        0 -> total
+      end
+    end
+
+    test "an opaque body or event is hashed once, not once per block of filler" do
+      for redact <- [&Redactor.text(&1, @key), &Redactor.sse("data: " <> &1 <> "\n\n", @key)] do
+        [small, large] =
+          for size <- [16_384, 32_768] do
+            body = String.duplicate("synthetic words ", div(size, 16))
+            hashed = hashed_bytes(fn -> redact.(body) end)
+            assert hashed >= size
+            hashed
+          end
+
+        assert large <= 2 * small
+      end
+    end
+
+    test "every length keeps its size, whitespace and identity, and differs between exports" do
+      other = String.duplicate("x", 32)
+
+      for size <- [16, 31, 32, 33, 63, 64, 65, 4_097] do
+        body = "a \t\r\nb-" |> String.duplicate(size) |> binary_part(0, size)
+
+        for redact <- [&Redactor.text/2, &redacted_event/2] do
+          redacted = redact.(body, @key)
+
+          assert byte_size(redacted) == size
+          assert blanks(redacted) == blanks(body)
+          assert redacted == redact.(body, @key)
+          refute redacted == redact.(body, other)
+        end
+      end
+    end
+
+    test "a change at the end of a body changes the filler from the start" do
+      body = String.duplicate("word", 1_000)
+      changed = binary_part(body, 0, 3_999) <> "X"
+
+      refute binary_part(Redactor.text(body, @key), 0, 32) ==
+               binary_part(Redactor.text(changed, @key), 0, 32)
+    end
+
+    # Reads one opaque event back from the redacted stream.
+    defp redacted_event(body, key) do
+      data = body |> String.split("\n") |> Enum.map_join("\r\n", &"data: #{&1}")
+      assert [%{data: ^body}] = SSE.parse(data <> "\r\n\r\n")
+      assert [%{data: redacted}] = (data <> "\r\n\r\n") |> Redactor.sse(key) |> SSE.parse()
+      redacted
+    end
+
+    defp blanks(binary) do
+      for {byte, at} <- binary |> :binary.bin_to_list() |> Enum.with_index(),
+          byte in ~c" \n\t\r",
+          do: {at, byte}
+    end
+  end
+
   describe "value/2" do
     test "redacts strings but keeps field names, block positions and booleans" do
       redacted =
