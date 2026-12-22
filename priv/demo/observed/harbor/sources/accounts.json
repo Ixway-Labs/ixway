@@ -1,0 +1,36 @@
+[
+  {
+    "id": "a01",
+    "name": "Alder Facilities",
+    "sites": [
+      {
+        "id": "s01",
+        "zone": "America/New_York"
+      },
+      {
+        "id": "s02",
+        "zone": "America/Denver"
+      }
+    ]
+  },
+  {
+    "id": "a02",
+    "name": "Beacon Labs",
+    "sites": [
+      {
+        "id": "s03",
+        "zone": "Europe/London"
+      }
+    ]
+  },
+  {
+    "id": "a03",
+    "name": "Cove Works",
+    "sites": [
+      {
+        "id": "s04",
+        "zone": "America/New_York"
+      }
+    ]
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "max_tokens": 1,
+  "messages": [
+    {
+      "content": "dnj77",
+      "role": "user"
+    }
+  ],
+  "metadata": {
+    "user_id": "{\"account_uuid\":\"eff066fd-f6fc-8531-c8dd-cc9b66f00c4d\",\"device_id\":\"05ien4osanghlfhnzo3rvohr4iibzveicofta30op73p5dbno5led1gb16afdq98\",\"session_id\":\"2d9869de-f89d-314f-4a69-e67cc384b6bd\"}"
+  },
+  "model": "claude-opus-5-5"
+}

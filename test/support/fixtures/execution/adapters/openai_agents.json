@@ -1,0 +1,27 @@
+{
+  "adapter_version": "openai-agents-2026-08",
+  "name": "Agent run: triage",
+  "scope_name": "openai.agents.tracing",
+  "scope_version": "0.4",
+  "schema_url": null,
+  "resource": {"service.name": "support-app", "service.version": "2026.8"},
+  "attributes": {
+    "openai.agents.span.type": "agent",
+    "openai.agents.workflow.name": "support",
+    "openai.agents.workflow.version": "2",
+    "openai.agents.agent.name": "triage",
+    "openai.agents.agent.version": "4",
+    "openai.agents.group.id": "ticket-42",
+    "openai.agents.branch": "priority",
+    "openai.agents.retry.attempt": 1,
+    "openai.agents.experiment.name": "prompt-copy",
+    "openai.agents.experiment.variant": "candidate",
+    "openai.agents.cohort": "enterprise",
+    "ixway.outcome.name": "ticket_resolved",
+    "ixway.outcome.value.boolean": true,
+    "ixway.outcome.eligible": true,
+    "ixway.outcome.source_kind": "business_system",
+    "ixway.outcome.rubric.name": "support-resolution",
+    "ixway.outcome.rubric.version": "1"
+  }
+}

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Forms" height=420 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div class="ix-backdrop" style="padding:24px;display:grid;place-items:center;border-radius:var(--radius-box)">
+<div class="ix-dialog" role="dialog" aria-labelledby="d-t"><div class="ix-dialog-head"><div class="ix-dialog-title" id="d-t">Edit alias</div><div class="ix-panel-sub">fast · used by 4 keys</div></div>
+<div class="ix-dialog-body">
+<label class="ix-field"><span class="ix-label">Candidates, in order</span><input class="ix-input is-mono" value="ollama:qwen3, anthropic:claude-haiku-4.5"><span class="ix-hint">The first healthy, in-budget candidate serves the request.</span></label>
+<label class="ix-field"><span class="ix-label">Cooldown after failures</span><input class="ix-input" value="3 failures → 60 s"></label>
+</div>
+<div class="ix-dialog-foot"><span class="ix-hint" style="margin-right:auto;align-self:center">Unsaved changes</span><button class="ix-btn ix-btn-ghost">Discard</button><button class="ix-btn ix-btn-primary">Save alias</button></div></div></div>
+</body></html>

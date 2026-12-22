@@ -1,0 +1,72 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.tool_definition_exposure",
+  "title": "Tool definition exposure",
+  "category": "tool_tokens",
+  "analysis_kind": "basic",
+  "evidence_level": "inventory_only",
+  "claim": "Tool definitions are repeatedly supplied; model-visible loading and necessity must be established separately.",
+  "measurement_scope": "One project and comparable harness/toolset cohort, split by definition version and request; session-level invocation denominators are explicitly bounded.",
+  "existing_inputs": [
+    "Full input tool-definition blocks and versions",
+    "Case-preserved tool names and observed invocation links",
+    "Session completeness, request class, provider/dialect and custody",
+    "Recorded usage, cache and cost components when present"
+  ],
+  "extraction_inputs": [
+    "Task activity, purpose, domain and work context for comparable cohorts"
+  ],
+  "additional_analysis": [
+    "Determine necessity and safe discovery alternatives using representative tasks and exceptions"
+  ],
+  "telemetry_gaps": [
+    "Provider-side deferred loading and tool-reference expansion may not be represented by block bytes",
+    "Complete session lifetime and harness-native/server-side calls may be missing"
+  ],
+  "candidate_method": "Inventory supplied definition versions and same-name invocations within an explicit window. Separate supplied, loaded, deferred and unknown-loading states. Only emit model-input overhead when loading semantics are supported.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Loaded-versus-deferred behavior is unknown for a model-token claim",
+    "Partial sessions are used to claim never invoked",
+    "Dynamic aliases or unsupported tool forms prevent reliable name matching"
+  ],
+  "legitimate_cases": [
+    "Rare recovery or escalation tools must remain available",
+    "A supplied definition is deferred and not loaded",
+    "Tools support future stages not present in the selected window",
+    "Compact stable definitions are efficiently cached"
+  ],
+  "observed_metrics": [
+    "Supplied definition bytes and request occurrences",
+    "Loaded definition exposure only where established",
+    "Invocation counts and session coverage; uncalled-in-window is not unnecessary"
+  ],
+  "avoidable_estimate": "Requires a supported alternative toolset/discovery configuration, actual loading rules and cache/discovery costs. Do not use the existing request-level unused-definition metric as per-tool savings.",
+  "verification": "Evaluate representative normal and recovery tasks with the revised toolset; measure discovery latency, selection errors, calls, outcomes and total priced usage.",
+  "recommendations": [
+    "Review deferred discovery, task-specific toolsets or concise schemas while preserving required capabilities."
+  ],
+  "tradeoffs": [
+    "Discovery adds calls and may miss rare required tools.",
+    "Definition changes may disturb cache reuse.",
+    "Removing a rarely used recovery tool can make failures unrecoverable."
+  ],
+  "overlaps": [
+    "ixway.cache_prefix_churn",
+    "ixway.model_effort_mismatch"
+  ],
+  "validation_cases": [
+    "Deferred definitions transmitted on every request contribute supplied bytes, not assumed loaded tokens.",
+    "A tool unused in a partial session is not marked unnecessary.",
+    "Version and name changes do not silently merge tools.",
+    "A legitimate rare recovery tool remains a negative control."
+  ],
+  "source_refs": [
+    "tool-search",
+    "advanced-tools",
+    "caching",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

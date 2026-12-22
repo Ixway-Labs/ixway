@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "chat_image": {
+    "model": "local-fixture",
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "image_url",
+            "image_url": {
+              "url": "data:image/png;base64,SU1BR0VfQQ=="
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "anthropic_image_a": {
+    "model": "local-fixture",
+    "max_tokens": 32,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Describe this image"
+          },
+          {
+            "type": "image",
+            "source": {
+              "type": "base64",
+              "media_type": "image/png",
+              "data": "SU1BR0VfQQ=="
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "anthropic_image_b": {
+    "model": "local-fixture",
+    "max_tokens": 32,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Describe this image"
+          },
+          {
+            "type": "image",
+            "source": {
+              "type": "base64",
+              "media_type": "image/png",
+              "data": "SU1BR0VfQg=="
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "required_capabilities": [
+      "vision"
+    ],
+    "different_image_exact_hit": false
+  }
+}

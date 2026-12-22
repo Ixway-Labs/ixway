@@ -1,0 +1,348 @@
+defmodule Mix.Tasks.Ixway.ExportFixtures do
+  @shortdoc "Exports captured sessions as redacted test fixtures"
+
+  @moduledoc """
+  Turns real captured traffic in `raw_captures` into a committable fixture
+  corpus (docs/architecture.md#observation-and-storage).
+
+  Derivation work — block hashing, the prefix graph, accretion,
+  attribution — can only be developed against real harness traffic. Synthetic
+  fixtures test our idea of the wire format rather than the format itself, and
+  harness wire formats churn between releases. But captures carry the operator's prompts, file
+  contents, and shell commands, and this is an OSS repository.
+
+  So export redacts by default. `Ixway.Observe.Redactor` preserves byte
+  length, content identity across requests, whitespace, and schema, which is
+  everything the derivation code reads, and destroys the prose. Tool
+  definitions keep their names and schemas, the large stable high-reuse
+  component the attribution work targets, while their descriptions become
+  filler. Arrays and scalars are redacted as JSON values. An undecodable
+  request becomes same-length filler unless raw export was requested.
+
+  Each run redacts under a fresh random key that is never written down, so a
+  redacted value cannot be confirmed by redacting a guess. Streamed text is
+  redacted per content block, not per delta, and re-split at the original
+  delta boundaries.
+
+  ## Usage
+
+      mix ixway.export_fixtures --session <uuid> --name main-loop
+      mix ixway.export_fixtures --list
+
+  ## Options
+
+    * `--session` — session id to export (repeatable)
+    * `--name` — directory name for the fixture (defaults to the session id)
+    * `--out` — output root (default `test/support/fixtures/sessions`)
+    * `--list` — list candidate sessions with their capture counts and exit
+    * `--raw` — **skip redaction.** Local diagnosis only; the result must not
+      be committed, and the task says so loudly.
+
+  ## What lands on disk
+
+      <out>/<name>/
+        manifest.json      ordered exchange metadata — models, usage, timings
+        001.request.json   redacted request body
+        001.response.sse   redacted response body (`.json` when not streamed)
+
+  `chunk_timings` are deliberately **omitted from redacted exports**. They are
+  byte offsets into the original response body, and redaction re-encodes it,
+  so carrying them over would ship offsets that silently point at the wrong
+  bytes. Timing-sensitive tests use the un-redacted stub fixtures in
+  `test/support/fixtures/anthropic_wire/` instead, which carry no operator
+  content and need no redaction.
+  """
+
+  use Mix.Task
+
+  @requirements ["app.start"]
+
+  import Ecto.Query
+
+  alias Ixway.Observe.{CaptureBody, Redactor}
+  alias Ixway.Repo
+  alias Ixway.Security.BodyCredentials
+
+  @default_out "test/support/fixtures/sessions"
+
+  @switches [session: :keep, name: :string, out: :string, list: :boolean, raw: :boolean]
+
+  @impl Mix.Task
+  def run(argv) do
+    {opts, _rest} = OptionParser.parse!(argv, strict: @switches)
+
+    if opts[:list] do
+      list_sessions()
+    else
+      export(opts)
+    end
+  end
+
+  defp list_sessions do
+    rows =
+      from(r in "gateway_requests",
+        join: c in "raw_captures",
+        on: c.gateway_request_id == r.id,
+        where: not is_nil(r.session_id) or not is_nil(r.derived_session_id),
+        group_by: [r.session_id, r.derived_session_id],
+        select: %{
+          session_id: r.session_id,
+          derived_session_id: type(r.derived_session_id, Ecto.UUID),
+          count: count(r.id),
+          agents: count(fragment("distinct ?", r.agent_id)),
+          # The body's own size, stored beside a chunked body (ADR-0144).
+          bytes: sum(coalesce(c.request_bytes, fragment("octet_length(?)", c.request_body))),
+          first_seen: min(r.requested_at)
+        },
+        order_by: [desc: min(r.requested_at)]
+      )
+      |> Repo.all()
+
+    Mix.shell().info("#{length(rows)} session(s) with captures:\n")
+
+    Enum.each(rows, fn row ->
+      Mix.shell().info(
+        "  #{row.session_id || row.derived_session_id}" <>
+          "#{if row.session_id && row.derived_session_id, do: " (derived #{row.derived_session_id})", else: " (derived)"}" <>
+          "  #{String.pad_leading(to_string(row.count), 3)} captures" <>
+          "  #{row.agents} subagent(s)" <>
+          "  #{div(row.bytes || 0, 1024)} KiB" <>
+          "  #{row.first_seen}"
+      )
+    end)
+  end
+
+  defp export(opts) do
+    sessions = Keyword.get_values(opts, :session)
+
+    if sessions == [] do
+      Mix.raise("--session is required (or --list to see what is available)")
+    end
+
+    redact? = not Keyword.get(opts, :raw, false)
+    key = if redact?, do: Redactor.new_key()
+    out = Keyword.get(opts, :out, @default_out)
+
+    unless redact? do
+      Mix.shell().error("""
+
+      !! --raw: exporting WITHOUT redaction.
+      !! These files carry real prompts, file contents, and commands.
+      !! Do not commit them.
+      """)
+    end
+
+    Enum.each(sessions, fn session_id ->
+      name = Keyword.get(opts, :name, session_id)
+      export_session(session_id, Path.join(out, name), key)
+    end)
+  end
+
+  defp export_session(session_id, dir, key) do
+    redact? = key != nil
+    exchanges = load_exchanges(session_id)
+
+    if exchanges == [] do
+      Mix.raise("no captures found for session #{session_id}")
+    end
+
+    File.mkdir_p!(dir)
+
+    entries =
+      exchanges
+      |> Enum.with_index(1)
+      |> Enum.map(fn {exchange, seq} -> write_exchange(dir, seq, exchange, key) end)
+
+    manifest = %{
+      "session_id" => identify(session_id, key),
+      "exchanges" => entries,
+      "redacted" => redact?,
+      "exported_from" => "raw_captures",
+      "note" =>
+        if(redact?,
+          do:
+            "Redacted by Ixway.Observe.Redactor under a discarded per-export key: " <>
+              "byte length, content identity, whitespace and schema preserved; prose " <>
+              "destroyed. Tool names and schemas kept, tool prose replaced. chunk_timings omitted — see " <>
+              "the task moduledoc.",
+          else: "UNREDACTED — real operator content. Do not commit."
+        )
+    }
+
+    File.write!(Path.join(dir, "manifest.json"), Jason.encode!(manifest, pretty: true) <> "\n")
+
+    Mix.shell().info(
+      "#{dir}: #{length(entries)} exchange(s)#{if redact?, do: "", else: " (RAW)"}"
+    )
+  end
+
+  # Either identity: the key the client asserted, or the conversation the
+  # prefix graph reconstructed. This filtered on the asserted key alone, which
+  # made the one corpus derivation most needs impossible to export — a client that
+  # sends no header has no asserted key, and the *derived* session is the whole
+  # point of the observation plane. `--list` reports both for the same reason.
+  defp load_exchanges(session_id) do
+    from(r in "gateway_requests",
+      join: c in "raw_captures",
+      on: c.gateway_request_id == r.id,
+      where:
+        r.session_id == ^session_id or
+          r.derived_session_id == type(^cast_uuid(session_id), :binary_id),
+      order_by: [asc: r.requested_at],
+      select: %{
+        session_id: r.session_id,
+        agent_id: r.agent_id,
+        parent_agent_id: r.parent_agent_id,
+        session_source: r.session_source,
+        requested_model: r.requested_model,
+        resolved_model: r.resolved_model,
+        backend_id: r.backend_id,
+        ingress_dialect: r.ingress_dialect,
+        stream: r.stream,
+        status: r.status,
+        http_status: r.http_status,
+        usage: r.usage,
+        interrupted: r.interrupted,
+        upstream_request_id: r.upstream_request_id,
+        requested_at: r.requested_at,
+        first_byte_at: r.first_byte_at,
+        completed_at: r.completed_at,
+        method: c.method,
+        path: c.path,
+        request_body: c.request_body,
+        request_chunks: c.request_chunks,
+        request_sha256: c.request_sha256,
+        response_body: c.response_body,
+        response_codec: c.response_codec
+      }
+    )
+    |> Repo.all()
+    |> with_request_bodies()
+  end
+
+  # One read of every chunk the session's captures name (ADR-0144).
+  defp with_request_bodies(exchanges) do
+    exchanges
+    |> Enum.zip(CaptureBody.request_bodies(exchanges))
+    |> Enum.map(fn {exchange, body} ->
+      # A capture stored before settlement redacted body-carried credentials
+      # still holds them, and `Redactor.request/2` keeps tool schemas
+      # verbatim. Applied under `--raw` too: these are a third party's
+      # credentials, not content a diagnosis needs.
+      {request, response} =
+        BodyCredentials.protect(
+          exchange.ingress_dialect,
+          body,
+          CaptureBody.response_body(exchange)
+        )
+
+      exchange
+      |> Map.put(:request_body, request)
+      |> Map.put(:response_body, response)
+      |> Map.drop([:request_chunks, :request_sha256, :response_codec])
+    end)
+  end
+
+  # A non-UUID argument is an asserted key, and comparing it against a uuid
+  # column would raise rather than simply not match. The all-zero uuid is a
+  # value no session carries, so it makes that half of the OR inert.
+  defp cast_uuid(value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, uuid} -> uuid
+      :error -> "00000000-0000-0000-0000-000000000000"
+    end
+  end
+
+  defp write_exchange(dir, seq, exchange, key) do
+    prefix = seq |> to_string() |> String.pad_leading(3, "0")
+
+    request = redact_request(exchange.request_body, key)
+    {response, response_ext} = redact_response(exchange.response_body, exchange.stream, key)
+
+    request_file = "#{prefix}.request.json"
+    File.write!(Path.join(dir, request_file), request)
+
+    response_file =
+      if response do
+        file = "#{prefix}.response.#{response_ext}"
+        File.write!(Path.join(dir, file), response)
+        file
+      end
+
+    %{
+      "seq" => seq,
+      "request_file" => request_file,
+      "response_file" => response_file,
+      "method" => exchange.method,
+      "path" => exchange.path,
+      "agent_id" => identify(exchange.agent_id, key),
+      "parent_agent_id" => identify(exchange.parent_agent_id, key),
+      "session_source" => exchange.session_source,
+      "requested_model" => exchange.requested_model,
+      "resolved_model" => exchange.resolved_model,
+      "backend_id" => exchange.backend_id,
+      "ingress_dialect" => exchange.ingress_dialect,
+      "stream" => exchange.stream,
+      "status" => exchange.status,
+      "http_status" => exchange.http_status,
+      # Usage is measurement, never content — and prefix-delta attribution is
+      # tested against exactly these numbers, so they are never redacted.
+      "usage" => exchange.usage,
+      "interrupted" => exchange.interrupted,
+      # The absolute timeline, not just the derived durations. The prefix
+      # graph's candidate scan is bounded by a ~30-minute idle window,
+      # and without this every test has to synthesize a timeline — which would
+      # let a test pass against a fiction.
+      "requested_at" => exchange.requested_at && NaiveDateTime.to_iso8601(exchange.requested_at),
+      "ttft_ms" => elapsed_ms(exchange.requested_at, exchange.first_byte_at),
+      "duration_ms" => elapsed_ms(exchange.requested_at, exchange.completed_at)
+    }
+  end
+
+  defp redact_request(nil, _key), do: "null\n"
+
+  defp redact_request(body, key) do
+    case Jason.decode(body) do
+      {:ok, decoded} when is_map(decoded) ->
+        decoded = if key, do: Redactor.request(decoded, key), else: decoded
+        Jason.encode!(decoded, pretty: true) <> "\n"
+
+      _ when is_nil(key) ->
+        body
+
+      {:ok, decoded} ->
+        Jason.encode!(Redactor.value(decoded, key), pretty: true) <> "\n"
+
+      {:error, _} ->
+        # Preserve the exchange even if the body has no recognizable schema.
+        Redactor.text(body, key)
+    end
+  end
+
+  defp redact_response(nil, _stream, _key), do: {nil, nil}
+
+  defp redact_response(body, stream, nil), do: {body, if(stream, do: "sse", else: "json")}
+
+  defp redact_response(body, _stream, key) do
+    if sse?(body), do: {Redactor.sse(body, key), "sse"}, else: {redact_json(body, key), "json"}
+  end
+
+  # JSON content can contain "data:" anywhere inside a string. Only a field
+  # at a line boundary identifies an SSE response.
+  defp sse?(body), do: Regex.match?(~r/(?:\A|[\r\n])data:/, body)
+
+  defp redact_json(body, key) do
+    case Jason.decode(body) do
+      {:ok, decoded} -> Jason.encode!(Redactor.value(decoded, key), pretty: true) <> "\n"
+      _ -> Redactor.text(body, key)
+    end
+  end
+
+  defp identify(nil, _key), do: nil
+  defp identify(value, nil), do: value
+  defp identify(value, key), do: Redactor.identifier(value, key)
+
+  defp elapsed_ms(_from, nil), do: nil
+  defp elapsed_ms(nil, _to), do: nil
+  defp elapsed_ms(from, to), do: NaiveDateTime.diff(to, from, :millisecond)
+end

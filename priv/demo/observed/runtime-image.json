@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "image_id": "sha256:7f125577c5e61db62588140213f376bd83ba1df8fc91b6dcbc4a8037e81a075e",
+  "python": "/usr/local/bin/python3.11",
+  "python_version": "3.11.18",
+  "architecture": "arm64",
+  "builder_image_id": "sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1",
+  "provenance": "Official python:3.11-slim-bookworm builder, linux/arm64. Standard library, linked libraries and timezone data exported into scratch. Reproducible OCI archive built offline after caching the pinned builder."
+}

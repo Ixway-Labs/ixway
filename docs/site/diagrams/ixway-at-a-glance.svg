@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 276">
+  <title>ixway at a glance: clients call ixway, which relays to providers and local engines</title>
+  <!-- Clients -->
+  <rect class="d-box" x="24" y="8" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="99" y="28" text-anchor="middle">Coding agents</text>
+  <text class="d-muted" x="99" y="46" text-anchor="middle">Claude Code, Codex</text>
+  <rect class="d-box" x="186" y="8" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="261" y="28" text-anchor="middle">Your apps</text>
+  <text class="d-muted" x="261" y="46" text-anchor="middle">SDKs and API clients</text>
+  <line class="d-edge" x1="99" y1="56" x2="99" y2="72"/>
+  <polygon class="d-arrow" points="95,72 103,72 99,80"/>
+  <line class="d-edge" x1="261" y1="56" x2="261" y2="72"/>
+  <polygon class="d-arrow" points="257,72 265,72 261,80"/>
+
+  <!-- The gateway -->
+  <rect class="d-key" x="24" y="80" width="312" height="48" rx="6"/>
+  <text class="d-text d-strong" x="180" y="100" text-anchor="middle">ixway</text>
+  <text class="d-muted" x="180" y="118" text-anchor="middle">authenticates, routes and relays requests</text>
+  <line class="d-edge" x1="99" y1="128" x2="99" y2="144"/>
+  <polygon class="d-arrow" points="95,144 103,144 99,152"/>
+  <line class="d-edge" x1="261" y1="128" x2="261" y2="144"/>
+  <polygon class="d-arrow" points="257,144 265,144 261,152"/>
+
+  <!-- Where requests go -->
+  <rect class="d-box" x="24" y="152" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="99" y="172" text-anchor="middle">Cloud providers</text>
+  <text class="d-muted" x="99" y="190" text-anchor="middle">keys or subscriptions</text>
+  <rect class="d-box" x="186" y="152" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="261" y="172" text-anchor="middle">Local engines</text>
+  <text class="d-muted" x="261" y="190" text-anchor="middle">on your own hardware</text>
+
+  <!-- Recorded after the response -->
+  <path class="d-edge" fill="none" d="M24 104 H12 V246 H16"/>
+  <polygon class="d-arrow" points="16,242 24,246 16,250"/>
+  <rect class="d-quiet" x="24" y="224" width="312" height="44" rx="6"/>
+  <text class="d-text" x="180" y="250" text-anchor="middle">Records usage and cost of every request</text>
+</svg>

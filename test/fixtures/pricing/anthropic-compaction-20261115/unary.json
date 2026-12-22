@@ -1,0 +1,24 @@
+{
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "stop_reason": "compaction",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 0,
+    "iterations": [
+      {
+        "input_tokens": 99,
+        "output_tokens": 17,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 52992,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 52992,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "type": "compaction"
+      }
+    ],
+    "output_tokens": 0
+  }
+}

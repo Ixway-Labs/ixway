@@ -1,0 +1,15 @@
+{
+  "x-codex-beta-features": "synthetic_feature",
+  "x-codex-window-id": "00000000-0000-7000-8000-000000000001:0",
+  "x-codex-turn-metadata": "{\"session_id\": \"00000000-0000-7000-8000-000000000001\", \"thread_id\": \"00000000-0000-7000-8000-000000000001\", \"turn_id\": \"00000000-0000-7000-8000-000000000001\", \"request_kind\": \"turn\"}",
+  "x-openai-internal-codex-responses-lite": "true",
+  "x-client-request-id": "00000000-0000-7000-8000-000000000001",
+  "session-id": "00000000-0000-7000-8000-000000000001",
+  "thread-id": "00000000-0000-7000-8000-000000000001",
+  "accept": "text/event-stream",
+  "content-type": "application/json",
+  "originator": "codex_exec",
+  "user-agent": "codex_exec/0.0.0 (Linux 6.0.0; x86_64) synthetic-test",
+  "host": "localhost:4600",
+  "content-length": "0"
+}

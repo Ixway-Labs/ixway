@@ -1,0 +1,69 @@
+event: message_start
+data: {"message":{"container":null,"content":[],"context_management":null,"diagnostics":null,"id":"msg_011ChsGjvseg1tVt3hHGuYYk","model":"claude-opus-5-5","role":"assistant","stop_details":null,"stop_reason":null,"stop_sequence":null,"type":"message","usage":{"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":9151},"cache_creation_input_tokens":9151,"cache_read_input_tokens":70627,"inference_geo":"z4ofsr","input_tokens":2,"output_tokens":8,"service_tier":"g4qtn2j1","speed":"g4qtn2j1"}},"type":"message_start"}
+
+event: content_block_start
+data: {"content_block":{"signature":"","thinking":"","type":"thinking"},"index":0,"type":"content_block_start"}
+
+event: ping
+data: {"type":"ping"}
+
+event: content_block_delta
+data: {"delta":{"estimated_tokens":null,"thinking":"","type":"thinking_delta"},"index":0,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"signature":"CAQSwgUKEAgUGAI4AUIIdGhpbmtpbmcSDGnvjoDb/Sq08Gb+xRoM+7ChnuikchWZ8OiRIjBs1IwCCm6VlOMrU6we1AT6cTNUk+TUUIbE3FtGKUmbxaPkTwoXoG5ISRWC/STSQjEq3wReWWmNu6/Uv1t57D/mzwDiwxx5PhMagJsfeolpcK10FKUjf/euWTFy1+2udNVSx5zRL3e6ZXqxqTDKFnC8V/cn+G5wix4L1Vpub+GlyQfskmzks2KxQ3q9HBg3DvY3IiJBGze3gJYNdoJf6fvr+wKlmxBkn1rvzQycCw01Lku7KSto4W6e9NKgajK48pUIsuQesYmKC8EprMa8Viru0wqhrC/EaccpT0OJTgK6yGJ2M/8p/oZJDlhYS/ZJKQMrS3fINqXeUTk53asgfeTZREuv/HEEoCD0HREMKMyo+6XCBAajwSDLSXFWuyEA/c+/xM02/kIx1MnvAzw+m7tALTUjtn3599S0NhT6qZfaI2DjrhSxhdQEHRVV25LOh/1SqjmVsp91JbJ8Dt5ziRIRg0aE11KK5tn/RhoTZKvyrOB3cEOcRsBlQckqAcBwFPGLTtTnBp3R+oeT+ZHg+62rudFiVH4cOuTosBbXbFiAYVXu5yq7Sl19EIPDav7CLFhAyAGRnwJrXyzVbG5Hx4yQ83p4pV6KFC0SS55KQXQtBLbVoBF9egtl759oL664rF1eCtsy8g+sXUFbX08aDfr8iFnq7lM7IwkZAIHV+nquOci9xePp/8+9kHCWDEWlGFYlm0Jx3ukWM8LWs2/XPR3sd7oMbR41jwg9vzHiMk256m+05K09Y41HSBHzXjD0WbSczjZPLOftHeZtz5JTt39hYugo/FK1SkmALZUFitgqIFDHVG8etEO1+a2x+2IPCUd0XKEy0AwmxEs3t+Ykm8JdOrMBykbiiyEs1KrPLowSNUJaGAE=","type":"signature_delta"},"index":0,"type":"content_block_delta"}
+
+event: content_block_stop
+data: {"index":0,"type":"content_block_stop"}
+
+event: content_block_start
+data: {"content_block":{"caller":{"type":"direct"},"id":"toolu_01AxdecPD3hZyo45wYdkHrkK","input":{},"name":"Bash","type":"tool_use"},"index":1,"type":"content_block_start"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"{\"comm","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"and\":\"","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"qm6 q2","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"h2j62e","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"pljoio","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"tq\",\"d","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"escrip","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"tion\":","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"\"ysfi ","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"n3n8tl","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"bll 14","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"o0at 1","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"partial_json":"2cmj7\"}","type":"input_json_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_stop
+data: {"index":1,"type":"content_block_stop"}
+
+event: message_delta
+data: {"context_management":{"applied_edits":[]},"delta":{"container":null,"stop_details":null,"stop_reason":"tool_use","stop_sequence":null},"type":"message_delta","usage":{"cache_creation_input_tokens":9151,"cache_read_input_tokens":70627,"input_tokens":2,"output_tokens":99,"output_tokens_details":{"thinking_tokens":16}}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

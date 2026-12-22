@@ -1,0 +1,67 @@
+/* Telemetry skin for ExDoc (0.40.x). It overrides ExDoc's own custom
+   properties only, so ExDoc upgrades keep their layout and behaviour.
+   Colour values are design/telemetry/tokens.json; type is the app's
+   self-hosted fonts (priv/static/fonts, SIL OFL 1.1, copied beside this
+   file by the docs build). */
+
+@font-face { font-family: "Figtree"; font-weight: 300 900; font-display: swap; src: url("../fonts/Figtree-Variable-latin.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-weight: 100 900; font-display: swap; src: url("../fonts/Outfit-Variable-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("../fonts/JetBrainsMono-Variable-latin.woff2") format("woff2"); }
+
+:root {
+  --sansFontFamily: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --monoFontFamily: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ix-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+
+  /* light: primary-text #4a6600 for links on white; primary #c8f031 for fills */
+  --main: #4a6600; --mainDark: #3b5200; --mainDarkest: #2c3d00; --mainLight: #5f8300; --mainLightest: #c8f031;
+  --link-color: #4a6600; --link-visited-color: #3b5200;
+  --background: #ffffff; --textBody: #0a0d12; --textHeaders: #0a0d12; --textDetailAccent: #4a6600;
+  --sidebarBackground: #eef1f5; --sidebarHeader: #e3e7ee; --sidebarItem: #0a0d12; --sidebarMuted: #536075;
+  --sidebarAccentMain: #0a0d12; --sidebarHover: #4a6600; --sidebarActiveItem: #4a6600;
+  --codeBackground: #eef1f5; --codeBorder: #c9d0db; --tableHeadBorder: #c9d0db; --tableBodyBorder: #c9d0db;
+  --borderRadius-base: 6px; --borderRadius-sm: 4px; --borderRadius-lg: 6px;
+
+  --ix-base-100: #ffffff; --ix-base-150: #e3e7ee; --ix-base-300: #c9d0db;
+  --ix-content: #0a0d12; --ix-muted: #536075; --ix-primary: #c8f031; --ix-warning: #bf2837;
+  --ix-key-stroke: #0a0d12;
+}
+
+body.dark {
+  --main: #d4f55a; --mainDark: #c8f031; --mainDarkest: #a9cc1f; --mainLight: #d4f55a; --mainLightest: #e4fa8f;
+  --link-color: #d4f55a; --link-visited-color: #c8f031;
+  --background: #1c1c1c; --textBody: #f5f5f5; --textHeaders: #f5f5f5; --textDetailAccent: #d4f55a;
+  --sidebarBackground: #313131; --sidebarHeader: #3f3f3f; --sidebarItem: #f5f5f5; --sidebarMuted: #c6c6c6;
+  --sidebarAccentMain: #f5f5f5; --sidebarHover: #d4f55a; --sidebarActiveItem: #d4f55a;
+  --codeBackground: #313131; --codeBorder: #505050; --tableHeadBorder: #505050; --tableBodyBorder: #505050;
+
+  --ix-base-100: #313131; --ix-base-150: #3f3f3f; --ix-base-300: #505050;
+  --ix-content: #f5f5f5; --ix-muted: #c6c6c6; --ix-primary: #c8f031; --ix-warning: #ff8a90;
+  --ix-key-stroke: #c8f031;
+}
+
+.content-inner h1, .content-inner h2, .content-inner h3 { font-family: var(--ix-display); letter-spacing: -0.01em; }
+
+/* Guide diagrams: a port of assets/css/telemetry.css "Guide diagram". The SVG
+   has no colour or size of its own; natural size, scrolling below 360 units. */
+.ix-diagram { margin: 1rem 0; overflow-x: auto; }
+.ix-diagram svg { display: block; margin-inline: auto; max-width: none; font-family: var(--sansFontFamily); }
+.ix-diagram text { fill: var(--ix-content); }
+.ix-diagram .d-box { fill: var(--ix-base-150); stroke: var(--ix-base-300); stroke-width: 1.5; }
+.ix-diagram .d-key { fill: color-mix(in oklab, var(--ix-primary) 14%, var(--ix-base-100)); stroke: var(--ix-key-stroke); stroke-width: 1.5; }
+.ix-diagram .d-quiet { fill: none; stroke: var(--ix-base-300); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ix-diagram .d-edge { fill: none; stroke: var(--ix-muted); stroke-width: 1.5; }
+.ix-diagram .d-fallback { fill: none; stroke: var(--ix-warning); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ix-diagram .d-arrow { fill: var(--ix-muted); stroke: none; }
+.ix-diagram .d-text { fill: var(--ix-content); font-size: 13px; }
+.ix-diagram .d-muted { fill: var(--ix-muted); font-size: 12px; }
+.ix-diagram .d-mono { font-family: var(--monoFontFamily); font-size: 12px; }
+.ix-diagram .d-strong { font-weight: 600; }
+
+/* Screenshots: a light and a dark capture of the same view; the theme picks
+   one. Captured at 2x and shown at half size, never upscaled. */
+.ix-shot { margin: 1rem 0; }
+.ix-shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--ix-base-300); border-radius: 6px; }
+.ix-shot .ix-shot-dark { display: none; }
+body.dark .ix-shot .ix-shot-light { display: none; }
+body.dark .ix-shot .ix-shot-dark { display: block; }

@@ -1,0 +1,29 @@
+name: Prepare release
+# Dispatched by a maintainer to start a release: opens and merges the PR that
+# stamps the next YYYY.M.X version and changelog section. Dispatch Release
+# candidate once it has merged and main's push CI is green.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && vars.IXWAY_RELEASE_TRAIN_ENABLED == 'true'
+    # The environment admits only main, so a branch edit of this file cannot
+    # read the bot token once it is stored there.
+    environment: ixway-release
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_INPUT_PR_TOKEN }}
+      - uses: ./.github/actions/setup-arc-runner
+      - name: Prepare the version and changelog
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_INPUT_PR_TOKEN }}
+        run: bash scripts/prepare-release-pr.sh

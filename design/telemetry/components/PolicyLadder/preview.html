@@ -1,0 +1,17 @@
+<!-- @dsCard group="Layout" height=170 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px;list-style:none;margin:0 0 10px;padding:0;font-size:12px} li{display:flex;align-items:center;gap:4px} ul{margin:0;padding:0;list-style:none;font-size:14px} ul li{margin-top:4px} .sep{opacity:.6}</style></head>
+<body>
+<strong style="font-size:14px">How it is decided</strong>
+<ol aria-label="Levels, least specific first" style="margin-top:8px">
+  <li><span class="ix-badge ix-badge-neutral">Organization</span></li>
+  <li><span class="sep" aria-hidden="true">→</span><span class="ix-badge ix-badge-neutral">Project</span></li>
+  <li><span class="sep" aria-hidden="true">→</span><span class="ix-badge ix-badge-neutral">Team</span></li>
+  <li><span class="sep" aria-hidden="true">→</span><span class="ix-badge ix-badge-neutral">Person or agent</span></li>
+  <li><span class="sep" aria-hidden="true">→</span><span class="ix-badge ix-badge-neutral">Key</span></li>
+</ol>
+<ul>
+  <li>The nearest level that sets a profile wins: a key's own beats its person's, and so on up.</li>
+  <li><span class="ix-badge ix-badge-neutral">Enforced</span> wins over everything below it, even levels that set their own.</li>
+</ul>
+</body></html>

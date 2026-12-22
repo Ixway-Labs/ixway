@@ -1,0 +1,437 @@
+#!/usr/bin/env python3
+"""Run Ixway's optional local Benchee suite. See docs/local-benchmarks.md."""
+import argparse
+import contextlib
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import signal
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "bench/local"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(TOOLS))
+import assessment
+import feedback
+import history
+import page_report
+
+
+def dump(path, value):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    tmp.replace(path)
+
+
+def git(where, *args):
+    return subprocess.check_output(["git", "-C", str(where), *args], text=True).strip()
+
+
+def identity(where):
+    return {"sha": git(where, "rev-parse", "HEAD"),
+            "dirty": bool(git(where, "status", "--porcelain")),
+            "lock_sha256": hashlib.sha256((where / "mix.lock").read_bytes()).hexdigest()}
+
+
+def harness_digest():
+    digest = hashlib.sha256()
+    browser = [ROOT / "scripts" / name for name in ("chrome_fixture.mjs", "chrome_session.mjs", "ci_browser_server.exs")]
+    for path in sorted([Path(__file__).resolve(), *browser] + [x for x in TOOLS.iterdir() if x.is_file()]):
+        digest.update(path.name.encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
+
+
+def child_env():
+    names = ("PATH", "HOME", "USER", "LANG", "TMPDIR", "SSL_CERT_FILE", "PGPORT",
+             "HEX_HOME", "MIX_HOME", "XDG_CACHE_HOME", "SSH_AUTH_SOCK", "CHROME_BIN")
+    return {**{key: os.environ[key] for key in names if key in os.environ},
+            "MIX_ENV": "test", "ERL_FLAGS": "+S 4:4", "NO_COLOR": "1"}
+
+
+def beam(where, argv, env, timeout=600):
+    command = (["mise", "exec", "--"] if shutil.which("mise") else []) + list(map(str, argv))
+    process = subprocess.Popen(command, cwd=where, env=env, start_new_session=True)
+    try:
+        code = process.wait(timeout=timeout)
+    except BaseException:
+        # Mix may have started compilers or another VM. Reap this invocation only.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
+        raise
+    if code:
+        raise RuntimeError(f"{argv[0]} {argv[1]} exited {code}")
+
+
+def source(ref):
+    path = Path(ref).resolve()
+    if path.is_dir():
+        if git(path, "rev-parse", "--show-toplevel") != str(path):
+            raise ValueError("checkout argument must be its worktree root")
+        if identity(path)["dirty"]:
+            raise ValueError("comparison requires a clean source checkout")
+        return git(path, "rev-parse", "HEAD")
+    return git(ROOT, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
+
+
+@contextlib.contextmanager
+def checkout(ref, sha, tmp, arm, env):
+    supplied = Path(ref).resolve()
+    existing = supplied.is_dir()
+    path = supplied if existing else tmp / arm
+    if not existing:
+        git(ROOT, "worktree", "add", "--quiet", "--detach", str(path), sha)
+    try:
+        if not existing or not (path / "deps").is_dir():
+            beam(path, ["mix", "deps.get", "--check-locked"], env)
+        beam(path, ["mix", "compile", "--warnings-as-errors"], env)
+        if identity(path)["sha"] != sha or identity(path)["dirty"]:
+            raise ValueError("source changed during preparation")
+        yield path
+        if identity(path)["sha"] != sha or identity(path)["dirty"]:
+            raise ValueError("source changed during measurement")
+    finally:
+        if not existing:
+            git(ROOT, "worktree", "remove", "--force", str(path))
+
+
+def native(where, out, name, env, plan):
+    path = out / (name + ".json")
+    try:
+        beam(where, ["mix", "run", "--no-compile", "--no-start", TOOLS / "measure.exs"],
+             {**env, "LOCAL_BENCH_OUTPUT": str(path)}, timeout=900)
+    finally:
+        if path.exists():
+            invalid = [k for k, v in json.loads(path.read_text())["cases"].items() if not v["valid"]]
+            if invalid:
+                raise IncorrectResult("incorrect native result for " + ", ".join(invalid))
+    data = json.loads(path.read_text())
+    if set(data["cases"]) != set(plan["cases"]):
+        raise ValueError("incomplete native case inventory")
+    return data
+
+
+class IncorrectResult(RuntimeError):
+    pass
+
+
+def journeys(where, out, arm, env, parents):
+    # Older revisions must honor our isolated database prefix before any Ecto operation.
+    prefix = "ixway_local_bench_" + uuid.uuid4().hex
+    path = out / (arm + "-journeys.json")
+    env = {**env, "MIX_TEST_DATABASE_PREFIX": prefix, "LOCAL_BENCH_JOURNEYS": str(path)}
+    guard = ('c = Application.fetch_env!(:ixway, Ixway.Repo); '
+             'true = c[:database] == System.fetch_env!("MIX_TEST_DATABASE_PREFIX"); '
+             'true = c[:hostname] == "localhost"; true = is_nil(c[:url]); true = Mix.env() == :test')
+    beam(where, ["mix", "run", "--no-start", "--no-compile", "-e", guard], env)
+    committed = "stream-committed" in parents
+    only = [arg for group in parents if group != "stream-committed" for arg in ("--only", "journey:" + group)]
+    try:
+        if env.get("LOCAL_BENCH_BROWSER") == "1":
+            beam(where, ["mix", "ecto.create", "--quiet"], env)
+            beam(where, ["mix", "ecto.migrate", "--quiet"], env)
+            beam(where, ["node", TOOLS / "pages.mjs"], env, timeout=1200)
+            return json.loads(path.read_text())
+        try:
+            if only:
+                beam(where, ["mix", "test", TOOLS / "journeys_test.exs", "--seed", "1", *only], env)
+            if committed:
+                if not only:
+                    beam(where, ["mix", "ecto.create", "--quiet"], env)
+                    beam(where, ["mix", "ecto.migrate", "--quiet"], env)
+                beam(where, ["mix", "run", "--no-start", "--no-compile", TOOLS / "committed_stream.exs"], env)
+                facts_path = Path(str(path) + ".db.json")
+                facts = json.loads(facts_path.read_text()) if only else {}
+                facts["committed_stream"] = json.loads(Path(str(path) + ".committed.db.json").read_text())
+                dump(facts_path, facts)
+        except RuntimeError:
+            receipt = Path(str(path) + ".status")
+            if receipt.exists() and json.loads(receipt.read_text())["failures"] > 0:
+                raise IncorrectResult(f"{arm}: journey assertion failed") from None
+            raise
+        return json.loads(path.read_text())
+    finally:
+        beam(where, ["mix", "ecto.drop", "--quiet"], env)
+
+
+def rankings(arms, catalog, by):
+    result = []
+    for case, row in arms[0]["cases"].items():
+        if not row["valid"] or not row.get("phases"):
+            continue
+        family = catalog[case.split("/")[0]]
+        result.append({"case": case, "route": family["route"], "boundary": family["boundary"],
+                       **{m: statistics.median(assessment.median(a["cases"][case], m) for a in arms)
+                          for m in assessment.LIMITS}})
+    return sorted(result, key=lambda row: -row[by])
+
+
+def cli():
+    if sys.argv[1:2] == ["history"]:
+        return history.cli(sys.argv[2:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["list", "plan", "smoke", "focus", "rank", "feedback", "journeys", "compare", "track", "history", "pages"])
+    parser.add_argument("selection", nargs="?", help="case, family, or family prefix (or benchmark harness report for feedback)")
+    parser.add_argument("--family", help="select a case family")
+    parser.add_argument("--journey", choices=sorted(assessment.JOURNEYS), help="compare a named journey, optionally with a native family")
+    parser.add_argument("--feedback", metavar="JSON", help="select mapped cases from a benchmark harness report")
+    parser.add_argument("--profile", choices=["native", "predeploy", "pages"])
+    parser.add_argument("--base", help="Git revision or prepared clean checkout")
+    parser.add_argument("--candidate", default="HEAD", help="Git revision or prepared clean checkout")
+    parser.add_argument("--out", type=Path, help="new directory for raw and summary evidence")
+    parser.add_argument("--by", choices=list(assessment.LIMITS), default="ns", help="rank per-call cost")
+    parser.add_argument("--pr", type=history.pr_url, help="GitHub PR URL for advisory tracking")
+    parser.add_argument("--publish", action="store_true", help="attach the track summary to its PR")
+    parser.add_argument("--pinned-queries", type=int, choices=range(5), default=0, help="seed this many saved project counts on the organization page (default 0)")
+    parser.add_argument("--page", action="append", choices=list(feedback.PAGES), help="limit the browser map to a route")
+    args = parser.parse_args()
+    tracking = args.command == "track"
+    if tracking != bool(args.pr):
+        parser.error("track requires --pr; other measurement commands do not accept it")
+    if args.publish and not tracking:
+        parser.error("--publish is only available with track")
+    if args.command == "pages":
+        if args.profile not in (None, "pages"):
+            parser.error("pages requires the pages profile")
+        args.profile = "pages"
+    args.profile = args.profile or ("predeploy" if tracking and not args.journey else "native")
+    if tracking:
+        args.command = "compare"
+        if not args.base:
+            if args.candidate != "HEAD":
+                parser.error("an explicit candidate requires --base")
+            owner, repo, number = history.PR.fullmatch(args.pr).groups()
+            refs = json.loads(history.gh("api", f"repos/{owner}/{repo}/pulls/{number}",
+                                         "--jq", "{base: .base.sha, head: .head.sha}"))
+            args.candidate = refs["head"]
+            args.base = git(ROOT, "merge-base", refs["base"], args.candidate)
+    if args.journey and (args.command not in ("compare", "plan") or args.profile != "native" or args.feedback):
+        parser.error("--journey selects a named journey for a native plan, compare or track")
+    journey = args.selection if args.command == "journeys" else None
+    if journey and journey not in assessment.JOURNEYS:
+        parser.error("unknown journey, choose " + ", ".join(assessment.JOURNEYS))
+    catalog = json.loads((TOOLS / "catalog.json").read_text())
+    if args.command == "feedback":
+        report = args.feedback or args.selection
+        if not report:
+            parser.error("feedback requires a benchmark harness JSON file")
+        print(json.dumps(feedback.read(report), indent=2))
+        return 0
+    incoming = feedback.read(args.feedback) if args.feedback else None
+    if incoming and incoming["pages"] and not (incoming["families"] or incoming["journeys"]) and args.profile == "native":
+        args.profile = "pages"
+    browser = args.profile == "pages"
+    if args.page and not browser:
+        parser.error("--page requires the pages profile")
+    if browser and (args.command not in ("list", "pages", "plan", "focus", "compare") or args.family or args.selection):
+        parser.error("use pages, plan, list or compare with --page PATH")
+    if args.pinned_queries and not browser:
+        parser.error("--pinned-queries requires the pages profile")
+    default_pages = ["/organization"] if args.pinned_queries else feedback.PAGES
+    selected_pages = sorted(set(args.page or default_pages) & set(incoming["pages"] if incoming else feedback.PAGES))
+    if args.pinned_queries and "/organization" not in selected_pages:
+        parser.error("--pinned-queries needs /organization in the selected pages")
+    if browser and not selected_pages:
+        parser.error("no mapped pages for this selection")
+    prefix = args.family or args.selection
+    if args.command == "journeys":
+        prefix = None
+    cases = {}
+    native_catalog = {} if browser or (args.journey and not prefix) else catalog
+    for family, desc in native_catalog.items():
+        for shape, batch in desc["inputs"].items():
+            case = family + "/" + shape
+            if prefix and not (family == prefix or family.startswith(prefix + ".") or case == prefix):
+                continue
+            if incoming and family not in incoming["families"]:
+                continue
+            cases[case] = batch
+    if not browser and not cases and not (args.journey and not prefix) and not (incoming and incoming["journeys"] and args.command in ("plan", "focus", "compare")):
+        parser.error("no mapped cases for this selection")
+    if args.command == "list":
+        if browser:
+            print("\n".join(selected_pages))
+        for case in cases:
+            row = catalog[case.split("/")[0]]
+            print(f"{case:42} {row['route']} | {row['boundary']}")
+        return 0
+    if args.command == "compare" and not args.base:
+        parser.error("compare requires --base")
+    if args.profile == "predeploy" and (prefix or incoming or args.command not in ("compare", "plan")):
+        parser.error("the predeploy profile runs the complete named selection with plan or compare")
+    parents = list(assessment.JOURNEYS) if args.profile == "predeploy" else []
+    if args.journey:
+        parents = [args.journey]
+    if args.command == "journeys":
+        parents = [journey] if journey else list(assessment.JOURNEYS)
+    if incoming and args.command in ("focus", "compare", "plan"):
+        parents = incoming["journeys"]
+    plan = {"schema_version": 1, "mode": args.command, "profile": args.profile, "cases": cases,
+            "pairs": 3, "warmup_ms": 250, "window_ms": 650, "cap": 20_000, "min_samples": 20,
+            "journeys": {label: n for name, group in assessment.JOURNEYS.items() if name in parents
+                         for label, n in group.items()},
+            "journey_tolerance_ns": assessment.JOURNEY_LIMIT, "tolerances": assessment.LIMITS, "harness_sha256": harness_digest(),
+            "host": {"logical_cpus": os.cpu_count(), "load_average_1_5_15m": os.getloadavg(),
+                     "architecture": platform.machine(), "os": platform.platform(),
+                     "id": hashlib.sha256(platform.node().encode()).hexdigest()}, "feedback": incoming}
+    if browser:
+        labels = {page: page for page in selected_pages}
+        if args.pinned_queries:
+            labels["/organization"] = f"/organization ({args.pinned_queries} pinned)"
+        plan.update(pages=selected_pages, page_labels=labels, pinned_queries=args.pinned_queries, page_samples=7, query_samples=3,
+                    journeys={f"LiveView {page} {phase}": count for page in labels.values()
+                              for phase, count in (("ttfb", 7), ("connected", 7), ("ready", 7), ("success", 7), ("serial", 1),
+                                                   ("http_mount_queries", 3), ("socket_mount_queries", 3))})
+    plan["journey_p95"] = [label for label, count in plan["journeys"].items()
+                           if count >= 40 and assessment.journey_metric(label) == "journey_ns"]
+    if args.base:
+        plan.update(base=source(args.base), candidate=source(args.candidate))
+    if args.command == "plan":
+        plan["requested_native_seconds_per_arm"] = len(cases) * (plan["warmup_ms"] + 3 * plan["window_ms"]) / 1000
+        print(json.dumps(plan, indent=2))
+        return 0
+    out = (args.out or ROOT / "tmp/local-bench" / f"{time.time_ns()}-{args.command}").resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    plan["started_at"] = datetime.now(timezone.utc).isoformat()
+    if tracking:
+        plan["pr"] = args.pr
+    print(f"Evidence: {out}", flush=True)
+    dump(out / "plan.json", plan)
+    summary = {"status": "inconclusive", "scope": args.profile, "checks": [], "sources": {}}
+    dump(out / "summary.json", summary)
+    env = {**child_env(), "LOCAL_BENCH_PLAN": str(out / "plan.json")}
+    if browser:
+        env["LOCAL_BENCH_BROWSER"] = "1"
+    try:
+        with tempfile.TemporaryDirectory(prefix="ixway-bench-") as temp, contextlib.ExitStack() as resources:
+            tmp = Path(temp)
+            env["LOCAL_BENCH_PATHS"] = str(tmp / "paths")
+            if args.command != "journeys" and cases:
+                beam(ROOT, ["elixir", TOOLS / "engine.exs"], env)
+            if args.command == "compare":
+                dirs = {k: resources.enter_context(checkout(ref, plan["base" if k == "baseline" else "candidate"], tmp, k, env))
+                        for k, ref in [("baseline", args.base), ("candidate", args.candidate)]}
+                summary["sources"] = {k: identity(v) for k, v in dirs.items()}
+                if browser:
+                    for where in dirs.values():
+                        beam(where, ["mix", "do", "assets.setup", "+", "assets.build"], env)
+                pairs, outer_pairs, journey_failures = [], [], []
+                for n in range(plan["pairs"]):
+                    order = ["baseline", "candidate"] if n % 2 == 0 else ["candidate", "baseline"]
+                    run, outer = {}, {}
+                    for key in order:
+                        name = f"{n+1}-{key}"
+                        load = {"before": os.getloadavg()}
+                        summary.setdefault("arm_load_average_1_5_15m", {})[name] = load
+                        if cases:
+                            run[key] = native(dirs[key], out, name, env, plan)
+                        if plan["journeys"]:
+                            try:
+                                outer[key] = journeys(dirs[key], out, name, env, parents)
+                            except IncorrectResult as error:
+                                journey_failures.append({"case": str(error), "status": "failed"})
+                                raw = out / (name + "-journeys.json")
+                                outer[key] = json.loads(raw.read_text()) if raw.exists() else {}
+                        load["after"] = os.getloadavg()
+                    if run:
+                        pairs.append((run["baseline"], run["candidate"]))
+                    if outer:
+                        settings = [json.loads((out / f"{n+1}-{key}-journeys.json.db.json").read_text())
+                                    for key in order if (out / f"{n+1}-{key}-journeys.json.db.json").exists()]
+                        summary["checks"] = list(journey_failures)
+                        if not settings:
+                            raise ValueError("missing PostgreSQL configuration evidence")
+                        reference = summary.setdefault("browser_environment" if browser else "postgres", settings[0])
+                        if len(settings) != 2 or any(facts != reference for facts in settings):
+                            raise ValueError("journey environments differ between arms")
+                        outer_pairs.append((outer["baseline"], outer["candidate"]))
+                    summary["checks"] = journey_failures + assessment.assess(pairs, plan)
+                    if outer_pairs:
+                        summary["checks"] += assessment.assess_journeys(outer_pairs, plan)
+                if pairs:
+                    summary["ranked_cases"] = rankings([candidate for _, candidate in pairs], catalog, args.by)
+                if outer_pairs:
+                    summary["ranked_journeys_ns"] = {
+                        row["case"]: statistics.median(row["candidate"])
+                        for row in summary["checks"] if row.get("metric") == "journey_ns"}
+            else:
+                summary["sources"] = {"working_tree": identity(ROOT)}
+                if args.command == "journeys" or not cases:
+                    if browser:
+                        beam(ROOT, ["mix", "do", "assets.setup", "+", "assets.build"], env)
+                    rows = journeys(ROOT, out, "local", env, parents)
+                    if browser:
+                        # Use the same sample/inventory validation as comparisons; retain partial page failures.
+                        checks = assessment.assess_journeys([(rows, rows)], {**plan, "pairs": 1})
+                        summary["checks"] = checks
+                        summary["ranked_journeys_ns"] = {r["case"]: r["candidate"][0] for r in checks if r.get("metric") == "journey_ns"}
+                    else:
+                        summary["ranked_journeys_ns"] = assessment.journey_medians(rows, plan["journeys"])
+                        summary["checks"] = [{"case": label, "status": "passed"} for label in rows]
+                else:
+                    beam(ROOT, ["mix", "compile"], env)
+                    arm = native(ROOT, out, "native", env, plan)
+                    summary["ranked_cases"] = rankings([arm], catalog, args.by)
+                    summary["checks"] = [{"case": key, "status": "passed"} for key in arm["cases"]]
+                    if parents:
+                        rows = journeys(ROOT, out, "local", env, parents)
+                        summary["ranked_journeys_ns"] = assessment.journey_medians(rows, plan["journeys"])
+                        summary["checks"].extend({"case": key, "status": "passed"} for key in rows)
+            if summary.get("ranked_cases"):
+                summary["ranked_by"] = {m: [r["case"] for r in sorted(summary["ranked_cases"], key=lambda r: -r[m])]
+                                        for m in assessment.LIMITS}
+            if harness_digest() != plan["harness_sha256"]:
+                raise ValueError("benchmark harness changed during run")
+        summary["status"] = assessment.status(summary["checks"])
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+        if isinstance(error, IncorrectResult):
+            summary["checks"].append({"case": str(error), "status": "failed"})
+        summary["error"] = str(error) or type(error).__name__
+        summary["status"] = "failed" if any(x["status"] == "failed" for x in summary["checks"]) else "inconclusive"
+    if browser:
+        page_report.write(out, plan)
+    counts = {}
+    for check in summary["checks"]:
+        bucket = counts.setdefault(check.get("metric", "correctness"), {})
+        verdict = check["status"]
+        bucket[verdict] = bucket.get(verdict, 0) + 1
+    summary["counts"] = counts
+    dump(out / "summary.json", summary)
+    for metric, verdicts in counts.items():
+        print(metric, ", ".join(f"{count} {verdict}" for verdict, count in sorted(verdicts.items())))
+    for row in summary.get("ranked_cases", [])[:10]:
+        print(f"{row['ns']/1000:10.2f} us  {row['bytes']:10.0f} B  {row['reductions']:10.0f} reductions  {row['case']}")
+    for label, ns in sorted(({} if browser else summary.get("ranked_journeys_ns", {})).items(), key=lambda item: -item[1]):
+        print(f"{ns/1e6:10.2f} ms  {label}")
+    for item in summary["checks"]:
+        if item["status"] not in ("passed", "observed"):
+            print(json.dumps(item))
+    print(summary.get("error", summary["status"]))
+    if tracking:
+        report = history.collect(out, args.pr)
+        print(history.archive(report, history.directory()))
+        if args.publish:
+            print(history.publish(report))
+        return 0
+    return {"passed": 0, "failed": 1, "inconclusive": 2}[summary["status"]]
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        sys.exit(cli())
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
+        print(f"Benchmark input error: {exc}", file=sys.stderr)
+        sys.exit(2)

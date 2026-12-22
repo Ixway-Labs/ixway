@@ -1,0 +1,71 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.suspected_loop",
+  "title": "Potential unproductive loop",
+  "category": "loops",
+  "analysis_kind": "advanced",
+  "evidence_level": "not_qualified",
+  "claim": "Repeated actions appear to make no meaningful progress under the available evidence; the assessment must remain a hypothesis when progress is unobservable.",
+  "measurement_scope": "One authorized agent/workflow episode with bounded surrounding context and declared task objective.",
+  "existing_inputs": [
+    "Ordered calls/results and exact-repeat candidates",
+    "Thread availability and actor boundaries",
+    "Observed outputs and work-product references"
+  ],
+  "extraction_inputs": [
+    "Call intents, turn summaries, session purpose/archetype/outcome and their coverage"
+  ],
+  "additional_analysis": [
+    "Evidence-backed action equivalence and progress assessment",
+    "Explicit consideration of contrary evidence and alternative explanations"
+  ],
+  "telemetry_gaps": [
+    "External state changes and unobserved outputs may be unavailable",
+    "Summaries can omit intermediate progress or describe harness messages"
+  ],
+  "candidate_method": "Use existing repeat/retry signals to select bounded episodes for assessment. The public contract requires objective, evidence, counterevidence and an abstention reason; advanced analysis implementation is external or separately supplied.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Objective or progress evidence is unavailable",
+    "Only a debug_loop label or absence of products supports the claim",
+    "History reconstruction cannot establish execution order/context",
+    "Contradictory evidence cannot be resolved"
+  ],
+  "legitimate_cases": [
+    "Iterative diagnose/change/test work",
+    "Intentional polling",
+    "Independent verification",
+    "User-driven revision or changed requirements"
+  ],
+  "observed_metrics": [
+    "Observed episode calls, time and usage with explicit provenance",
+    "Qualified-candidate count and reviewed/abstained denominator"
+  ],
+  "avoidable_estimate": "No blanket fraction of episode cost is avoidable. A defined intervention and quality evidence are required.",
+  "verification": "Assess whether the intervention reduces unproductive steps without premature termination or lower task success; keep inconclusive outcomes.",
+  "recommendations": [
+    "Review stop conditions, escalation, clearer failure feedback or preserved intermediate state."
+  ],
+  "tradeoffs": [
+    "A stopping rule can terminate difficult but productive work.",
+    "A progress judge itself adds cost and can misclassify exploratory work."
+  ],
+  "overlaps": [
+    "ixway.repeated_call",
+    "ixway.retry_streak",
+    "ixway.tool_result_replay"
+  ],
+  "validation_cases": [
+    "A real no-progress sequence is independently reviewed against its objective.",
+    "Productive debugging and polling remain controls.",
+    "Missing outputs force uncertainty rather than a no-progress verdict.",
+    "Near-equivalent actions have cited evidence and a method revision."
+  ],
+  "source_refs": [
+    "failures",
+    "corpus-discovery",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

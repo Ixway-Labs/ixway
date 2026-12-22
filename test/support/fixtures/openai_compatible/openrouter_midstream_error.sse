@@ -1,0 +1,6 @@
+data: {"id":"gen-openrouter","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b:free","choices":[{"index":0,"delta":{"role":"assistant","content":"Par"},"finish_reason":null}],"provider":"Example"}
+
+data: {"id":"gen-openrouter","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b:free","provider":"Example","error":{"code":"server_error","message":"Provider disconnected","metadata":{"error_type":"provider_error"}},"choices":[{"index":0,"delta":{"content":""},"finish_reason":"error","native_finish_reason":"error"}]}
+
+data: [DONE]
+

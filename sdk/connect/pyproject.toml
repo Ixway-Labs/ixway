@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ixway-connect"
+version = "0.1.0"
+description = "Configure coding harnesses for Ixway with one reversible setup workflow"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+ixway = "ixway_connect.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ixway_connect*"]
+
+[tool.setuptools.package-data]
+ixway_connect = ["SKILL.md"]

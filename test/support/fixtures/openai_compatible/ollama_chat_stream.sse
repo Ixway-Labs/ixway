@@ -1,0 +1,30 @@
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"role":"assistant","content":"\u003cthink\u003e"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":"The"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":" user"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":":"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":" \""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":"Reply"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":" with"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":" one"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":" word"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":":"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":" ready"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{"content":"\"."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}
+
+data: {"id":"chatcmpl-163","object":"chat.completion.chunk","created":1795762275,"model":"NitrAI/VibeThinker-3B:latest","system_fingerprint":"fp_ollama","choices":[],"usage":{"prompt_tokens":25,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":12,"total_tokens":37},"timings":{"prompt_n":25,"prompt_ms":40,"prompt_per_token_ms":1.6,"prompt_per_second":625,"predicted_n":12,"predicted_ms":130,"predicted_per_token_ms":10.833333333333334,"predicted_per_second":92.3076923076923}}
+
+data: [DONE]
+

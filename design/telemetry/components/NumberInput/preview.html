@@ -1,0 +1,40 @@
+<!-- @dsCard group="Forms" height=230 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .demo{display:grid;gap:18px;max-width:560px} .demo > div{display:grid;gap:6px} .demo b{font-size:14px}</style></head>
+<body>
+<div class="demo">
+<div><b>Concurrent request limit</b><div class="ix-number">
+  <div class="join">
+    <button type="button" class="join-item btn btn-sm btn-square" data-step="-1" data-step-for="n1" aria-label="Decrease">−</button>
+    <input type="number" id="n1" name="n1[value]" value="512" min="1" step="1" data-increment="1" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <button type="button" class="join-item btn btn-sm btn-square" data-step="1" data-step-for="n1" aria-label="Increase">+</button>
+  </div>
+  <span class="ix-unit">requests</span>
+  <label class="ix-none" for="n1-none">
+  <input type="hidden" name="n1[value_none]" value="false">
+  <input type="checkbox" id="n1-none" name="n1[value_none]" value="true" class="checkbox checkbox-sm">
+  No limit
+</label>
+</div></div><div><b>Concurrent request limit, unlimited</b><div class="ix-number">
+  <div class="join">
+    <button type="button" class="join-item btn btn-sm btn-square" data-step="-1" data-step-for="n2" aria-label="Decrease">−</button>
+    <input type="number" id="n2" name="n2[value]" value="" min="1" step="1" data-increment="1" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <button type="button" class="join-item btn btn-sm btn-square" data-step="1" data-step-for="n2" aria-label="Increase">+</button>
+  </div>
+  <span class="ix-unit">requests</span>
+  <label class="ix-none" for="n2-none">
+  <input type="hidden" name="n2[value_none]" value="false">
+  <input type="checkbox" id="n2-none" name="n2[value_none]" value="true" checked class="checkbox checkbox-sm">
+  No limit
+</label>
+</div></div><div><b>Fingerprint width</b><div class="ix-number">
+  <div class="join">
+    <button type="button" class="join-item btn btn-sm btn-square" data-step="-1" data-step-for="n3" aria-label="Decrease">−</button>
+    <input type="number" id="n3" name="n3[value]" value="256" min="8" step="8" data-increment="8" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <button type="button" class="join-item btn btn-sm btn-square" data-step="1" data-step-for="n3" aria-label="Increase">+</button>
+  </div>
+  <span class="ix-unit">bits</span>
+  
+</div></div>
+</div>
+</body></html>

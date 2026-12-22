@@ -1,0 +1,69 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.cache_prefix_churn",
+  "title": "Potentially avoidable cache prefix changes",
+  "category": "cache",
+  "analysis_kind": "basic",
+  "evidence_level": "not_qualified",
+  "claim": "Observed cache behavior is consistent with prefix changes; avoidability depends on the change and provider-specific semantics.",
+  "measurement_scope": "One authorized agent/provider/model sequence with known predecessor and cache reporting.",
+  "existing_inputs": [
+    "CacheTruth class/detail and predecessor evidence",
+    "Prefix/toolset/system changes and event clocks",
+    "Provider-reported cache usage and recorded price line items"
+  ],
+  "extraction_inputs": [
+    "Optional task/context changes to explain legitimate invalidation"
+  ],
+  "additional_analysis": [
+    "Establish whether the changing prefix element can remain stable without altering semantics"
+  ],
+  "telemetry_gaps": [
+    "Unknown usage and unsupported providers cannot establish misses",
+    "Reported TTL/clock semantics must match the actual provider version",
+    "CacheTruth currently starts its TTL gap at predecessor completion; current Claude documentation starts at request initiation. Qualify long-response behavior before relying on expiry classification."
+  ],
+  "candidate_method": "Reuse CacheTruth evidence for prefix-change candidates; retain unknown, cold-start and TTL-expiry distinctions. Validate the deployed classifier's provider assumptions before treating derived labels as a qualified signal.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Cache usage, predecessor or provider semantics are unknown",
+    "A graph break is the only evidence of a cache miss",
+    "The proposed stable-prefix change would violate task or authorization requirements"
+  ],
+  "legitimate_cases": [
+    "Required toolset or system instruction change",
+    "Authorization boundary changes",
+    "Cache lifetime elapsed",
+    "A changed task legitimately needs a different prefix"
+  ],
+  "observed_metrics": [
+    "Classified changes among eligible cache-reported requests",
+    "Recorded cache reads/writes and observed cost components"
+  ],
+  "avoidable_estimate": "Model the complete stable-prefix alternative with writes, reads, TTL, warm-up and changed workload; do not treat every miss as recoverable.",
+  "verification": "Compare cache behavior and total cost under comparable request cadence while checking correctness and required instruction updates.",
+  "recommendations": [
+    "Review stable ordering and placement of legitimately invariant prefix content."
+  ],
+  "tradeoffs": [
+    "Keeping stale instructions for caching is incorrect.",
+    "Cache warm-up can offset benefits on short or infrequent tasks."
+  ],
+  "overlaps": [
+    "ixway.tool_result_replay",
+    "ixway.tool_definition_exposure"
+  ],
+  "validation_cases": [
+    "Known prefix change and known TTL expiry remain distinct.",
+    "Missing cache usage remains unknown.",
+    "Instruction updates remain a legitimate invalidation control.",
+    "Overlapping definition/replay interventions have one accounting basis.",
+    "A long response followed by a request after provider TTL must use the provider clock, not assume completion restarts TTL."
+  ],
+  "source_refs": [
+    "caching",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

@@ -1,0 +1,26 @@
+# Licence texts for every base-image package. One row per package name in
+# deploy/wolfi/runtime.lock.json (all architectures): package, then the files in
+# this directory that carry its licence, separated by spaces, then a note.
+# The image build and qualify-container.sh fail if an installed package has no
+# row here, its row names no file, or a named file is missing or empty.
+busybox	GPL-2.0.txt	GPL-2.0-only; source offer in SOURCE.md
+ca-certificates-bundle	MPL-2.0.txt	Mozilla CA bundle data (MPL-2.0); Alpine's MIT tooling is not installed
+erlang-29	Erlang-OTP-LICENSE.txt	Apache-2.0
+glibc-2.44	LGPL-2.1.txt glibc-LICENSES.txt	LGPL-2.1-or-later, with the notices glibc asks binary distributions to carry; source offer in SOURCE.md
+glibc-2.44-locale-posix	LGPL-2.1.txt glibc-LICENSES.txt	LGPL-2.1-or-later, with the notices glibc asks binary distributions to carry; source offer in SOURCE.md
+ld-linux-2.44	LGPL-2.1.txt glibc-LICENSES.txt	LGPL-2.1-or-later, with the notices glibc asks binary distributions to carry; source offer in SOURCE.md
+libatomic	GPL-3.0.txt GCC-exception-3.1.txt	GPL-3.0-or-later WITH GCC-exception-3.1; source offer in SOURCE.md
+libbrotlicommon1	Brotli-MIT.txt	MIT
+libbrotlidec1	Brotli-MIT.txt	MIT
+libbrotlienc1	Brotli-MIT.txt	MIT
+libcrypt1-2.44	LGPL-2.1.txt glibc-LICENSES.txt	LGPL-2.1-or-later (built from glibc), with glibc's notices; source offer in SOURCE.md
+libgcc	GPL-3.0.txt GCC-exception-3.1.txt	GPL-3.0-or-later WITH GCC-exception-3.1; source offer in SOURCE.md
+libstdc++	GPL-3.0.txt GCC-exception-3.1.txt	GPL-3.0-or-later WITH GCC-exception-3.1; source offer in SOURCE.md
+libxcrypt	GPL-2.0.txt LGPL-2.1.txt libxcrypt-LICENSING.txt libxcrypt-BSD-NOTICES.txt	GPL-2.0-or-later AND LGPL-2.1-or-later, with the BSD notices of the sources linked into libcrypt.so.1; source offer in SOURCE.md
+ncurses	ncurses-COPYING.txt	MIT-style (ncurses COPYING)
+ncurses-terminfo-base	ncurses-COPYING.txt	MIT-style (ncurses COPYING)
+openssl-4.0-libcrypto	OpenSSL-LICENSE.txt	Apache-2.0
+openssl-provider-legacy-allowed	OpenSSL-LICENSE.txt	Apache-2.0
+wolfi-baselayout	wolfi-baselayout-MIT.txt Wolfi-LICENSE.txt netbase-NOTICE.txt GPL-2.0.txt	MIT (no holder named upstream); /etc/protocols and /etc/services are netbase, GPL-2
+wolfi-openssl-cbom	Wolfi-LICENSE.txt	Apache-2.0 (Wolfi recipe)
+zlib	zlib-LICENSE.txt	zlib license (package metadata says MPL-2.0 AND MIT)

@@ -1,0 +1,22 @@
+<!-- @dsCard group="Onboarding" height=560 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<section class="ix-panel" style="max-width:960px"><header class="ix-panel-head"><div><div class="ix-panel-title">Add a provider</div></div></header>
+<div class="ix-panel-body" style="display:grid;gap:16px">
+<ol class="ix-wizard-steps">
+<li class="is-done"><span>✓ Provider</span></li>
+<li class="is-done"><span>✓ Credential</span></li>
+<li class="is-current"><span>Models</span></li>
+<li><span>Prices</span></li>
+</ol>
+<div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start">
+<div class="ix-panel"><div class="ix-panel-body" style="display:grid;gap:8px">
+<div class="row"><span class="ix-switch"><input type="checkbox" class="toggle" checked></span><span class="is-mono" style="flex:1">claude-opus-5-5</span><div class="join ix-segmented"><input type="radio" class="join-item btn btn-sm" aria-label="—"><input type="radio" class="join-item btn btn-sm" aria-label="Light"><input type="radio" class="join-item btn btn-sm" aria-label="Standard"><input type="radio" class="join-item btn btn-sm" aria-label="Frontier" checked></div></div>
+<div class="row"><span class="ix-switch"><input type="checkbox" class="toggle"></span><span class="is-mono" style="flex:1">claude-3-7-sonnet-20250219</span><span class="text-muted">older snapshot</span></div>
+</div></div>
+<div class="ix-panel"><div class="ix-panel-body"><b>Will write</b><ul><li>+ Provider anthropic-prod · Anthropic format · cloud</li><li>+ 8 enabled models, 6 left off</li><li>· No routing profile changes</li></ul></div></div>
+</div>
+<div class="row" style="justify-content:flex-end"><button class="btn btn-ghost btn-sm">Back</button><button class="btn btn-primary btn-sm">Continue to prices</button></div>
+</div></section>
+</body></html>

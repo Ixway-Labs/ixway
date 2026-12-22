@@ -1,0 +1,73 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.tool_result_oversupply",
+  "title": "Potentially excessive tool output",
+  "category": "tool_tokens",
+  "analysis_kind": "advanced",
+  "evidence_level": "not_qualified",
+  "claim": "A specific narrower result may preserve the evidence needed by the task; output size alone does not identify unnecessary content.",
+  "measurement_scope": "One tool-result/task context and explicit alternative output contract.",
+  "existing_inputs": [
+    "Result content reference, size and replay exposure",
+    "Tool input/output schema when supported",
+    "Task and downstream action evidence"
+  ],
+  "extraction_inputs": [
+    "Call intent and surrounding task summaries",
+    "Work products and outcomes as partial progress evidence"
+  ],
+  "additional_analysis": [
+    "Identify a justified sufficient evidence subset and omissions that would matter",
+    "Evaluate the narrower tool behavior on comparable tasks"
+  ],
+  "telemetry_gaps": [
+    "Internal model attention or unmentioned use of a field cannot be inferred from a transcript",
+    "Summary truncation may hide why the full output was necessary"
+  ],
+  "candidate_method": "Start from measured large/replayed results and assess a bounded authorized evidence packet. Publish the proposed output contract and counterexamples; do not infer exact consumed fields from size or final-answer mentions.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Task intent or required evidence cannot be established",
+    "The proposed subset lacks task-quality validation",
+    "Sensitive content cannot be disclosed to the selected analysis source"
+  ],
+  "legitimate_cases": [
+    "Full source is necessary for cross-file or structural reasoning",
+    "Security review requires exhaustive evidence",
+    "Output is compact enough and avoids repeated tool calls",
+    "Mandatory instructions are intentionally comprehensive"
+  ],
+  "observed_metrics": [
+    "Baseline result and exposure sizes",
+    "Measured candidate result size, if actually produced",
+    "End-to-end task outcome and extra calls in a controlled comparison"
+  ],
+  "avoidable_estimate": "Use the evaluated alternative result and downstream behavior; include additional calls, retries, processing and cache changes. Never apply a paper's compression percentage to this result.",
+  "verification": "Check retained evidence and end-to-end task quality separately, including cases where a removed field is essential.",
+  "recommendations": [
+    "Try explicit field selection, query pushdown, line ranges or concise output modes."
+  ],
+  "tradeoffs": [
+    "Omitted context can produce plausible but wrong answers.",
+    "Extra discovery or rereads can offset the initial reduction."
+  ],
+  "overlaps": [
+    "ixway.tool_result_replay",
+    "ixway.repeated_call",
+    "ixway.recurring_work"
+  ],
+  "validation_cases": [
+    "A narrower actual result preserves required evidence on representative tasks.",
+    "A removed dependency or error detail causes the evaluator to reject the remedy.",
+    "Repeated full context is not automatically labeled oversupply.",
+    "Tool output instructions cannot override the analysis contract."
+  ],
+  "source_refs": [
+    "tool-design",
+    "pruning",
+    "advanced-tools",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

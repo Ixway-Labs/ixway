@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 490">
+  <title>How a request's cost is derived: reported usage, one cost basis, a declared rate or the pricing policy, then one settled ledger row</title>
+  <!-- Input -->
+  <rect class="d-box" x="10" y="8" width="320" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Provider-reported usage</text>
+  <text class="d-muted" x="170" y="44" text-anchor="middle">tokens, cache reads and writes, fees</text>
+  <line class="d-edge" x1="170" y1="52" x2="170" y2="60"/>
+  <polygon class="d-arrow" points="166,60 174,60 170,68"/>
+  <!-- Cost basis -->
+  <rect class="d-box" x="10" y="68" width="320" height="60" rx="6"/>
+  <text class="d-text d-strong" x="170" y="88" text-anchor="middle">Choose one cost basis</text>
+  <text class="d-muted" x="170" y="104" text-anchor="middle">the first that applies: hardware, judge,</text>
+  <text class="d-muted" x="170" y="120" text-anchor="middle">subscription, route price, batch, table</text>
+  <line class="d-edge" x1="170" y1="128" x2="170" y2="136"/>
+  <polygon class="d-arrow" points="166,136 174,136 170,144"/>
+  <!-- Decision -->
+  <rect class="d-key" x="10" y="144" width="320" height="52" rx="6"/>
+  <text class="d-text d-strong" x="170" y="164" text-anchor="middle">Every meter has a declared rate?</text>
+  <text class="d-muted" x="170" y="182" text-anchor="middle">price table, route price or hardware</text>
+  <!-- Yes branch -->
+  <line class="d-edge" x1="85" y1="196" x2="85" y2="218"/>
+  <polygon class="d-arrow" points="81,218 89,218 85,226"/>
+  <text class="d-muted" x="93" y="215">yes</text>
+  <rect class="d-box" x="10" y="226" width="150" height="112" rx="6"/>
+  <text class="d-text d-strong" x="85" y="246" text-anchor="middle">Priced</text>
+  <text class="d-muted" x="85" y="266" text-anchor="middle">usage times the</text>
+  <text class="d-muted" x="85" y="282" text-anchor="middle">declared rates</text>
+  <text class="d-muted" x="85" y="306" text-anchor="middle">saving = baseline</text>
+  <text class="d-muted" x="85" y="322" text-anchor="middle">minus actual</text>
+  <!-- No branch -->
+  <line class="d-fallback" x1="255" y1="196" x2="255" y2="218"/>
+  <polygon class="d-arrow" points="251,218 259,218 255,226"/>
+  <text class="d-muted" x="263" y="215">no</text>
+  <rect class="d-box" x="180" y="226" width="150" height="112" rx="6"/>
+  <text class="d-text d-strong" x="255" y="246" text-anchor="middle">No declared rate</text>
+  <text class="d-muted" x="255" y="266" text-anchor="middle">local, subscription:</text>
+  <text class="d-muted" x="255" y="282" text-anchor="middle">unpriced, $0.00 or</text>
+  <text class="d-muted" x="255" y="298" text-anchor="middle">estimate, by policy</text>
+  <text class="d-muted" x="255" y="318" text-anchor="middle">anything else:</text>
+  <text class="d-muted" x="255" y="334" text-anchor="middle">unpriced, never $0</text>
+  <!-- Converge -->
+  <line class="d-edge" x1="85" y1="338" x2="85" y2="354"/>
+  <polygon class="d-arrow" points="81,354 89,354 85,362"/>
+  <line class="d-edge" x1="255" y1="338" x2="255" y2="354"/>
+  <polygon class="d-arrow" points="251,354 259,354 255,362"/>
+  <rect class="d-box" x="10" y="362" width="320" height="60" rx="6"/>
+  <text class="d-text d-strong" x="170" y="382" text-anchor="middle">Settled once on the ledger</text>
+  <text class="d-muted" x="170" y="398" text-anchor="middle">hash-chained, never recomputed;</text>
+  <text class="d-muted" x="170" y="414" text-anchor="middle">a new price applies to later requests</text>
+  <line class="d-edge" x1="170" y1="422" x2="170" y2="430"/>
+  <polygon class="d-arrow" points="166,430 174,430 170,438"/>
+  <rect class="d-box" x="10" y="438" width="320" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="458" text-anchor="middle">Spend, Savings and Reconcile read it</text>
+  <text class="d-muted" x="170" y="474" text-anchor="middle">unpriced is counted beside every total</text>
+</svg>

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ixway-client"
+version = "0.1.0"
+description = "First-party Python client conventions and telemetry helpers for Ixway"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Ixway contributors"}]
+keywords = ["ixway", "llm", "opentelemetry", "gateway"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+dependencies = ["opentelemetry-api>=1.24,<2"]
+
+[project.optional-dependencies]
+openai-agents = ["openai-agents>=0.2"]
+
+[project.scripts]
+ixway-doctor = "ixway_doctor:main"
+
+[project.urls]
+Homepage = "https://github.com/Ixway-Labs/ixway"
+Repository = "https://github.com/Ixway-Labs/ixway"
+
+[tool.setuptools]
+py-modules = ["ixway_observe", "ixway_openai_agents", "ixway_doctor", "ixway_economics"]

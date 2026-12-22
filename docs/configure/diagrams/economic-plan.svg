@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 384">
+  <title>Economic strategy: the plan built off the request path</title>
+  <!-- Inputs -->
+  <rect class="d-box" x="10" y="8" width="320" height="88" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Read once a minute</text>
+  <text class="d-muted" x="170" y="46" text-anchor="middle">Model specs: first token, tokens/s</text>
+  <text class="d-muted" x="170" y="62" text-anchor="middle">prices in force over ten minutes</text>
+  <text class="d-muted" x="170" y="78" text-anchor="middle">queue depth and batch backlog now</text>
+  <line class="d-edge" x1="170" y1="96" x2="170" y2="108"/>
+  <polygon class="d-arrow" points="166,108 174,108 170,116"/>
+  <!-- Compile -->
+  <rect class="d-key" x="10" y="116" width="320" height="88" rx="6"/>
+  <text class="d-text d-strong" x="170" y="136" text-anchor="middle">Compile ten minutes ahead</text>
+  <text class="d-muted" x="170" y="154" text-anchor="middle">split at each price change; per segment</text>
+  <text class="d-muted" x="170" y="170" text-anchor="middle">2 priorities x 4 input x 4 output sizes</text>
+  <text class="d-muted" x="170" y="186" text-anchor="middle">score: cost + value x seconds</text>
+  <!-- Complete -->
+  <line class="d-edge" x1="85" y1="204" x2="85" y2="226"/>
+  <polygon class="d-arrow" points="81,226 89,226 85,234"/>
+  <text class="d-muted" x="93" y="223">complete</text>
+  <rect class="d-box" x="10" y="234" width="150" height="64" rx="6"/>
+  <text class="d-text d-strong" x="85" y="254" text-anchor="middle">Stored</text>
+  <text class="d-muted" x="85" y="272" text-anchor="middle">each node loads it</text>
+  <text class="d-muted" x="85" y="288" text-anchor="middle">now and every 30 s</text>
+  <line class="d-edge" x1="85" y1="298" x2="85" y2="314"/>
+  <polygon class="d-arrow" points="81,314 89,314 85,322"/>
+  <rect class="d-box" x="10" y="322" width="150" height="56" rx="6"/>
+  <text class="d-text d-strong" x="85" y="342" text-anchor="middle">Plan cache</text>
+  <text class="d-muted" x="85" y="360" text-anchor="middle">requests look it up</text>
+  <!-- Incomplete -->
+  <line class="d-fallback" x1="255" y1="204" x2="255" y2="226"/>
+  <polygon class="d-arrow" points="251,226 259,226 255,234"/>
+  <text class="d-muted" x="247" y="223" text-anchor="end">a fact missing</text>
+  <rect class="d-box" x="180" y="234" width="150" height="80" rx="6"/>
+  <text class="d-text d-strong" x="255" y="254" text-anchor="middle">No plan</text>
+  <text class="d-muted" x="255" y="272" text-anchor="middle">no declared speed</text>
+  <text class="d-muted" x="255" y="288" text-anchor="middle">or no cost: the</text>
+  <text class="d-muted" x="255" y="304" text-anchor="middle">profile declines</text>
+</svg>

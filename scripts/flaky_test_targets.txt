@@ -1,0 +1,10 @@
+# Exercise monitor ordering, coalescing, singleton cleanup and LiveView consumers
+# together. Add changed files explicitly during review; this is a bounded sample.
+test/ixway/gateway/admission_test.exs
+test/ixway/global_state_test.exs
+test/ixway/observe/tail_digest_test.exs
+test/ixway_web/live/request_live_mode_test.exs
+test/ixway/operator/settings_cache_test.exs
+test/ixway/observe/extract/decisions_test.exs
+test/ixway/routing/intelligence/client_test.exs
+test/ixway/observe/block_sequence_test.exs

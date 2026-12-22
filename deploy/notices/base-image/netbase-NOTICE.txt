@@ -1,0 +1,36 @@
+/etc/protocols and /etc/services (netbase)
+
+The files /etc/protocols and /etc/services, installed by the wolfi-baselayout
+package, come from Debian's netbase package. netbase's debian/copyright reads:
+
+    This package was created by Peter Tobias tobias@et-inf.fho-emden.de on
+    Wed, 24 Aug 1994 21:33:28 +0200 and maintained by Anthony Towns
+    <ajt@debian.org> until 2001.
+    It is currently maintained by Marco d'Itri <md@linux.it>.
+
+    Copyright 1994-2010 Peter Tobias, Anthony Towns and Marco d'Itri
+
+    The programs in this package are distributed under the terms of the GNU
+    General Public License, version 2 as distributed by the Free Software
+    Foundation. On Debian systems, a copy of this license may be found in
+    /usr/share/common-licenses/GPL-2.
+
+The text of the GNU General Public License, version 2, is in GPL-2.0.txt in
+this directory.
+
+Source of the shipped versions. Both files are plain text, so the copies in
+this image are their complete source. They are byte-identical to the vendor
+files of the public Wolfi recipe for wolfi-baselayout 20230201-r31:
+https://github.com/wolfi-dev/os/tree/a7de2982d882d7170b7e5e750eda424e6a731faf/wolfi-baselayout/vendor/etc
+(the package records its recipe revision as chainguard-dev/stereo
+ed415005c84750f03c4a9252137813734a224ae7). The Debian release they were
+compared with is netbase 6.3:
+https://deb.debian.org/debian/pool/main/n/netbase/netbase_6.3.tar.xz
+(SHA-256 7c42a6a1cafa0c64103c71cab6431fc8613179b2449a1a00e55e3584e860d81c).
+
+Differences from netbase 6.3. /etc/protocols is identical to netbase 6.3's
+etc/protocols. /etc/services differs from netbase 6.3's etc/services in four
+places: it has a four-line comment, absent from 6.3, about IANA assigning one
+port number for both TCP and UDP; two comments spell "convenience" and
+"management" where 6.3 has "convienence" and "managment"; and it has no
+"ntske 4460/tcp" entry, which 6.3 has.

@@ -1,0 +1,19 @@
+name: Set up apko
+description: Install the verified Wolfi base builder on a native Linux runner
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        case "$(uname -m)" in
+          x86_64) arch=amd64; checksum=71fada2eaa9a0a05b427b4a54138b706b0c608dc7555370d04a6b2d1b774d10f ;;
+          aarch64) arch=arm64; checksum=6c09bddbb304da549efcb4ff8f0b0b1ccc392422af3918e8ca87b4147443804f ;;
+          *) exit 1 ;;
+        esac
+        cd "$RUNNER_TEMP"
+        archive="apko_1.5.3_linux_${arch}"
+        curl --fail --location --retry 3 -o apko.tar.gz "https://github.com/chainguard-dev/apko/releases/download/v1.5.3/$archive.tar.gz"
+        printf '%s  apko.tar.gz\n' "$checksum" | sha256sum --check -
+        tar -xzf apko.tar.gz "$archive/apko"
+        echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"

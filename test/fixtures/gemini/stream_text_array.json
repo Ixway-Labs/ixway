@@ -1,0 +1,62 @@
+[{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "The sky is blue on a clear day."
+          }
+        ],
+        "role": "model"
+      },
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 17,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 26,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 17
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "NpUMa-fpJ9zC8L0Ptu7JuQQ"
+}
+,
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "",
+            "thoughtSignature": "Ep8BCpwBAVjVB3v+tokEorDZk+SCs75USpnaGZFqv4ipfHdgt0JFgHYlOiZT/CiOuNOtukI5tMsG6NqSsDQW+h+UtgKKvxQx89Ylarf3PoCQ2GqDaw1igu/uEBLmEWkcqjOa2KhsuN57D5xMUvQUr3FSdnHWfjqyayir4a0iZQsRAQdm0zQRln3jAshuj+P/Ylg65G6coDrtcHQu50XomFh1"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 17,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 26,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 17
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "NpUMa-fpJ9zC8L0Ptu7JuQQ"
+}
+]

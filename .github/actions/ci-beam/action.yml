@@ -1,0 +1,31 @@
+name: Prepare test dependencies
+description: Restore the dependency toolchain for this runner family and test environment.
+inputs:
+  save:
+    description: Allow the single compiler to save a dependency-only cache
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/arc-beam
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      id: cache
+      with:
+        key: deps-v3-ubuntu24-${{ env.CI_ISOLATED_CACHE == 'true' && 'isolated' || runner.environment }}-${{ runner.arch }}-test-${{ hashFiles('.tool-versions', 'mix.exs', 'mix.lock', 'config/**', '.github/actions/ci-beam/action.yml', '.github/actions/arc-beam/action.yml', '.github/actions/setup-arc-runner/action.yml') }}
+        path: |
+          deps
+          _build/test
+          ~/.cache/xla
+    - shell: bash
+      run: mix deps.get
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: mix deps.compile
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: inputs.save == 'true' && steps.cache.outputs.cache-hit != 'true'
+      with:
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+        path: |
+          deps
+          _build/test
+          ~/.cache/xla

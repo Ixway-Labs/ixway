@@ -1,0 +1,25 @@
+<!-- @dsCard group="Charts" height=250 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)}</style></head>
+<body>
+<div class="ix-viz" data-view="chart">
+  <div class="ix-viz-head">
+    <h3 class="ix-viz-title">Spend by model</h3>
+    <span class="ix-viz-info">(i)</span>
+    <div class="ix-window" role="group" aria-label="Spend by model display" style="margin-left:auto">
+      <button aria-pressed="true">Chart</button><button aria-pressed="false">Table</button>
+    </div>
+  </div>
+  <div class="ix-viz-chart">
+    <svg viewBox="0 0 320 120" width="100%" role="img" aria-label="Spend by model, bars">
+      <rect x="0" y="10" width="240" height="22" fill="var(--chart-1, #22c7e0)"></rect>
+      <rect x="0" y="45" width="140" height="22" fill="var(--chart-2, #4b97ec)"></rect>
+      <rect x="0" y="80" width="60" height="22" fill="var(--chart-3, #a78bfa)"></rect>
+    </svg>
+  </div>
+  <div class="ix-viz-table">
+    <div class="ix-table-wrap"><table class="ix-table"><thead><tr><th>Model</th><th class="is-num">Spend</th></tr></thead>
+    <tbody><tr><td>claude-sonnet</td><td class="is-num">$240.10</td></tr><tr><td>gpt-5</td><td class="is-num">$140.00</td></tr><tr><td>qwen3</td><td class="is-num">—</td></tr></tbody></table></div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,302 @@
+{
+  "model": "gpt-5-codex-stub",
+  "input": [
+    {
+      "type": "additional_tools",
+      "role": "developer",
+      "tools": [
+        {
+          "type": "namespace",
+          "name": "functions",
+          "description": "Synthetic local tools.",
+          "tools": [
+            {
+              "type": "custom",
+              "name": "exec",
+              "description": "Run a synthetic script.",
+              "format": {
+                "type": "grammar",
+                "syntax": "lark",
+                "definition": "start: /.+/"
+              }
+            },
+            {
+              "type": "function",
+              "name": "wait",
+              "description": "Wait for a synthetic job.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "job": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "job"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "function",
+              "name": "request_user_input",
+              "description": "Ask the synthetic user a question.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        },
+        {
+          "type": "namespace",
+          "name": "collaboration",
+          "description": "Synthetic multi-agent tools.",
+          "tools": [
+            {
+              "type": "function",
+              "name": "followup_task",
+              "description": "Send a follow-up to an agent.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent",
+                  "task"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "function",
+              "name": "interrupt_agent",
+              "description": "Interrupt an agent.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "function",
+              "name": "list_agents",
+              "description": "List agents.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "function",
+              "name": "send_message",
+              "description": "Message an agent.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "function",
+              "name": "spawn_agent",
+              "description": "Start an agent.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "task": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "task"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "function",
+              "name": "wait_agent",
+              "description": "Wait for an agent.",
+              "strict": false,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "agent"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "role": "developer",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "Synthetic permissions notice: this is a sandboxed test session."
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "id": "msg_synthetic_0001",
+      "role": "developer",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "Synthetic environment block one."
+        },
+        {
+          "type": "input_text",
+          "text": "Synthetic environment block two."
+        },
+        {
+          "type": "input_text",
+          "text": "Synthetic environment block three."
+        },
+        {
+          "type": "input_text",
+          "text": "Synthetic environment block four."
+        },
+        {
+          "type": "input_text",
+          "text": "Synthetic environment block five."
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "id": "msg_synthetic_0002",
+      "role": "developer",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "Synthetic collaboration-mode notice."
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "id": "msg_synthetic_0003",
+      "role": "developer",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "Synthetic memory notice."
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "id": "msg_synthetic_0004",
+      "role": "user",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "Synthetic project instructions: prefer small changes."
+        },
+        {
+          "type": "input_text",
+          "text": "Synthetic environment context: cwd is /workspace/example."
+        }
+      ]
+    },
+    {
+      "type": "message",
+      "id": "msg_synthetic_0005",
+      "role": "user",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "Run the echo command."
+        }
+      ]
+    },
+    {
+      "type": "function_call",
+      "id": "fc_synthetic_0001",
+      "name": "shell",
+      "arguments": "{\"command\": [\"echo\", \"ixway-tool-probe\"]}",
+      "call_id": "call_synthetic_0001"
+    },
+    {
+      "type": "function_call_output",
+      "id": "fco_synthetic_0001",
+      "call_id": "call_synthetic_0001",
+      "output": "unsupported call: shell"
+    }
+  ],
+  "tool_choice": "auto",
+  "parallel_tool_calls": false,
+  "reasoning": {
+    "effort": "medium",
+    "context": "all_turns"
+  },
+  "store": false,
+  "stream": true,
+  "include": [
+    "reasoning.encrypted_content"
+  ],
+  "prompt_cache_key": "00000000-0000-7000-8000-000000000001",
+  "text": {
+    "verbosity": "low"
+  },
+  "client_metadata": {
+    "session_id": "00000000-0000-7000-8000-000000000001",
+    "turn_id": "00000000-0000-7000-8000-000000000001",
+    "thread_id": "00000000-0000-7000-8000-000000000001",
+    "x-codex-installation-id": "00000000-0000-7000-8000-000000000001",
+    "x-codex-window-id": "00000000-0000-7000-8000-000000000001:0",
+    "x-codex-turn-metadata": "{\"session_id\": \"00000000-0000-7000-8000-000000000001\", \"thread_id\": \"00000000-0000-7000-8000-000000000001\", \"turn_id\": \"00000000-0000-7000-8000-000000000001\", \"request_kind\": \"turn\"}"
+  }
+}

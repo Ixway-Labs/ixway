@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.2",
+  "contract_id": "ixway-streaming-contract-v1",
+  "dialects": {
+    "anthropic_sse": {
+      "normal_terminal_event": "message_stop",
+      "error_event": "error",
+      "error_terminal": true,
+      "http_status_after_stream_start": 200,
+      "settlement_status_after_error": "upstream_error"
+    },
+    "openai_sse": {
+      "normal_terminal_data": "[DONE]",
+      "error_event": "data",
+      "error_terminal": true,
+      "mid_stream_failover": false
+    },
+    "responses_sse": {
+      "required_before_first_text_delta": "response.content_part.added",
+      "normal_terminal_event": "response.completed",
+      "error_event": "error",
+      "error_terminal": true,
+      "mid_stream_failover": false
+    },
+    "gemini_sse": {
+      "normal_terminal_data": "a chunk whose candidate carries finishReason",
+      "error_event": "data",
+      "error_terminal": true,
+      "mid_stream_failover": false,
+      "keepalive": false
+    }
+  },
+  "keepalive": {
+    "form": "sse_comment",
+    "line": ": keepalive",
+    "setting": "gateway.stream_keepalive_ms",
+    "default_interval_ms": 20000,
+    "applies_to": "streamed responses in every SSE dialect except gemini_sse, whose SDK parser stalls on a comment frame",
+    "commits_http_status": 200,
+    "failover_after_keepalive": true
+  },
+  "translated_reasoning": {
+    "marker": "ixway-translated-reasoning",
+    "anthropic_sse": {
+      "container": "thinking content block",
+      "shown_when": "thinking.type is enabled or adaptive, and thinking.display is not omitted",
+      "marker_field": "signature"
+    },
+    "openai_sse": {
+      "container": "reasoning_content delta",
+      "shown_when": "always"
+    },
+    "responses_sse": {
+      "container": "reasoning output item, one summary_text part",
+      "shown_when": "reasoning.summary is set and is not none",
+      "marker_field": "encrypted_content"
+    },
+    "gemini_sse": {
+      "container": "text part with thought: true and no thoughtSignature",
+      "shown_when": "generationConfig.thinkingConfig.includeThoughts is true"
+    },
+    "replay": "Send a marked block back unchanged; ixway removes it before relaying to a provider."
+  },
+  "invariants": [
+    "A provider error after response content was sent never triggers retry or failover.",
+    "A streamed response may open with SSE comment lines before its first event, and carry more between events; a client ignores them, as the SSE specification requires.",
+    "Once a keepalive comment was sent, every later failure, including one before any content, is the dialect's in-band error event; the ledger keeps the error's status.",
+    "An Anthropic error event after HTTP 200 has wire status 200 and ledger status upstream_error.",
+    "A terminal error event is not followed by the dialect's normal success terminator.",
+    "Client disconnect cancels upstream relay and settles separately from provider error.",
+    "A request still running when a stopping node's drain deadline arrives ends with the dialect's overloaded error, in-band if the stream had started, and is safe to retry."
+  ]
+}

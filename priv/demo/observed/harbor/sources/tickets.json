@@ -1,0 +1,54 @@
+[
+  {
+    "id": "T401",
+    "account": "a01",
+    "site": "s01",
+    "schedule": "sch01",
+    "contact": "Dana Cho",
+    "received_at": "2026-10-20T14:10:00Z",
+    "source_ref": "mail/401",
+    "body": "Our staging rehearsal for November 1 shows two 01:30 reminders on the same local date. Can you investigate before the cycle?"
+  },
+  {
+    "id": "T402",
+    "account": "a01",
+    "site": "s01",
+    "schedule": "sch01",
+    "contact": "Lee Park",
+    "received_at": "2026-10-20T15:12:00Z",
+    "source_ref": "portal/402",
+    "related_to": "T401",
+    "body": "Forwarding Dana\u2019s November rehearsal report. I am another contact at Alder, not a second customer."
+  },
+  {
+    "id": "T403",
+    "account": "a02",
+    "site": "s03",
+    "schedule": "sch03",
+    "contact": "Ellis Reed",
+    "received_at": "2026-10-21T09:00:00Z",
+    "source_ref": "mail/403",
+    "body": "Our October 25 staging window lists the maintenance reminder twice. London site, 01:30 local. Is this connected?"
+  },
+  {
+    "id": "T404",
+    "account": "a03",
+    "site": "s04",
+    "schedule": "sch04",
+    "contact": "Imani West",
+    "received_at": "2026-10-21T16:00:00Z",
+    "source_ref": "portal/404",
+    "body": "We have no observed duplicate. Please confirm whether our month-end schedule is affected; asking for readiness planning."
+  },
+  {
+    "id": "T405",
+    "account": "a01",
+    "site": "s02",
+    "schedule": "sch02",
+    "contact": "Dana Cho",
+    "received_at": "2026-10-22T10:00:00Z",
+    "source_ref": "mail/405",
+    "related_to": "T401",
+    "body": "Denver 09:00 control looked normal in the rehearsal. Please retain this distinction in the investigation."
+  }
+]

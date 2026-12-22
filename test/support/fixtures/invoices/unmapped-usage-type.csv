@@ -1,0 +1,4 @@
+Model,Token type,Tokens,Cost (USD)
+recon-model,Input,1000000,3.00
+recon-model,Output,100000,1.50
+recon-model,"Prompt caching, read",500000,0.15

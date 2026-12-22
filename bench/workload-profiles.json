@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "resource": {
+    "id": "selfhost-1cpu-1g",
+    "cpu_millis": 1000,
+    "memory_bytes": 1073741824,
+    "primary_pool_size": 12,
+    "query_pool_size": 3,
+    "processor_concurrency": 2,
+    "writer_concurrency": 2,
+    "credential_policy": {"rpm_limit": 60, "tpm_limit": 1000000},
+    "queues": {"default": 1, "derive": 2, "efficiency": 1, "intel": 1, "route_advisory": 2, "system_one": 2, "inference_batch": 1, "extract": 1}
+  },
+  "fleet_limit": 4,
+  "idle_seconds": 5,
+  "limits": {
+    "settlement_ms": 15000,
+    "derivation_recovery_ms": 30000,
+    "generator_cpu_ratio": 0.7,
+    "schedule_slip_ms": 100,
+    "memory_ratio": 0.95,
+    "throttled_ratio": 0.3,
+    "database_connection_headroom": 8
+  },
+  "workloads": [
+    {"id": "interactive", "requests": 24, "rps": 8, "concurrency": 16, "arrival": "uniform", "burst_size": 1, "request_bytes": 1024, "response_bytes": 256, "stream": false, "chunks": 1, "delay_ms": 10, "latency_limit_ms": 2000, "batch_items": 0, "findings_freshness_limit_ms": 5000},
+    {"id": "coding_replay", "requests": 24, "rps": 4, "concurrency": 16, "arrival": "uniform", "burst_size": 1, "request_bytes": 65536, "response_bytes": 2048, "stream": false, "chunks": 1, "delay_ms": 10, "latency_limit_ms": 2500, "batch_items": 0},
+    {"id": "burst", "requests": 32, "rps": 32, "concurrency": 32, "arrival": "burst", "burst_size": 16, "request_bytes": 2048, "response_bytes": 512, "stream": false, "chunks": 1, "delay_ms": 50, "latency_limit_ms": 3000, "batch_items": 0},
+    {"id": "burst_with_derive_backlog", "requests": 48, "rps": 8, "concurrency": 32, "arrival": "burst", "burst_size": 8, "request_bytes": 2048, "response_bytes": 512, "stream": true, "chunks": 4, "delay_ms": 15, "latency_limit_ms": 2500, "ttfb_limit_ms": 1500, "batch_items": 0, "hold_derivation": true},
+    {"id": "slow_stream", "requests": 12, "rps": 4, "concurrency": 16, "arrival": "uniform", "burst_size": 1, "request_bytes": 1024, "response_bytes": 65536, "stream": true, "chunks": 16, "delay_ms": 50, "latency_limit_ms": 4000, "batch_items": 0},
+    {"id": "queued_delayed", "requests": 16, "rps": 16, "concurrency": 16, "arrival": "burst", "burst_size": 8, "request_bytes": 4096, "response_bytes": 1024, "stream": false, "chunks": 1, "delay_ms": 150, "latency_limit_ms": 5000, "batch_items": 4}
+  ]
+}

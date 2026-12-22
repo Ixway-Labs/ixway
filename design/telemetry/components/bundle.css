@@ -1,0 +1,1275 @@
+@charset "utf-8";
+
+/* ixway · Telemetry — component layer.
+   Every rule reads the token names from tokens.json. In ixway this file is
+   folded into assets/css/telemetry.css by `mix ixway.design.build`, which
+   app.css imports LAST and unlayered (daisyUI lives in cascade layers, so
+   unlayered rules win without !important). */
+
+.ix-root, body { font-family: var(--font-sans); color: var(--base-content); background: var(--base-200); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.ix-num { font-variant-numeric: tabular-nums; }
+.ix-mono { font-family: var(--font-mono); }
+.ix-muted { color: var(--base-content-muted); }
+.ix-label { font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--base-content-muted); }
+
+/* Focus: lime ring in dark, ink ring in light (lime is 1.3:1 on white). */
+.ix-focus:focus-visible, .ix-btn:focus-visible, .ix-input:focus-visible, .ix-nav a:focus-visible, .ix-tab:focus-visible, .ix-chip:focus-visible {
+  outline: var(--focus-width) solid var(--primary); outline-offset: 2px;
+}
+[data-theme="light"] :is(.ix-focus, .ix-btn, .ix-input, .ix-nav a, .ix-tab, .ix-chip):focus-visible { outline-color: var(--base-content); }
+
+/* ── Button ── */
+.ix-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-height); padding: 0 14px;
+  font: 700 13.5px/1 var(--font-sans); letter-spacing: .01em; white-space: nowrap; cursor: pointer;
+  border-radius: var(--radius-field); border: var(--border-width) solid var(--line-strong); background: var(--base-100); color: var(--base-content);
+  transition: background-color 120ms ease, border-color 120ms ease; }
+.ix-btn:hover { background: var(--base-150); }
+.ix-btn-primary { background: var(--primary); color: var(--primary-content); border-color: var(--primary); }
+[data-theme="light"] .ix-btn-primary { border-color: var(--base-content); }
+.ix-btn-primary:hover { background: color-mix(in oklab, var(--primary) 88%, var(--base-content)); }
+.ix-btn-ghost { border-color: transparent; background: transparent; }
+.ix-btn-ghost:hover { background: var(--base-150); }
+.ix-btn-danger { color: var(--error); border-color: var(--error); background: transparent; }
+.ix-btn-danger:hover { background: color-mix(in oklab, var(--error) 12%, transparent); }
+.ix-btn-sm { height: 30px; padding: 0 10px; font-size: 12.5px; }
+.ix-btn-square { width: var(--control-height); padding: 0; }
+.ix-btn[disabled], .ix-btn.is-loading { opacity: .45; cursor: not-allowed; }
+.ix-btn .ix-kbd { font: 500 12px/1 var(--font-mono); padding: 3px 5px; border-radius: 3px; background: color-mix(in oklab, currentColor 14%, transparent); }
+
+/* ── Input ── */
+.ix-field { display: grid; gap: 6px; }
+.ix-field > .ix-label, .ix-field > label > .ix-label { text-transform: none; letter-spacing: 0; font: 600 13px/1.3 var(--font-sans); color: var(--base-content); }
+.ix-input { height: var(--control-height); width: 100%; padding: 0 12px; font: 400 15px/1 var(--font-sans); color: var(--base-content);
+  background: var(--base-150); border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-field); }
+[data-theme="light"] .ix-input { background: var(--base-100); border-color: var(--base-300); box-shadow: inset 0 -1.5px 0 var(--line-strong); }
+.ix-input::placeholder { color: var(--base-content-muted); }
+.ix-input.is-mono { font-family: var(--font-mono); font-size: 13.5px; }
+.ix-input[aria-invalid="true"] { border-color: var(--error); box-shadow: none; }
+.ix-hint { font-size: 13px; color: var(--base-content-muted); }
+.ix-error { font-size: 13px; color: var(--error); display: flex; gap: 6px; align-items: baseline; }
+.ix-error::before { content: "\2715 "; font-family: var(--font-mono); }
+
+/* ── Status badge ── */
+.ix-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; font: 600 12px/1 var(--font-sans);
+  border-radius: var(--radius-selector); white-space: nowrap; }
+.ix-badge::before { font-family: var(--font-mono); font-weight: 500; }
+.ix-badge .ix-badge-meta { font-weight: 500; opacity: .8; }
+.ix-badge-ok    { background: var(--success); color: var(--success-content); } .ix-badge-ok::before { content: "\2713 "; }
+.ix-badge-warn  { background: var(--warning); color: var(--warning-content); } .ix-badge-warn::before { content: "\21b7 "; }
+.ix-badge-err   { background: var(--error);   color: var(--error-content); }   .ix-badge-err::before { content: "\2715 "; }
+.ix-badge-info  { background: var(--info);    color: var(--info-content); }    .ix-badge-info::before { content: "\25cc "; }
+.ix-badge-neutral { background: var(--base-150); color: var(--base-content); box-shadow: inset 0 0 0 1px var(--base-300); }
+.ix-badge-neutral::before { content: "\b7 "; }
+.ix-badge-outline { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.ix-badge-outline.ix-badge-ok { color: var(--success); } .ix-badge-outline.ix-badge-warn { color: var(--warning); }
+.ix-badge-outline.ix-badge-err { color: var(--error); } .ix-badge-outline.ix-badge-info { color: var(--info); }
+
+/* ── Local / cloud chip: the one place, with the traffic map, that wears route-local / route-cloud ── */
+.ix-route-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; font: 600 12px/1 var(--font-sans);
+  border-radius: var(--radius-selector); white-space: nowrap; background: var(--base-150); color: var(--base-content);
+  box-shadow: inset 0 0 0 1.5px var(--route-side, var(--base-300)); }
+.ix-route-chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--route-side, transparent);
+  box-shadow: inset 0 0 0 1px var(--route-side, var(--line-strong)); }
+.ix-route-chip.is-local { --route-side: var(--route-local); }
+.ix-route-chip.is-cloud { --route-side: var(--route-cloud); }
+.ix-route-chip.is-unknown { color: var(--base-content-muted); }
+
+/* ── Panel ── */
+.ix-panel { background: var(--base-100); border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); overflow: hidden; }
+.ix-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--space-tile-x); border-bottom: var(--border-width) solid var(--base-300); }
+.ix-panel-title { font: 700 17px/1.3 var(--font-display); letter-spacing: -.005em; }
+.ix-panel-sub { font-size: 13px; color: var(--base-content-muted); }
+.ix-panel-body { padding: 14px var(--space-tile-x); }
+.ix-panel-toggle { all: unset; cursor: pointer; display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+.ix-panel-toggle .ix-chev { font-family: var(--font-mono); color: var(--base-content-muted); width: 12px; }
+
+/* ── Stat tile ── */
+.ix-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-grid); }
+.ix-stat { position: relative; display: block; text-decoration: none; color: inherit; background: var(--base-100); border: var(--border-width) solid var(--base-300);
+  border-radius: var(--radius-box); padding: var(--space-tile-y) var(--space-tile-x); }
+a.ix-stat:hover { border-color: var(--line-strong); }
+a.ix-stat::after { content: "\2192 "; position: absolute; top: 12px; right: 14px; font-family: var(--font-mono); color: var(--base-content-muted); }
+.ix-stat-value { margin-top: 8px; font: 800 32px/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ix-stat-value .ix-unit { font-size: .55em; font-weight: 700; color: var(--base-content-muted); margin-left: 2px; }
+.ix-stat-note { margin-top: 6px; font: 400 12px/1.35 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-stat-note .is-good { color: var(--success); } .ix-stat-note .is-bad { color: var(--error); }
+.ix-stat-split { display: flex; height: 6px; margin-top: 10px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.ix-stat-split > i { display: block; height: 100%; }
+.ix-stat-hero { background: var(--primary); border-color: var(--primary); color: var(--primary-content); }
+.ix-stat-hero .ix-stat-note :is(.is-good, .is-bad) { color: inherit; }
+.ix-stat-hero .ix-label, .ix-stat-hero .ix-stat-note, .ix-stat-hero .ix-unit { color: color-mix(in oklab, var(--primary-content) 78%, var(--primary)); }
+[data-theme="light"] .ix-stat-hero { background: var(--base-content); border-color: var(--base-content); color: var(--base-100); }
+[data-theme="light"] .ix-stat-hero .ix-stat-value { color: var(--primary); }
+[data-theme="light"] .ix-stat-hero :is(.ix-label, .ix-stat-note, .ix-unit) { color: #b7c1d1; }
+
+/* ── Page heading ── */
+.ix-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ix-heading h1 { display: flex; align-items: center; gap: 12px; margin: 0; font: 800 26px/1.15 var(--font-display); letter-spacing: -.01em; }
+.ix-heading p { margin: 4px 0 0; font-size: 13px; color: var(--base-content-muted); }
+.ix-heading .ix-actions { display: flex; gap: 8px; }
+.ix-live { position: relative; width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--primary); }
+[data-theme="light"] .ix-live { outline: 1px solid var(--base-content); }
+.ix-live::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid currentColor; color: var(--primary); opacity: .5; animation: ix-ping 1.6s ease-out infinite; }
+@keyframes ix-ping { from { transform: scale(.6); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ix-live::after { animation: none; opacity: .35; } }
+
+/* ── Data table ── */
+.ix-table-wrap { background: var(--base-100); border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); overflow: auto; }
+.ix-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ix-table th { position: sticky; top: 0; text-align: left; padding: 10px 12px; background: var(--base-150); border-bottom: var(--border-width) solid var(--base-300);
+  font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--base-content-muted); white-space: nowrap; }
+.ix-table th button { all: unset; cursor: pointer; display: inline-flex; gap: 6px; }
+/* A sort button carries the head's own type: Tailwind's preflight resets a button to text-transform: none. */
+:is(.ix-table, .table) :where(thead, tfoot) th button { font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.ix-table th[aria-sort] button { color: var(--base-content); }
+.ix-table th[aria-sort="descending"] button::after { content: "\2193 "; color: var(--primary-text); }
+.ix-table th[aria-sort="ascending"] button::after { content: "\2191 "; color: var(--primary-text); }
+.ix-table td { height: var(--row-height); padding: 0 12px; border-bottom: 1px solid var(--base-300); white-space: nowrap; }
+.ix-table tr:last-child td { border-bottom: 0; }
+.ix-table tbody tr:hover td { background: var(--base-150); }
+/* A row with a data-row-link is clickable as a whole (assets/js/row_links.js). */
+tr:has(a[data-row-link]) { cursor: pointer; }
+tr:has(a[data-row-link]):hover > td { background: var(--base-150); }
+.ix-table tbody tr.is-selected td { background: color-mix(in oklab, var(--primary) 10%, var(--base-100)); }
+.ix-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+[data-theme="light"] .ix-table tbody tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--base-content); }
+.ix-table .is-num { text-align: right; font: 400 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.ix-table .is-mono { font: 400 13px/1 var(--font-mono); }
+.ix-table .is-dim { color: var(--base-content-muted); }
+.ix-table.is-compact td { height: 32px; }
+.ix-route { font: 400 13px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-route b { font-weight: 500; color: var(--primary-text); }
+
+/* ── Filter bar ── */
+.ix-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ix-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; font: 500 13px/1 var(--font-sans);
+  border-radius: var(--radius-selector); background: var(--base-150); border: 1px solid var(--base-300); color: var(--base-content); }
+.ix-chip .ix-chip-key { font: 500 12px/1 var(--font-mono); letter-spacing: .04em; color: var(--base-content-muted); text-transform: uppercase; }
+.ix-chip .ix-chip-x { all: unset; cursor: pointer; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 3px; font-family: var(--font-mono); color: var(--base-content-muted); }
+.ix-chip .ix-chip-x:hover { background: var(--base-300); color: var(--base-content); }
+.ix-chip-add { background: transparent; border-style: dashed; border-color: var(--line-strong); padding: 0 10px; cursor: pointer; color: var(--base-content-muted); }
+.ix-window { display: inline-flex; border: var(--border-width) solid var(--base-300); border-radius: var(--radius-field); overflow: hidden; margin-left: auto; }
+.ix-window :is(button, a) { all: unset; cursor: pointer; padding: 0 10px; height: 28px; display: grid; place-items: center; font: 500 12.5px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-window :is(button, a) + :is(button, a) { border-left: 1px solid var(--base-300); }
+.ix-window :is(button[aria-pressed="true"], a[aria-current]) { background: var(--neutral); color: var(--neutral-content); }
+.ix-window a:focus-visible { outline: 2px solid var(--base-content); outline-offset: -2px; }
+.ix-window:has(a:focus-visible) { overflow: visible; }
+
+/* ── Empty state ── */
+.ix-empty { display: grid; justify-items: center; gap: 10px; padding: 56px 24px; text-align: center; }
+.ix-empty-mark { width: 44px; height: 44px; border-radius: var(--radius-box); display: grid; place-items: center; border: 1.5px dashed var(--line-strong); font: 500 18px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-empty-title { font: 700 17px/1.3 var(--font-display); }
+.ix-empty-body { max-width: 28rem; font-size: 13px; color: var(--base-content-muted); }
+.ix-empty code { font: 400 12.5px/1 var(--font-mono); padding: 2px 5px; border-radius: 3px; background: var(--base-150); color: var(--base-content); }
+
+/* ── Flash ── */
+ix-toast { display: block; }
+ix-toast[hidden] { display: none !important; }
+/* The custom element animates the whole toast, including controller flashes. */
+ix-toast.toast > * { animation: none; }
+.ix-toast-card, .ix-flash, .ix-conn {
+  background: var(--neutral); color: var(--neutral-content);
+}
+.ix-toast-card :is(.btn-ghost, .text-muted) { color: inherit; }
+.ix-flash { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; width: 22rem; padding: 12px 12px 12px 14px;
+  border-radius: var(--radius-box); border: var(--border-width) solid var(--base-300); box-shadow: 0 12px 32px -12px rgb(0 0 0 / .45); }
+.ix-flash::before { font: 700 14px/1.4 var(--font-mono); }
+.ix-flash-info::before { content: "\25cc "; color: var(--neutral-content); }
+.ix-flash-error { border-color: var(--error); } .ix-flash-error::before { content: "\2715 "; color: var(--neutral-content); }
+.ix-flash-ok::before { content: "\2713 "; color: var(--neutral-content); }
+.ix-flash-title { font-weight: 700; font-size: 14px; }
+.ix-flash-msg { font-size: 13px; color: inherit; }
+.ix-flash-close { all: unset; cursor: pointer; font-family: var(--font-mono); color: inherit; padding: 0 4px; }
+
+/* ── Sidebar ── */
+.ix-nav { width: var(--sidebar-width); display: flex; flex-direction: column; gap: 2px; padding: 16px 10px; background: var(--base-100); border-right: var(--border-width) solid var(--base-300); }
+.ix-nav .ix-brand, .ix-brand { display: flex; height: auto; border-radius: 0; background: none; align-items: center; gap: 10px; padding: 0 8px 16px; font: 800 18px/1 var(--font-display); letter-spacing: -.01em; color: var(--base-content); text-decoration: none; }
+.ix-brand-mark { position: relative; flex: none; width: 22px; height: 22px; border-radius: var(--radius-selector); background: var(--primary); box-shadow: inset 0 0 0 1.5px var(--primary-content); }
+/* The mark sits in the middle 72% of the chip at any chip size; absolute, so the percentage has a box to resolve against. */
+.ix-brand-mark svg { position: absolute; inset: 14%; width: 72%; height: 72%; color: var(--primary-content); }
+/* 1.1em tall at the wordmark's own proportions (its viewBox is 119.6 x 45.6). */
+.ix-wordmark { height: 1.1em; width: auto; aspect-ratio: 119.6 / 45.6; flex: none; }
+/* The stacked lockup on the sign-in and error pages: one colour, 96px wide (the kit's floor is 64). Its mark is then ~37px tall, so the clear space it needs is ~19px; the pages' gaps are 24px. */
+.ix-lockup-stacked { display: block; width: 96px; height: auto; aspect-ratio: 119.6 / 120.75; color: var(--base-content); }
+.ix-nav-group { padding: 14px 8px 6px; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--base-content-muted); }
+.ix-nav a.ix-nav-space-title { font: 750 14px/1.2 var(--font-sans); letter-spacing: .045em; text-transform: uppercase; color: var(--base-content); }
+/* The section link spans the rail; its separate disclosure occupies the trailing end. */
+.ix-nav-space > .ix-nav-space-title { grid-area: 1 / 1 / 2 / -1; padding-right: 40px; }
+.ix-nav-space > details { grid-area: 1 / 2; z-index: 1; }
+.ix-space-toggle { height: 100%; width: 34px; display: grid; place-items: center; cursor: pointer; color: var(--base-content); border-radius: var(--radius-field); }
+.ix-space-toggle:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+.ix-nav-space > .ix-nav-space-title[aria-current] + details { color: var(--primary-content); }
+.ix-nav-space > .ix-nav-space-title[aria-current] + details .ix-space-toggle { color: var(--primary-content); }
+/* All Spaces keeps the current link visible, including in a folded space. */
+.ix-nav-space-links .menu { gap: 0; }
+.ix-nav-space-links li { height: 36px; }
+.ix-nav-space-links > p { overflow: clip; }
+.ix-nav-space > details:not([open]) + .ix-nav-space-links > p {
+  visibility: hidden; line-height: 0; padding-block: 0; margin-block: 0; border-block-width: 0;
+}
+.ix-nav-space > details:not([open]) + .ix-nav-space-links li:not(:has(> a[aria-current])) {
+  height: 0; visibility: hidden; overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ix-nav-space-links li { overflow: clip; transition: height 200ms ease, visibility 200ms; }
+  .ix-nav-space-links > p {
+    transition: line-height 200ms ease, padding 200ms ease, margin 200ms ease, border-width 200ms ease, visibility 200ms;
+  }
+  .ix-nav-space-links li:focus-within { overflow: visible; }
+}
+.ix-search-trigger { border: 1px solid var(--base-300); background: var(--base-100); color: var(--base-content-muted); border-radius: var(--radius-field); box-shadow: none; }
+.ix-search-trigger kbd { border: 1px solid var(--base-300); border-radius: 3px; padding: 0 3px; }
+#top-bar .ix-header-link, #top-bar .tayori-button { padding-inline: .45rem; }
+.ix-header-link[aria-current="page"], .ix-header-link[aria-current="page"]:hover {
+  background: var(--primary); color: var(--primary-content); font-weight: 700;
+}
+.ix-nav :is(a, .ix-nav-action) { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: var(--radius-field); font-size: 14px; font-weight: 500; color: var(--base-content-muted); text-decoration: none; }
+.ix-nav :is(a, .ix-nav-action):not(.ix-brand):not([aria-current]):hover { background: color-mix(in srgb, var(--base-content) 18%, var(--base-100)); color: var(--base-content); }
+[data-theme="light"] .ix-nav :is(a, .ix-nav-action):not(.ix-brand):not([aria-current]):hover { background: var(--neutral); color: var(--neutral-content); }
+/* A group's sidebar entry is aria-current="true" while another of its tabs is open. */
+.ix-nav a:is([aria-current="page"], [aria-current="true"]) { background: var(--primary); color: var(--primary-content); font-weight: 700; box-shadow: none; }
+.ix-nav a:is([aria-current="page"], [aria-current="true"]):hover { background: var(--primary); color: var(--primary-content); transition: none; }
+.ix-nav a .ix-count { margin-left: auto; font: 500 12px/1 var(--font-mono); opacity: .8; }
+.ix-setup-complete { display: inline-grid; flex: none; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; color: var(--primary); background: var(--primary-content); }
+.ix-nav a i { width: 16px; height: 16px; flex: none; border: 1.5px solid currentColor; border-radius: 3px; opacity: .8; }
+.ix-space-switcher { margin-block: 4px 10px; }
+.ix-space-switcher summary::-webkit-details-marker { display: none; }
+.ix-nav .ix-space-switcher a[aria-current="location"] { background: var(--primary); color: var(--primary-content); font-weight: 700; }
+
+/* ── Page tabs ── */
+.ix-tabs { display: flex; gap: 2px; border-bottom: var(--border-width) solid var(--base-300); }
+.ix-tab { position: relative; padding: 10px 14px; font: 600 14px/1 var(--font-sans); color: var(--base-content-muted); text-decoration: none; border-radius: var(--radius-field) var(--radius-field) 0 0; }
+.ix-tab:hover { color: var(--base-content); background: var(--base-150); }
+/* Tabs that are links carry aria-current="page"; aria-selected is not allowed on a link. */
+.ix-tab:is([aria-selected="true"], [aria-current="page"]) { color: var(--base-content); }
+.ix-tab:is([aria-selected="true"], [aria-current="page"])::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1.5px; height: 3px; background: var(--primary); border-radius: 2px 2px 0 0; }
+[data-theme="light"] .ix-tab:is([aria-selected="true"], [aria-current="page"])::after { background: var(--base-content); }
+.ix-tab .ix-count { margin-left: 6px; font: 500 12px/1 var(--font-mono); color: var(--base-content-muted); }
+
+/* ════════════════════════════════════════════════════════════════════
+   Larger components. These keep the class names ixway's HEEx already
+   emits (flame-*, traffic-*, replay-*, anatomy-*), restyled for
+   Telemetry, so the matching blocks in app.css can be swapped wholesale.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Shared: canvas ground, tooltip, legend ── */
+.ix-canvas { background-color: var(--base-200); background-image: radial-gradient(color-mix(in oklab, var(--base-content) 14%, transparent) 1px, transparent 1px); background-size: 16px 16px; }
+/* A chart readout (FlameTip) is popover="manual": in the top layer, placed in viewport coordinates by assets/js/flame_tip.js, so no panel or scroller clips it. */
+.ix-tip { position: fixed; inset: auto; margin: 0; overflow: visible; z-index: 30; width: 15rem; color: var(--base-content); padding: 10px 12px; border-radius: var(--radius-box); background: var(--base-100); border: var(--border-width) solid var(--line-strong);
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / .6); font-size: 13px; pointer-events: none; }
+.ix-tip-head { font-weight: 700; font-size: 14px; }
+.ix-tip-sub { margin-top: 2px; font: 400 12px/1.4 var(--font-mono); color: var(--base-content-muted); }
+.ix-tip-insight { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--base-300); }
+.ix-tip-note { margin-top: 6px; font: 500 12px/1.3 var(--font-mono); color: var(--primary-text); }
+.ix-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ix-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; border: 1.5px solid var(--c); background: var(--f, var(--c)); }
+.ix-legend i.is-hatch { background: repeating-linear-gradient(45deg, var(--c) 0 2px, transparent 2px 4px); }
+.ix-axis { display: flex; justify-content: space-between; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+
+/* ── Flame graph ── */
+.flame-graph { display: block; width: 100%; }
+.flame-graph text { font: 500 12px/1 var(--font-sans); dominant-baseline: middle; fill: var(--base-content); pointer-events: none; user-select: none; }
+.flame-graph text.flame-count { font: 400 12px/1 var(--font-mono); fill: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.flame-frame { cursor: pointer; }
+.flame-frame > rect { stroke-width: 1.5; transition: stroke-width 100ms ease; }
+.flame-frame:hover > rect, .flame-frame:focus-visible > rect, .flame-frame > rect:focus-visible { stroke-width: 3.5; }
+.flame-frame:focus { outline: none; }
+.flame-frame-link text { pointer-events: auto; }
+.flame-frame.is-selected > rect { stroke: var(--base-content) !important; stroke-width: 3; }
+.flame-frame.is-unattributed > rect { fill: var(--base-100) !important; stroke-dasharray: 3 2; }
+.flame-frame.is-estimated > rect { stroke-dasharray: 5 3; }
+.flame-lane { fill: var(--base-200); }
+.flame-grid { stroke: var(--base-300); stroke-width: 1; }
+.flame-graph text.flame-on-mark { fill: var(--base-200); font: 600 12px/1 var(--font-sans); }
+.flame-pending { background: repeating-linear-gradient(45deg, color-mix(in oklab, var(--info) 30%, var(--base-100)) 0 3px, var(--info) 3px 5px); border: 1.5px solid var(--info); animation: flame-pending-pulse 1.4s ease-in-out infinite; }
+@keyframes flame-pending-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.flame-range { position: relative; height: 40px; touch-action: none; border-radius: var(--radius-field); background: var(--base-200); border: 1px solid var(--base-300); overflow: hidden; }
+.flame-range-shade { position: absolute; inset-block: 0; background: color-mix(in oklab, var(--base-200) 80%, transparent); }
+.flame-range-window { position: absolute; inset-block: 0; border-inline: 2px solid var(--primary); cursor: grab; }
+[data-theme="light"] .flame-range-window { border-color: var(--base-content); }
+.flame-range-window:active { cursor: grabbing; }
+.flame-range-handle { position: absolute; top: 50%; width: 10px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--primary); box-shadow: 0 0 0 1.5px var(--primary-content); cursor: ew-resize; }
+[data-theme="light"] .flame-range-handle { background: var(--base-content); box-shadow: none; }
+
+/* ── Waterfall ── */
+.ix-waterfall { display: grid; grid-template-columns: 12rem 1fr; gap: 0 10px; }
+.ix-lane-label { display: flex; align-items: center; gap: 6px; height: 25px; font-size: 13px; color: var(--base-content); white-space: nowrap; overflow: hidden; }
+.ix-lane-label .is-child { color: var(--base-content-muted); font-family: var(--font-mono); }
+.ix-lane-label .ix-n { margin-left: auto; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+
+/* ── Traffic map (Fleet) ── */
+.traffic-canvas { background-color: var(--base-200); background-image: radial-gradient(color-mix(in oklab, var(--base-content) 14%, transparent) 1px, transparent 1px); background-size: 20px 20px; border-radius: var(--radius-box); border: var(--border-width) solid var(--base-300); }
+.traffic-map { display: block; width: 100%; }
+:is(.traffic-map, .ix-traffic-canvas) text { fill: var(--base-content); font: 500 12px/1 var(--font-sans); }
+:is(.traffic-map, .ix-traffic-canvas) .traffic-caption { font: 500 12px/1 var(--font-mono); letter-spacing: .08em; fill: var(--base-content-muted); }
+:is(.traffic-map, .ix-traffic-canvas) .traffic-muted { font: 400 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; fill: var(--base-content-muted); }
+:is(.traffic-map, .ix-traffic-canvas) .traffic-id { font-family: var(--font-mono); }
+.traffic-caption-node > rect { fill: var(--base-100); stroke: var(--base-300); stroke-width: var(--border-width); }
+.traffic-local { --traffic-line: var(--route-local); }
+.traffic-cloud { --traffic-line: var(--route-cloud); }
+.traffic-wire { fill: none; stroke: var(--base-300); stroke-width: 1.5; }
+.traffic-batch-wire { stroke-dasharray: 4 5; }
+.traffic-flow-line { fill: none; stroke: var(--traffic-line); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 6 16; animation: traffic-travel 1.6s linear infinite; }
+.traffic-node { cursor: pointer; outline: none; }
+.traffic-node > rect { fill: var(--base-100); stroke: var(--base-300); stroke-width: 1.5; transition: stroke 140ms ease; }
+.traffic-node:hover > rect, .traffic-node:focus-visible > rect, .traffic-node[data-selected="true"] > rect { stroke: var(--traffic-line); stroke-width: 2.5; }
+.traffic-node .traffic-node-name { font: 700 12.5px/1 var(--font-sans); }
+.traffic-node-lit { fill: var(--traffic-line); }
+.traffic-node-idle { fill: var(--base-300); }
+.traffic-hub > rect { fill: var(--primary); stroke: none; }
+.traffic-hub text { fill: var(--primary-content) !important; }
+.traffic-hub .ix-flow-mark { color: var(--primary-content); }
+#traffic-flow[data-paused="true"] .traffic-flow-line, .phx-disconnected .traffic-flow-line { animation-play-state: paused; }
+@keyframes traffic-travel { to { stroke-dashoffset: -44; } }
+
+/* ── Session replay ── */
+.replay { --replay-model-none: var(--base-300); --replay-muted: var(--base-content-muted); --replay-faint: color-mix(in oklab, var(--base-content-muted) 70%, var(--base-100)); }
+.replay-now { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 10px 16px; border-bottom: 1px solid var(--base-300); font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.replay-now b { color: var(--base-content); font-weight: 500; }
+.replay-clock { font: 500 15px/1 var(--font-mono); color: var(--primary-text) !important; }
+.replay-stage { position: relative; }
+.replay-edges { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.replay-edge { fill: none; stroke: var(--base-300); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.replay-edge.is-live { stroke: var(--agent); stroke-width: 2; animation: replay-march .9s linear infinite; }
+@keyframes replay-march { to { stroke-dashoffset: -16; } }
+.replay-card { position: absolute; width: 236px; padding: 8px 10px; border: var(--border-width) solid var(--base-300); border-radius: var(--radius-field); background: var(--base-100); cursor: pointer; }
+.replay-card.is-active { border-color: var(--agent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--agent) 22%, transparent); }
+.replay-card.is-done > * { opacity: .6; }
+.replay-card.is-fault { border-color: var(--error); }
+.replay-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.replay-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--replay-faint); }
+.is-active .replay-dot { background: var(--agent); animation: replay-breathe 1.2s ease-in-out infinite; }
+.is-done .replay-dot { width: auto; height: auto; background: none; color: var(--success); font: 500 12px/1 var(--font-mono); }
+.is-done .replay-dot::before { content: "\2713 "; }
+@keyframes replay-breathe { 50% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--agent) 30%, transparent); } }
+.replay-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
+.replay-kind { flex: none; padding: 2px 5px; border-radius: 3px; background: var(--base-150); font: 500 12px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--base-content-muted); }
+.replay-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; font: 400 12px/1.2 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.replay-model { color: var(--agent); font-family: var(--font-mono); font-weight: 500; }
+.replay-tool { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; font: 400 12px/1.2 var(--font-mono); }
+.replay-tool-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.replay-tool-name::before { content: "\203a  "; color: var(--replay-faint); }
+.replay-tool[data-state="running"] .replay-tool-name::before { content: "\25d0  "; color: var(--agent); }
+.replay-tool[data-state="error"] .replay-tool-name { color: var(--error); }
+.replay-tool[data-state="error"] .replay-tool-name::before { content: "\2715  "; color: var(--error); }
+.replay-tool-count { flex: none; color: var(--base-content-muted); }
+.replay-goal { margin-top: 5px; font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.replay-goal-label { margin-right: 4px; font: 500 12px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--base-content-muted); }
+.replay-story { max-height: 46rem; overflow: auto; padding-block: 4px; }
+.replay-story-row { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 2px 10px; padding: 7px 14px; border-left: 3px solid transparent; cursor: pointer; }
+.replay-story-row:hover { background: var(--base-150); }
+.replay-story-row.is-current { border-left-color: var(--agent); background: color-mix(in oklab, var(--agent) 10%, var(--base-100)); }
+.replay-story-row.is-future { color: var(--base-content-muted); }
+.replay-story-time { font: 400 12px/1.5 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.replay-story-text { min-width: 0; font-size: 13.5px; line-height: 1.4; }
+.replay-story-meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.replay-who { display: inline-flex; align-items: center; gap: 5px; }
+.replay-who i { width: 7px; height: 7px; border-radius: 50%; background: var(--agent); }
+.replay-story-row.is-failover { --agent: var(--warning); }
+.replay-story-row.is-failover .replay-story-text { color: var(--warning); }
+.replay-track { display: block; width: 100%; height: 72px; cursor: ew-resize; touch-action: none; }
+.replay-track-axis { stroke: var(--base-300); }
+.replay-track-error { stroke: var(--error); stroke-width: 1.5; }
+.replay-track-failover { fill: var(--warning); }
+.replay-track-head { stroke: var(--primary); stroke-width: 2; }
+[data-theme="light"] .replay-track-head { stroke: var(--base-content); }
+.replay-track-text { font: 400 12px/1 var(--font-mono); fill: var(--base-content-muted); }
+
+/* ── Agent anatomy ── */
+.anatomy-bar { display: flex; height: 20px; gap: 2px; overflow: hidden; border-radius: 4px; background: var(--base-200); }
+.anatomy-bar span { height: 100%; min-width: 1px; }
+.anatomy-key { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1.3 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.anatomy-key b { color: var(--base-content); font-weight: 500; }
+.anatomy-key i { width: 10px; height: 10px; border-radius: 2px; }
+.anatomy-now { padding: 10px 16px; font-size: 13.5px; color: var(--base-content-muted); border-top: 1px solid var(--base-300); }
+.anatomy-now b { color: var(--base-content); font-weight: 700; }
+.anatomy-tape { display: flex; flex-direction: column; padding-block: 4px; }
+.anatomy-ev { display: grid; grid-template-columns: 4rem 8rem minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 6px 16px; font-size: 13.5px; }
+.anatomy-ev:first-child { background: var(--base-150); }
+.anatomy-ev-time { font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.anatomy-ev-who { font: 500 12px/1 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anatomy-ev-what { color: var(--base-content-muted); min-width: 0; }
+.anatomy-ev-what b { color: var(--base-content); font-weight: 600; }
+.anatomy-ev.is-error .anatomy-ev-what b { color: var(--error); }
+
+/* ── Charts ── */
+.ix-chart text { font: 400 12px/1 var(--font-mono); fill: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-chart .ix-gridline { stroke: var(--base-300); stroke-width: 1; }
+.ix-chart .ix-baseline { stroke: var(--line-strong); stroke-width: 1.5; }
+.ix-chart .ix-series { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.ix-bars { display: grid; gap: 8px; }
+.ix-bars-row { display: grid; grid-template-columns: minmax(6rem, 13rem) 1fr 6rem; align-items: center; gap: 12px; font-size: 13.5px; }
+.ix-bars-row .ix-track { height: 14px; background: var(--base-200); border-radius: 3px; overflow: hidden; }
+.ix-bars-row .ix-track i { display: block; height: 100%; border-radius: 3px; }
+.ix-bars-row .ix-v { text-align: right; font: 400 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.ix-donut { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.ix-donut-key { display: grid; gap: 8px; font-size: 13.5px; }
+.ix-donut-key span { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; }
+.ix-donut-key i { width: 12px; height: 12px; border-radius: 3px; }
+.ix-donut-key em { font: normal 400 13px/1 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+
+/* ── Treemap (treemap.ex): nested blocks positioned in percent, so text keeps its CSS size at any width ── */
+.ix-treemap { position: relative; width: 100%; height: clamp(24rem, 50vw, 32.5rem); --c: var(--line-strong); --f: var(--base-200); }
+.ix-treemap-empty { position: absolute; inset: 0; display: grid; place-items: center; font: 400 13px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-treemap-frame, .ix-treemap-cell, .ix-treemap-head { position: absolute; box-sizing: border-box; overflow: hidden; }
+.ix-treemap-frame.is-depth-1 { background: var(--base-150); border: var(--border-width) solid var(--line-strong); border-radius: 4px; }
+.ix-treemap-frame.is-depth-2 { background: color-mix(in oklab, var(--f) 40%, var(--base-100)); border: 1px solid color-mix(in oklab, var(--c) 50%, transparent); border-radius: 2px; }
+.ix-treemap-cell { display: flex; flex-direction: column; gap: 1px; color: var(--base-content); background: var(--f); border: 1px solid color-mix(in oklab, var(--c) 45%, var(--base-100)); }
+.ix-treemap-cell.has-text { padding: 3px 5px; container-type: size; }
+.ix-treemap-cell.is-depth-1 { border-radius: 3px; }
+.ix-treemap-cell.is-depth-1.has-text { padding: 6px 8px; }
+.ix-treemap-cell.is-hatched { background: repeating-linear-gradient(45deg, color-mix(in oklab, var(--c) 40%, transparent) 0 1px, transparent 1px 6px), var(--base-100); }
+.ix-treemap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 8px; text-align: left; color: var(--base-content); background: transparent; border: 0; container-type: size; }
+.ix-treemap-head.is-depth-2 { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 2px 6px; line-height: 1.2; }
+.ix-treemap-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 13px/1.25 var(--font-sans); }
+.ix-treemap-cell .ix-treemap-name, .ix-treemap-head.is-depth-2 .ix-treemap-name { font-size: 12px; font-weight: 500; }
+.ix-treemap-head.is-depth-2 > span { line-height: 1.2; }
+.ix-treemap-sub { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 12px/1.25 var(--font-mono); color: var(--base-content); font-variant-numeric: tabular-nums; }
+/* Text shows only where it fits at the drawn size: a name needs two lines and a word, a figure one line and a few digits. */
+@container (max-width: 71px) { .ix-treemap-cell .ix-treemap-name { display: none; } }
+@container (max-height: 28px) { .ix-treemap-cell .ix-treemap-name { display: none; } }
+@container (max-width: 43px) { .ix-treemap-sub { display: none; } }
+@container (max-height: 13px) { .ix-treemap-sub { display: none; } }
+@container (max-width: 180px) { .ix-treemap-head.is-depth-1 .ix-treemap-sub { display: none; } }
+@container (max-height: 26px) { .ix-treemap-head.is-depth-2 .ix-treemap-sub { display: none; } }
+@container (max-width: 40px) { .ix-treemap-head .ix-treemap-name { display: none; } }
+@media (max-width: 640px) { .ix-treemap { height: 30rem; } }
+.ix-treemap [data-flame-frame]:hover { outline: 2px solid var(--base-content); outline-offset: -2px; }
+/* Only a leaf or a header rises to show its outline. A block painted above its own
+   cells would cover them with its ground: hovering a gap blanked the whole block. */
+.ix-treemap-cell:hover, .ix-treemap-head:hover { z-index: 1; }
+.ix-treemap .is-tone-session, .ix-treemap-key.is-tone-session { --c: var(--flame-session-line); --f: var(--flame-session-fill); }
+.ix-treemap .is-tone-agent, .ix-treemap-key.is-tone-agent { --c: var(--flame-agent-line); --f: var(--flame-agent-fill); }
+.ix-treemap .is-tone-turn, .ix-treemap-key.is-tone-turn { --c: var(--flame-turn-line); --f: var(--flame-turn-fill); }
+.ix-treemap .is-tone-message, .ix-treemap-key.is-tone-message { --c: var(--flame-message-line); --f: var(--flame-message-fill); }
+.ix-treemap .is-tone-block, .ix-treemap-key.is-tone-block { --c: var(--flame-block-line); --f: var(--flame-block-fill); }
+.ix-treemap .is-tone-other, .ix-treemap-key.is-tone-other { --c: var(--flame-overhead-line); --f: var(--flame-overhead-fill); }
+.ix-treemap-key { --c: var(--line-strong); --f: var(--base-200); }
+.ix-legend i.ix-treemap-key.is-hatched { background: repeating-linear-gradient(45deg, var(--c) 0 1px, transparent 1px 4px); }
+
+/* ── Ask panel ── */
+.ix-ask { width: var(--ask-panel-width); display: flex; flex-direction: column; background: var(--base-100); border-left: var(--border-width) solid var(--base-300); }
+.ix-ask-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: var(--border-width) solid var(--base-300); }
+.ix-ask-title { display: flex; align-items: center; gap: 8px; font: 800 17px/1 var(--font-display); }
+.ix-ask-body { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.ix-context { display: flex; flex-wrap: wrap; gap: 6px; }
+.ix-context .ix-chip { height: 26px; font-size: 12.5px; }
+.ix-textarea { width: 100%; min-height: 76px; padding: 10px 12px; resize: vertical; font: 400 15px/1.45 var(--font-sans); color: var(--base-content); background: var(--base-150); border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-field); }
+[data-theme="light"] .ix-textarea { background: var(--base-100); border-color: var(--base-300); box-shadow: inset 0 -1.5px 0 var(--line-strong); }
+.ix-answer { font-size: 14.5px; line-height: 1.55; }
+.ix-answer p + p { margin-top: 8px; }
+.ix-answer a { color: var(--primary-text); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; font-family: var(--font-mono); font-size: 13px; }
+.ix-answer sup { font: 600 12px/1 var(--font-mono); color: var(--primary-text); margin-left: 1px; }
+.ix-cites { display: grid; gap: 0; border: 1px solid var(--base-300); border-radius: var(--radius-field); overflow: hidden; }
+.ix-cite { display: grid; grid-template-columns: 1.5rem 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; font: 400 12px/1.35 var(--font-mono); border-top: 1px solid var(--base-300); }
+.ix-cite:first-child { border-top: 0; }
+.ix-cite b { font-weight: 600; color: var(--primary-text); }
+.ix-cite .ix-cite-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-cite .ix-cite-m { color: var(--base-content-muted); white-space: nowrap; }
+.ix-cost { display: flex; justify-content: space-between; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ix-spin .7s linear infinite; }
+@keyframes ix-spin { to { transform: rotate(360deg); } }
+.ix-caret::after { content: "\258d "; color: var(--primary-text); animation: ix-blink 1s steps(2) infinite; }
+@keyframes ix-blink { 50% { opacity: 0; } }
+
+/* ── Dialog ── */
+.ix-dialog { width: min(36rem, 100%); background: var(--base-100); border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-box); box-shadow: 0 24px 64px -24px rgb(0 0 0 / .7); overflow: hidden auto; }
+.ix-dialog-head { padding: 16px 18px 12px; }
+.ix-dialog-title { font: 800 20px/1.2 var(--font-display); }
+.ix-dialog-body { display: grid; gap: 14px; padding: 4px 18px 18px; }
+.ix-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; background: var(--base-150); border-top: var(--border-width) solid var(--base-300); }
+.ix-backdrop { background: color-mix(in oklab, var(--base-200) 70%, transparent); backdrop-filter: blur(2px); }
+
+/* ── Pager ── */
+.ix-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 400 12.5px/1 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-pager-pages { display: flex; gap: 4px; }
+.ix-pager-pages a, .ix-pager-pages span { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: var(--radius-field); color: var(--base-content); text-decoration: none; border: 1px solid var(--base-300); background: var(--base-100); }
+.ix-pager-pages a:hover { border-color: var(--line-strong); }
+.ix-pager-pages [aria-current="page"] { background: var(--neutral); color: var(--neutral-content); border-color: var(--neutral); }
+.ix-pager-pages .is-gap { border: 0; background: none; color: var(--base-content-muted); }
+.ix-pager-pages [aria-disabled="true"] { opacity: .4; pointer-events: none; }
+
+/* ── Copy block ── */
+.ix-copy { position: relative; border-radius: var(--radius-field); background: var(--base-200); border: 1px solid var(--base-300); }
+.ix-copy pre { margin: 0; padding: 12px 96px 12px 14px; overflow-x: auto; font: 400 13px/1.55 var(--font-mono); color: var(--base-content); }
+.ix-copy pre .k { color: var(--base-content-muted); } .ix-copy pre .s { color: var(--primary-text); }
+.ix-copy .ix-btn { position: absolute; top: 8px; right: 8px; }
+.ix-copy .ix-btn.is-copied { color: var(--success); border-color: var(--success); }
+.ix-copy-secret { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-field); border: 1.5px dashed var(--warning); font: 400 13px/1.3 var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  .traffic-flow-line, .replay-edge.is-live, .is-active .replay-dot, .flame-pending, .ix-spinner, .ix-caret::after { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   Settings and onboarding.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Choice controls ── */
+.ix-toggle { appearance: none; position: relative; width: 38px; height: 22px; flex: none; margin: 0; cursor: pointer; border-radius: 999px;
+  background: var(--base-150); border: var(--border-width) solid var(--line-strong); transition: background-color 120ms ease; }
+.ix-toggle::after { content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 14px; height: 14px; border-radius: 50%; background: var(--base-content-muted); transition: transform 120ms ease, background-color 120ms ease; }
+.ix-toggle:checked { background: var(--primary); border-color: var(--primary); }
+[data-theme="light"] .ix-toggle:checked { border-color: var(--base-content); }
+.ix-toggle:checked::after { transform: translateX(16px); background: var(--primary-content); }
+.ix-toggle:disabled { opacity: .45; cursor: not-allowed; }
+.ix-check { appearance: none; width: 18px; height: 18px; flex: none; margin: 0; cursor: pointer; border-radius: var(--radius-selector); border: var(--border-width) solid var(--line-strong); background: var(--base-100); display: grid; place-items: center; }
+.ix-check:checked { background: var(--primary); border-color: var(--primary); }
+[data-theme="light"] .ix-check:checked { border-color: var(--base-content); }
+.ix-check:checked::after { content: "\2713 "; font: 700 12px/1 var(--font-mono); color: var(--primary-content); }
+.ix-check:indeterminate { background: var(--base-150); } .ix-check:indeterminate::after { content: "\2013 "; font: 700 12px/1 var(--font-mono); color: var(--base-content); }
+.ix-choice { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 14px; }
+.ix-choice small { display: block; font-size: 13px; color: var(--base-content-muted); }
+.ix-select { appearance: none; height: var(--control-height); padding: 0 34px 0 12px; font: 400 15px/1 var(--font-sans); color: var(--base-content);
+  background: var(--base-150) no-repeat right 12px center / 10px 6px; border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-field);
+  background-image: linear-gradient(45deg, transparent 50%, var(--base-content-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--base-content-muted) 50%);
+  background-size: 5px 5px, 5px 5px; background-position: right 17px center, right 12px center; }
+[data-theme="light"] .ix-select { background-color: var(--base-100); border-color: var(--base-300); box-shadow: inset 0 -1.5px 0 var(--line-strong); }
+.ix-options { display: grid; gap: 8px; }
+.ix-options.is-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.ix-option { position: relative; display: grid; grid-template-columns: 18px 1fr; gap: 4px 10px; align-items: start; align-content: start; padding: 12px 14px; cursor: pointer;
+  border-radius: var(--radius-box); background: var(--base-100); border: var(--border-width) solid var(--base-300); }
+.ix-option:hover { border-color: var(--line-strong); }
+.ix-option input { appearance: none; margin: 2px 0 0; width: 18px; height: 18px; border-radius: 50%; border: var(--border-width) solid var(--line-strong); background: var(--base-100); }
+.ix-option input:checked { border: 5px solid var(--primary); }
+[data-theme="light"] .ix-option input:checked { border-color: var(--base-content); }
+.ix-option:has(input:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+[data-theme="light"] .ix-option:has(input:checked) { border-color: var(--base-content); box-shadow: inset 0 0 0 1px var(--base-content); }
+.ix-option b { font-weight: 700; font-size: 14px; }
+.ix-option span { grid-column: 2; font-size: 13px; color: var(--base-content-muted); }
+.ix-option .ix-badge { position: absolute; top: 10px; right: 10px; }
+
+/* ── Settings layout ── */
+.ix-settings { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 24px; align-items: start; }
+.ix-settings-nav { display: grid; gap: 2px; }
+@media (min-width: 80rem) { .ix-settings-nav { position: sticky; top: 80px; } }
+/* Between 64rem and 80rem the app sidebar, this nav and the gutters leave a table about 500px; the nav stays stacked above the section until 80rem.
+   Keyed on the nav's own grid parent, because the two-column template is a utility on the page (SettingsLive, AccessLive) and this is unlayered. */
+@media (min-width: 64rem) and (max-width: 79.999rem) {
+  :has(> .ix-settings-nav) { grid-template-columns: minmax(0, 1fr); }
+  .ix-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); position: static; }
+}
+.ix-settings-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-field); font-size: 14px; font-weight: 500; color: var(--base-content-muted); text-decoration: none; }
+.ix-settings-nav a:hover { background: var(--base-150); color: var(--base-content); }
+.ix-settings-nav a[aria-current="page"] { background: var(--base-100); color: var(--base-content); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary), inset 0 0 0 1px var(--base-300); }
+[data-theme="light"] .ix-settings-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--base-content), inset 0 0 0 1px var(--base-300); }
+.ix-settings-nav a i { width: 16px; height: 16px; flex: none; border: 1.5px solid currentColor; border-radius: 3px; opacity: .7; }
+.ix-settings-nav .ix-count { margin-left: auto; font: 500 12px/1 var(--font-mono); color: var(--warning); }
+.ix-search { position: relative; }
+.ix-search .ix-input { padding-left: 36px; }
+.ix-search::before { content: ""; position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); background: var(--base-content-muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; z-index: 1; }
+.ix-search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 500 12px/1 var(--font-mono); padding: 3px 6px; border-radius: 3px; border: 1px solid var(--base-300); color: var(--base-content-muted); }
+.ix-section-head { display: grid; gap: 4px; padding-bottom: 4px; }
+.ix-section-head h2 { margin: 0; font: 800 22px/1.15 var(--font-display); }
+.ix-section-head p { margin: 0; font-size: 13.5px; color: var(--base-content-muted); }
+.ix-reauth { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-box); border: var(--border-width) solid var(--warning);
+  background: color-mix(in oklab, var(--warning) 8%, var(--base-100)); font-size: 13.5px; }
+.ix-reauth::before { content: "\23f1 "; font: 400 15px/1 var(--font-mono); color: var(--warning); }
+.ix-reauth .ix-btn { margin-left: auto; }
+
+/* ── Setting group + row ── */
+.ix-group { background: var(--base-100); border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); overflow: hidden; }
+.ix-group > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; }
+.ix-group > summary::-webkit-details-marker { display: none; }
+.ix-group > summary:hover { background: var(--base-150); }
+.ix-group-title { font: 700 16px/1.3 var(--font-display); display: flex; gap: 8px; align-items: center; }
+.ix-group-title::before { content: "\25be "; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-group:not([open]) .ix-group-title::before { content: "\25b8 "; }
+.ix-readiness { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-top: 1px solid var(--base-300); background: var(--base-150); font: 400 12.5px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-readiness b { font-weight: 500; color: var(--base-content); }
+.ix-readiness .ix-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--base-300); }
+.ix-readiness.is-on .ix-dot { background: var(--success); } .ix-readiness.is-pending .ix-dot { background: var(--warning); }
+.ix-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 8px 24px; padding: 16px; border-top: 1px solid var(--base-300); }
+.ix-setting-label { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ix-setting-help { margin-top: 4px; max-width: 60ch; font-size: 13.5px; line-height: 1.5; color: var(--base-content-muted); }
+.ix-setting-key { margin-top: 6px; font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-setting-control { display: grid; gap: 6px; align-content: start; }
+.ix-setting-control .row { display: flex; gap: 8px; align-items: center; }
+.ix-setting-saved { font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-setting[data-dirty] { box-shadow: inset 3px 0 0 var(--warning); background: color-mix(in oklab, var(--warning) 5%, var(--base-100)); }
+.ix-setting[data-dirty] .ix-setting-saved { display: none; }
+.ix-setting-dirty { display: none; font: 500 12px/1.3 var(--font-sans); color: var(--warning); font-variant-numeric: tabular-nums; }
+.ix-setting[data-dirty] .ix-setting-dirty { display: block; }
+.ix-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--radius-selector); font: 500 12px/1 var(--font-mono); letter-spacing: .02em;
+  color: var(--base-content-muted); border: 1px solid var(--base-300); background: var(--base-150); }
+.ix-tag.is-restart { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 50%, var(--base-300)); }
+.ix-tag.is-override { color: var(--primary-text); border-color: color-mix(in oklab, var(--primary-text) 45%, var(--base-300)); }
+.ix-details { grid-column: 1 / -1; font-size: 12.5px; color: var(--base-content-muted); }
+.ix-details summary { cursor: pointer; width: max-content; font: 500 12px/1 var(--font-mono); }
+.ix-details summary:hover { color: var(--base-content); }
+.ix-details > div { margin-top: 8px; display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--radius-field); background: var(--base-150); }
+.ix-details code { font: 400 12px/1.3 var(--font-mono); color: var(--base-content); }
+.ix-advanced > summary { list-style: none; padding: 12px 16px; border-top: 1px solid var(--base-300); cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--base-content-muted); }
+.ix-advanced > summary::before { content: "+ "; font-family: var(--font-mono); }
+.ix-advanced[open] > summary::before { content: "\2212  "; }
+
+/* Row anatomy (ADR-0248 decision 4): label, scope badge and state tags in
+   one wrapping line; effect; who changed it; the control with its bounds;
+   a disabled row's reason; History. A row narrower than two columns can
+   hold stacks its control under its label (the group is the container, so
+   this holds beside an open Ask panel as well as at phone width). */
+.ix-group { container-type: inline-size; }
+@container (max-width: 600px) { .ix-setting { grid-template-columns: minmax(0, 1fr); } }
+.ix-setting-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+/* The ⋯ stays on the header line, pinned to its end; the title and tags wrap in the room left of it. */
+.ix-setting-head:has(> .ix-row-menu) { position: relative; padding-right: 2rem; min-height: 1.5rem; }
+.ix-setting-head > .ix-row-menu { position: absolute; top: 0; right: 0; }
+.ix-setting-head .ix-setting-label { min-width: 0; overflow-wrap: anywhere; }
+.ix-tag.is-changed { color: var(--base-content); border-color: var(--line-strong); }
+.ix-setting-meta { font: 400 12px/1.4 var(--font-sans); color: var(--base-content-muted); }
+.ix-setting-input { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-width: 0; }
+.ix-setting-input.is-document { flex-direction: column; }
+.ix-setting-input.is-document > div { width: 100%; }
+.ix-setting-bounds { margin-top: 4px; font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-setting-blocked { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.4; color: var(--base-content-muted); }
+.ix-setting-error { font-size: 12.5px; line-height: 1.4; color: var(--error); }
+
+/* ReviewBar (ADR-0248 decision 2): the one save convention. A page holding a
+   draft pins the bar to its bottom: the count, then Discard, Review, Save. */
+.ix-review-bar { position: sticky; bottom: 12px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border: 1.5px solid var(--warning); border-radius: var(--radius-box); background: var(--base-150); color: var(--base-content); }
+.ix-review-count { font-size: 14px; font-weight: 600; color: var(--warning); font-variant-numeric: tabular-nums; }
+.ix-review-where { flex: 1 1 10rem; min-width: 0; font-size: 13px; color: var(--base-content-muted); overflow-wrap: anywhere; }
+.ix-review-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+/* A modal dialog (an editor, or Review itself) leaves the page's bar under
+   its backdrop, where it shows but cannot be pressed: it is hidden until the
+   dialog closes. A dialog that can be refused says why itself. */
+body:has(dialog[open]:modal) .ix-review-bar { visibility: hidden; }
+.ix-review-problem { flex: 1 0 100%; display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--base-content); white-space: pre-line; overflow-wrap: anywhere; }
+.ix-review-problem .size-4 { color: var(--warning); margin-top: 1px; }
+.ix-review-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.ix-review-change { display: grid; gap: 4px; padding: 8px 0; border-top: 1.5px solid var(--base-300); }
+.ix-review-change.is-refused { padding-left: 10px; box-shadow: inset 3px 0 0 var(--error); }
+.ix-review-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13.5px; }
+.ix-review-label { flex: 1 1 10rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ix-review-values { display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0; font: 400 13px/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.ix-review-before { color: var(--base-content-muted); }
+.ix-review-consequence { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.45; color: var(--warning); }
+.ix-review-consequence .size-3\.5 { margin-top: 2px; }
+.ix-review-refused { font-size: 13px; color: var(--error); }
+.ix-review-verify { display: grid; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1.5px solid var(--base-300); }
+.ix-review-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.ix-history ol { margin: 8px 0 0; padding: 4px 12px; list-style: none; border-radius: var(--radius-field); background: var(--base-150); }
+.ix-history-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; }
+.ix-history-row + .ix-history-row { border-top: 1px solid var(--base-300); }
+.ix-history-when { font: 400 12px/1.3 var(--font-mono); }
+.ix-history-values { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font: 400 12.5px/1.3 var(--font-mono); color: var(--base-content); }
+.ix-history-current { font: 500 12px/1 var(--font-mono); }
+
+/* ── Controls (ADR-0248 decision 3; IxwayWeb.Controls) ── */
+.ix-switch { display: inline-flex; align-items: center; gap: 8px; }
+.ix-segmented { flex-wrap: wrap; }
+.ix-segmented .btn { font-weight: 600; }
+.ix-segmented .btn:checked { background: var(--base-content); border-color: var(--base-content); color: var(--base-100); }
+.ix-number, .ix-scaled, .ix-money { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.ix-number-input { width: 7rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ix-scaled .ix-number-input { height: var(--erabi-field-height, 36px); padding-inline-end: .375rem; }
+.ix-scaled .ix-number-input::-webkit-inner-spin-button { align-self: center; height: 1.25rem; }
+.ix-scaled [inert] { opacity: .55; }
+.ix-unit-select { width: auto; min-width: 0; }
+.ix-number .ix-unit, .ix-scaled .ix-unit, .ix-money .ix-unit { font-size: 13px; color: var(--base-content-muted); }
+.ix-none { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.ix-number:has(.ix-none input:checked) .ix-number-input { opacity: .5; }
+.ix-money-amount { width: 10rem; gap: 4px; }
+.ix-money-amount input { width: 100%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ix-slider { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ix-slider .range { flex: 1 1 auto; min-width: 6rem; }
+.ix-slider-readout { min-width: 3.5rem; text-align: right; font: 500 13px/1 var(--font-mono); color: var(--primary-text); font-variant-numeric: tabular-nums; }
+
+.ix-trunc { display: flex; min-width: 0; max-width: 100%; }
+.ix-trunc-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.ix-trunc-tail { flex: none; white-space: nowrap; }
+
+/* ── Search results ── */
+.ix-results { border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); background: var(--base-100); overflow: hidden; }
+.ix-results-count { padding: 10px 14px; font: 400 12.5px/1.3 var(--font-sans); color: var(--base-content-muted); border-bottom: 1px solid var(--base-300); font-variant-numeric: tabular-nums; }
+.ix-results h3 { margin: 0; padding: 10px 14px 4px; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--base-content-muted); }
+.ix-result { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 14px; text-decoration: none; color: inherit; }
+.ix-result:hover, .ix-result:focus-visible { background: var(--base-150); }
+.ix-result b { font-weight: 600; font-size: 14px; }
+.ix-result b mark { background: color-mix(in oklab, var(--primary) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+[data-theme="light"] .ix-result b mark { background: color-mix(in oklab, var(--primary) 70%, transparent); }
+.ix-result span { grid-column: 1; font-size: 12.5px; color: var(--base-content-muted); }
+.ix-result em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: normal 500 12px/1 var(--font-mono); color: var(--base-content-muted); }
+
+/* ── Budget meter ── */
+.ix-meter { display: grid; gap: 5px; min-width: 140px; }
+.ix-meter-track { height: 6px; border-radius: 3px; background: var(--base-200); overflow: hidden; box-shadow: inset 0 0 0 1px var(--base-300); }
+.ix-meter-track i { display: block; height: 100%; border-radius: 3px; background: var(--base-content-muted); }
+.ix-meter.is-warn .ix-meter-track i { background: var(--warning); }
+.ix-meter.is-over .ix-meter-track i { background: var(--error); }
+.ix-meter-text { display: flex; justify-content: space-between; font: 400 12px/1 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-meter-text b { font-weight: 500; color: var(--base-content); }
+.ix-meter.is-warn .ix-meter-text b { color: var(--warning); } .ix-meter.is-over .ix-meter-text b { color: var(--error); }
+.ix-meter-text { flex-wrap: wrap; gap: 4px 8px; }
+.ix-meter-soft { font-weight: 500; color: var(--base-content-muted); }
+.ix-meter.is-compact { min-width: 0; gap: 3px; }
+
+/* ── Activity log ── */
+.ix-log { display: grid; }
+.ix-log-row { display: grid; grid-template-columns: 5.5rem 22px minmax(0, 1fr); gap: 0 10px; padding: 0 16px; }
+.ix-log-time { padding-top: 12px; font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.ix-log-rail { position: relative; display: grid; justify-items: center; }
+.ix-log-rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 1.5px; background: var(--base-300); }
+.ix-log-row:first-child .ix-log-rail::before { top: 16px; } .ix-log-row:last-child .ix-log-rail::before { bottom: calc(100% - 16px); }
+.ix-log-rail i { position: relative; margin-top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--base-100); border: 2px solid var(--base-content-muted); }
+.ix-log-row.is-credential .ix-log-rail i { border-color: var(--warning); }
+.ix-log-row.is-revoke .ix-log-rail i { border-color: var(--error); background: var(--error); }
+.ix-log-body { padding: 10px 0 12px; font-size: 13.5px; }
+.ix-log-body b { font-weight: 700; }
+.ix-log-body code { font: 400 12.5px/1 var(--font-mono); }
+.ix-log-meta { margin-top: 2px; font: 400 12px/1.3 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-diff { margin-top: 6px; display: inline-grid; grid-template-columns: auto auto auto; gap: 0 8px; align-items: center; padding: 5px 8px; border-radius: var(--radius-selector); background: var(--base-150); font: 400 12.5px/1.3 var(--font-mono); }
+.ix-diff s { color: var(--base-content-muted); } .ix-diff ins { text-decoration: none; color: var(--primary-text); font-weight: 500; }
+
+/* ── Onboarding: steps ── */
+.ix-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-grid); counter-reset: ix-step; list-style: none; margin: 0; padding: 0; }
+.ix-steps.is-compact { grid-template-columns: 1fr; }
+.ix-step { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--base-100); border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); counter-increment: ix-step; }
+.ix-step-num { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--font-sans); }
+.ix-step-num::before { content: counter(ix-step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-field); font: 800 15px/1 var(--font-display); background: var(--base-150); border: var(--border-width) solid var(--line-strong); color: var(--base-content); }
+.ix-step.is-current { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+[data-theme="light"] .ix-step.is-current { border-color: var(--base-content); box-shadow: inset 0 0 0 1px var(--base-content); }
+.ix-step.is-current .ix-step-num::before { background: var(--primary); border-color: var(--primary); color: var(--primary-content); }
+[data-theme="light"] .ix-step.is-current .ix-step-num::before { border-color: var(--base-content); }
+.ix-step.is-done .ix-step-num::before { content: "\2713 "; font-family: var(--font-mono); background: var(--success); border-color: var(--success); color: var(--success-content); }
+.ix-step.is-done { background: var(--base-150); }
+.ix-step.is-done > p { display: none; }
+.ix-step-done-note { display: none; font: 400 12.5px/1.3 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-step.is-done .ix-step-done-note { display: block; }
+.ix-step > p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--base-content-muted); }
+.ix-step > p a { color: var(--primary-text); }
+.ix-step .ix-btn { margin-top: auto; align-self: flex-start; }
+.ix-progress { display: flex; align-items: center; gap: 12px; font: 400 12.5px/1 var(--font-sans); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-progress .ix-meter-track { flex: 1; max-width: 220px; }
+.ix-progress .ix-meter-track i { background: var(--primary); }
+[data-theme="light"] .ix-progress .ix-meter-track i { background: var(--primary-text); }
+
+/* ── Onboarding: auth card ── */
+.ix-auth { width: min(24rem, 100%); display: grid; gap: 18px; }
+.ix-auth-brand { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.ix-auth-brand h1 { margin: 0; font: 800 26px/1.15 var(--font-display); }
+.ix-auth-brand p { margin: 0; font-size: 13.5px; color: var(--base-content-muted); }
+.ix-auth-card { display: grid; gap: 14px; padding: 20px; background: var(--base-100); border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); }
+.ix-auth-card .ix-btn { width: 100%; }
+.ix-divider { display: flex; align-items: center; gap: 10px; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--base-content-muted); }
+.ix-divider::before, .ix-divider::after { content: ""; flex: 1; height: 1px; background: var(--base-300); }
+.ix-auth-foot { text-align: center; font-size: 13px; color: var(--base-content-muted); }
+.ix-auth-foot a { color: var(--primary-text); font-weight: 600; }
+.ix-notice { display: block; position: relative; padding: 10px 12px 10px 32px; border-radius: var(--radius-field); font-size: 13px; line-height: 1.45; background: var(--base-150); border: 1px solid var(--base-300); }
+.ix-notice::before { content: "\25cc "; position: absolute; left: 12px; top: 10px; font: 600 13px/1.45 var(--font-mono); color: var(--info); }
+.ix-notice.is-warn { border-color: var(--warning); } .ix-notice.is-warn::before { content: "!"; color: var(--warning); }
+.ix-notice code { font: 400 12px/1 var(--font-mono); color: var(--base-content); }
+
+/* ── Onboarding: wizard ── */
+.ix-wizard { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 20px; align-items: start; }
+.ix-wizard-steps { display: flex; gap: 0; counter-reset: ix-ws; margin-bottom: 4px; }
+.ix-wizard-steps li { list-style: none; counter-increment: ix-ws; flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 0; font: 500 12px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--base-content-muted); border-bottom: 3px solid var(--base-300); }
+.ix-wizard-steps li::before { content: counter(ix-ws, decimal-leading-zero); color: inherit; }
+.ix-wizard-steps li.is-done { color: var(--base-content); border-color: var(--success); }
+.ix-wizard-steps li.is-current { color: var(--base-content); font-weight: 700; border-color: var(--primary); }
+[data-theme="light"] .ix-wizard-steps li.is-current { border-color: var(--base-content); }
+.ix-grants { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+.ix-grants li { display: flex; gap: 8px; align-items: baseline; }
+.ix-grants li::before { flex: none; width: 18px; content: "\2713 "; font: 600 13px/1.4 var(--font-mono); color: var(--success); }
+.ix-grants li.is-no::before { content: "\2715 "; color: var(--base-content-muted); }
+.ix-grants li.is-no { color: var(--base-content-muted); }
+.ix-code-tabs { display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-field) var(--radius-field) 0 0; background: var(--base-150); border: 1px solid var(--base-300); border-bottom: 0; }
+.ix-code-tabs button { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 4px; font: 500 12.5px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-code-tabs button[aria-selected="true"] { background: var(--base-100); color: var(--base-content); box-shadow: 0 0 0 1px var(--base-300); }
+.ix-code-tabs + .ix-copy { border-top-left-radius: 0; border-top-right-radius: 0; }
+
+/* ── Connection test ── */
+.ix-check-list { display: grid; gap: 0; border: 1px solid var(--base-300); border-radius: var(--radius-field); overflow: hidden; }
+.ix-check-item { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: 13.5px; border-top: 1px solid var(--base-300); }
+.ix-check-item:first-child { border-top: 0; }
+.ix-check-item::before { font: 600 13px/1 var(--font-mono); text-align: center; }
+.ix-check-item.is-ok::before { content: "\2713 "; color: var(--success); }
+.ix-check-item.is-fail::before { content: "\2715 "; color: var(--error); }
+.ix-check-item.is-run::before { content: "\25cc "; color: var(--info); }
+.ix-check-item.is-skip::before { content: "\2013 "; color: var(--base-content-muted); }
+.ix-check-item em { font: normal 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-check-item.is-fail em { color: var(--error); }
+
+/* ════════════════════════════════════════════════════════════════════
+   States, shell and remaining screens.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Theme toggle (layouts.ex theme_toggle/1) ── */
+.ix-theme { position: relative; display: inline-grid; grid-template-columns: repeat(3, 30px); height: 30px; padding: 2px; border-radius: 999px; background: var(--base-150); border: 1px solid var(--base-300); }
+.ix-theme button { all: unset; font-size: 14px !important; position: relative; z-index: 1; display: grid; place-items: center; cursor: pointer; border-radius: 999px; color: var(--base-content-muted); font: 500 12px/1 var(--font-mono); }
+.ix-theme button[aria-pressed="true"] { color: var(--base-content); background: var(--base-100); box-shadow: 0 0 0 1px var(--base-300); }
+.ix-theme button:focus-visible { outline: var(--focus-width) solid var(--primary); outline-offset: 1px; }
+[data-theme="light"] .ix-theme button:focus-visible { outline-color: var(--base-content); }
+
+/* ── Connection states (#client-error / #server-error in layouts.ex) ── */
+.ix-conn { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius-box); border: var(--border-width) solid var(--warning); font-size: 13.5px; box-shadow: 0 12px 32px -12px rgb(0 0 0 / .45); }
+.ix-conn b { font-weight: 700; }
+.ix-conn .ix-spinner { color: inherit; flex: none; }
+.ix-conn.is-server { border-color: var(--error); }
+
+.ix-conn .ix-muted { font: 400 12px/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.ix-stale { opacity: .55; filter: saturate(.4); transition: opacity 200ms ease; }
+.ix-live.is-paused { background: var(--base-300) !important; }
+.ix-live.is-paused::after { display: none; }
+
+/* ── Loading ── */
+.ix-skel { display: block; height: 12px; border-radius: 3px; background: linear-gradient(90deg, var(--base-150) 0%, var(--base-300) 50%, var(--base-150) 100%); background-size: 200% 100%; animation: ix-shimmer 1.4s ease-in-out infinite; }
+.ix-skel.is-figure { height: 30px; width: 60%; margin-top: 8px; }
+.ix-skel.is-label { height: 10px; width: 40%; }
+@keyframes ix-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.ix-pending-bar { height: 2px; background: linear-gradient(90deg, transparent, var(--primary), transparent) no-repeat; background-size: 30% 2px; animation: ixway-pending-sweep 1.1s ease-in-out infinite; }
+[data-theme="light"] .ix-pending-bar { background-image: linear-gradient(90deg, transparent, var(--base-content), transparent); }
+@keyframes ixway-pending-sweep { from { background-position: -100% 0; } to { background-position: 200% 0; } }
+
+/* ── Error pages (error_html.ex) ── */
+.ix-errpage { display: grid; place-items: center; padding: 48px 24px; text-align: center; }
+.ix-errcode { font: 800 120px/0.9 var(--font-display); letter-spacing: -.04em; color: var(--base-content); }
+.ix-errpage .ix-lockup-stacked { margin: 0 auto 24px; }
+.ix-errcode span { color: var(--primary); }
+[data-theme="light"] .ix-errcode span { color: var(--primary-text); }
+.ix-errpage h1 { margin: 18px 0 6px; font: 800 22px/1.2 var(--font-display); }
+.ix-errpage p:not(.ix-errcode) { margin: 0 auto; max-width: 30rem; font-size: 14px; color: var(--base-content-muted); }
+.ix-errpage .ix-ref { margin-top: 14px; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+
+/* ── Narrow shell ── */
+.ix-topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; background: var(--base-100); border-bottom: var(--border-width) solid var(--base-300); }
+.ix-topbar .ix-brand { padding: 0; font-size: 16px; }
+.ix-topbar .ix-spacer { flex: 1; }
+.ix-scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ix-scroll-hint { position: relative; }
+.ix-scroll-hint::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 24px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--base-100)); }
+.ix-drawer-scrim { position: absolute; inset: 0; background: color-mix(in oklab, var(--base-200) 70%, transparent); }
+
+/* ── Explore: the sentence builder ── */
+.ix-sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 8px; font: 500 18px/1.6 var(--font-sans); }
+.ix-sentence > span { color: var(--base-content-muted); }
+.ix-slot { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: var(--radius-field); cursor: pointer;
+  background: var(--base-150); border: var(--border-width) solid var(--line-strong); font: 600 15px/1 var(--font-sans); color: var(--base-content); }
+.ix-slot::after { content: "\25be"; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-slot.is-mono { font: 500 14px/1 var(--font-mono); }
+.ix-slot.is-add { border-style: dashed; color: var(--base-content-muted); background: transparent; }
+.ix-slot.is-add::after { content: none; }
+.ix-shape { display: inline-flex; border: var(--border-width) solid var(--base-300); border-radius: var(--radius-field); overflow: hidden; }
+.ix-shape button { all: unset; cursor: pointer; padding: 0 12px; height: 30px; display: grid; place-items: center; font: 500 12.5px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-shape button + button { border-left: 1px solid var(--base-300); }
+.ix-shape button[aria-pressed="true"] { background: var(--neutral); color: var(--neutral-content); }
+
+/* ── Routing profile: ordered targets ── */
+.ix-targets { display: grid; gap: 0; border: 1px solid var(--base-300); border-radius: var(--radius-field); overflow: hidden; counter-reset: ix-t; }
+.ix-target { display: grid; grid-template-columns: 22px 28px minmax(0, 1fr) 7rem 7rem auto; gap: 10px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--base-300); background: var(--base-100); counter-increment: ix-t; }
+.ix-target:first-child { border-top: 0; }
+.ix-target .ix-grip { cursor: grab; font: 400 14px/1 var(--font-mono); color: var(--base-content-muted); letter-spacing: -2px; }
+.ix-target .ix-rank::before { content: counter(ix-t); display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-selector); font: 700 12px/1 var(--font-mono); background: var(--base-150); border: 1px solid var(--base-300); }
+.ix-target:first-child .ix-rank::before { background: var(--primary); color: var(--primary-content); border-color: var(--primary); }
+[data-theme="light"] .ix-target:first-child .ix-rank::before { border-color: var(--base-content); }
+.ix-target .ix-tname { font: 500 13.5px/1.3 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-target .ix-tsub { display: block; font: 400 12px/1.3 var(--font-sans); color: var(--base-content-muted); }
+.ix-target .ix-tm { font: 400 12.5px/1.2 var(--font-mono); color: var(--base-content-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.ix-target .ix-tm b { display: block; color: var(--base-content); font-weight: 500; }
+.ix-target.is-refused { background: color-mix(in oklab, var(--error) 6%, var(--base-100)); box-shadow: inset 3px 0 0 var(--error); }
+.ix-target .ix-moves { display: flex; gap: 2px; }
+.ix-target .ix-moves button { all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-target .ix-moves button:hover { background: var(--base-150); color: var(--base-content); }
+.ix-refusal { font-size: 13px; color: var(--error); display: flex; gap: 6px; }
+.ix-refusal::before { content: "\2715"; font-family: var(--font-mono); }
+
+/* ── Routing profile: pipeline strip and quality-class bands ── */
+.ix-option .ix-strategy-status { display: flex; flex-wrap: wrap; gap: 4px; }
+.ix-option .ix-strategy-status .ix-badge { position: static; }
+.ix-option .ix-strategy-status .ix-badge-ok { color: var(--success-content); }
+.ix-option .ix-strategy-status .ix-badge-warn { color: var(--warning-content); }
+.ix-option .ix-strategy-status .ix-badge-info { color: var(--info-content); }
+.ix-option .ix-strategy-status .ix-badge-neutral { color: var(--base-content); }
+.ix-option span.ix-option-needs, .ix-readiness-needs { font-size: 12px; font-style: italic; color: var(--base-content); border-left: 2px solid var(--warning); padding-left: 6px; }
+.ix-option-needs .link, .ix-readiness-needs .link { font-style: normal; }
+.ix-pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ix-pipeline-step { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: var(--radius-field); background: var(--base-150); border: var(--border-width) solid var(--base-300); }
+.ix-pipeline-step.is-warn { border-color: var(--warning); }
+.ix-pipeline-label { font: 600 12px/1.3 var(--font-sans); color: var(--base-content-muted); text-transform: uppercase; letter-spacing: .04em; }
+.ix-pipeline-n { font: 700 20px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+.ix-pipeline-sub { font: 400 12px/1.35 var(--font-mono); color: var(--base-content-muted); overflow-wrap: anywhere; }
+.ix-bands { display: grid; gap: 8px; }
+.ix-band { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 8px 12px; align-items: start; padding: 10px 12px; border-radius: var(--radius-field); border: var(--border-width) solid var(--base-300); background: var(--base-100); }
+.ix-band.is-below { border-style: dashed; background: transparent; }
+.ix-band.is-below .ix-tname { color: var(--base-content-muted); }
+.ix-band-head { display: flex; flex-direction: column; gap: 2px; }
+.ix-band-name { font: 700 14px/1.3 var(--font-sans); }
+.ix-band-role { font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-band-role.is-role { color: var(--primary-text); }
+.ix-band-models .ix-target { grid-template-columns: 18px 28px minmax(0, 1fr) auto; }
+.ix-band-models .ix-target .ix-rank::before { content: attr(data-rank); background: var(--base-150); color: var(--base-content); border-color: var(--base-300); }
+.ix-band-models .ix-target .ix-rank[data-rank="1"]::before { background: var(--primary); color: var(--primary-content); border-color: var(--primary); }
+[data-theme="light"] .ix-band-models .ix-target .ix-rank[data-rank="1"]::before { border-color: var(--base-content); }
+.ix-band-models .ix-target.is-dragging { opacity: .5; }
+.ix-band-models .ix-target[draggable="true"] { cursor: grab; }
+.ix-band-models .ix-tsub .ix-fact.is-warn { color: var(--warning); }
+.ix-band-empty { padding: 8px 10px; font-size: 13px; color: var(--base-content-muted); }
+.ix-floor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0; border-top: 2px solid var(--primary); }
+[data-theme="light"] .ix-floor { border-top-color: var(--base-content); }
+/* RoutingFlow: the profile's flow canvas (ADR-0288). The canvas itself is
+   Hakushi's, themed in app.css; these are our node bodies (Start, Models,
+   the Decision, branches, End and Fallback), their own fields and model
+   rows, and the settings bar above the canvas. Room before fit: the canvas
+   opens at 100% and pans and zooms, so the columns are wide enough to
+   read a model name on one line and the controls are the design system's
+   small size (30px). Nothing goes under 12px, and no text is cut off:
+   names, models, providers and summaries wrap. The node widths are
+   IxwayWeb.Configure.RoutingFlow's columns, and its height estimates
+   follow the line heights here (each set in px for that reason). */
+/* The canvas grows with the picture; its nodes moving must not scroll the page. */
+.ix-flow-box { overflow-anchor: none; }
+.ix-flow { height: min(var(--ix-flow-height, 36rem), calc(100vh - 5rem)); min-height: 24rem; border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); }
+.ix-flow-node { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border-radius: var(--radius-box); background: var(--base-100); border: 1px solid var(--base-300); }
+.ix-flow-node .ix-pipeline-label { line-height: 16px; }
+.ix-flow-node.is-start, .ix-flow-node.is-models, .ix-flow-node.is-decision { width: 360px; }
+.ix-flow-node.is-lane { width: 360px; }
+.ix-flow-node.is-end { width: 240px; }
+.ix-flow-node.is-warn { border-color: var(--warning); }
+.ix-flow-node.is-faint { border-style: dashed; background: var(--base-150); }
+.ix-flow-node.is-add { border-style: dashed; background: transparent; }
+.ix-flow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.ix-flow-hint { font: 400 12px/16px var(--font-sans); color: var(--base-content-muted); }
+.ix-flow-value { font: 600 15px/20px var(--font-sans); overflow-wrap: anywhere; }
+.ix-flow-value.is-mono { font-family: var(--font-mono); font-weight: 500; }
+/* A branch's first line: its name and Edit, or "Edit task" and Done
+   (Otherwise: its name and "in declared order"); 28px at least, so its
+   edges (27px down) meet it level. A long name wraps. */
+.ix-flow-head.is-branch { align-items: flex-start; min-height: 28px; }
+.ix-flow-head.is-branch > .ix-pipeline-label { padding-top: 6px; }
+.ix-flow-name { flex: 1; min-width: 0; padding-block: 4px; font: 600 15px/20px var(--font-sans); overflow-wrap: anywhere; }
+.ix-flow-name.is-mono { font: 600 14px/20px var(--font-mono); }
+.ix-flow-hint.is-aside { flex: none; padding-top: 6px; }
+.ix-flow-toggle { flex: none; box-sizing: border-box; min-width: 52px; height: 28px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-field); background: transparent; font: 500 13px/26px var(--font-sans); color: var(--base-content); }
+.ix-flow-toggle:hover { background: var(--base-150); }
+.ix-flow-toggle:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 1px; }
+.ix-flow-toggle[aria-expanded="true"] { border-color: var(--base-content-muted); }
+.ix-flow-line { font: 400 13px/18px var(--font-sans); color: var(--base-content-muted); overflow-wrap: anywhere; }
+.ix-flow-line.is-warn { color: var(--base-content); border-left: 2px solid var(--warning); padding-left: 8px; }
+/* A field typed in place, committed on Enter or when left (FlowField). */
+.ix-flow-field { display: block; flex: 1; min-width: 0; }
+.ix-flow-field.ix-flow-head { display: flex; }
+.ix-flow-field.is-prefixed { align-items: flex-start; gap: 4px; justify-content: flex-start; }
+.ix-flow-prefix { flex: none; padding-top: 6px; font: 500 13px/18px var(--font-mono); color: var(--base-content-muted); }
+.ix-flow-input { box-sizing: border-box; width: 100%; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-field); background: var(--base-150); font: 400 13px/18px var(--font-sans); color: var(--base-content); }
+[data-theme="light"] .ix-flow-input { background: var(--base-100); }
+/* A 32-character task name fits its field whole at 13px mono. */
+.ix-flow-input.is-name { font: 600 13px/18px var(--font-mono); }
+.ix-flow-input.is-mono:not(.is-name) { font-family: var(--font-mono); }
+/* A field whose text wraps (a definition, a new profile's name): one line
+   that grows with what it holds; Enter still commits. */
+.ix-flow-input.is-wrap { display: block; height: auto; min-height: 30px; padding: 5px 8px; line-height: 18px; resize: none; overflow: hidden; overflow-wrap: anywhere; field-sizing: content; }
+.ix-flow-input::placeholder { color: var(--base-content-muted); }
+.ix-flow-input:hover:not(:disabled) { border-color: var(--base-content-muted); }
+.ix-flow-input:focus { outline: none; border-color: var(--primary-text); }
+.ix-flow-input[aria-invalid="true"] { border-color: var(--warning); }
+/* A choice in a node: the app's select (.ix-select) at the small size. Its
+   arrow is the element's own background, so it stays inside the box at
+   any zoom of the canvas. native_picker also gives the class to its wrapper,
+   which holds the Erabi control: only the native field (the fallback before
+   the picker mounts) is drawn as a select, or the wrapper draws a second box
+   and arrow around Erabi's. */
+.ix-native-picker.ix-flow-select { display: block; width: 100%; }
+select.ix-flow-select { appearance: none; box-sizing: border-box; width: 100%; min-width: 0; height: 30px; padding: 0 28px 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-field); font: 500 13px/18px var(--font-sans); color: var(--base-content); text-overflow: ellipsis;
+  background: var(--base-150) no-repeat;
+  background-image: linear-gradient(45deg, transparent 50%, var(--base-content-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--base-content-muted) 50%);
+  background-size: 5px 5px, 5px 5px; background-position: right 15px center, right 10px center; }
+[data-theme="light"] select.ix-flow-select { background-color: var(--base-100); }
+select.ix-flow-select:hover { border-color: var(--base-content-muted); }
+select.ix-flow-select:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 1px; }
+.ix-flow-add { flex: 1; min-width: 0; }
+/* A button in a node is the system's small one: 30px, as the fields. */
+.ix-flow-node .btn-sm { --size: 30px; }
+.ix-flow-chips { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; counter-reset: ix-f; }
+.ix-flow-chip { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: start; min-height: 24px; padding: 0 2px 0 0; border-radius: var(--radius-selector); counter-increment: ix-f; }
+.ix-flow-chip::before { content: counter(ix-f); display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: var(--radius-selector); font: 700 12px/1 var(--font-mono); background: var(--base-150); border: 1px solid var(--base-300); }
+.ix-flow-chip:first-child::before { background: var(--primary); color: var(--primary-content); border-color: var(--primary); }
+[data-theme="light"] .ix-flow-chip:first-child::before { border-color: var(--base-content); }
+.ix-flow-chip > .ix-flow-line { grid-column: 1 / -1; }
+.ix-flow-chip.is-warn { box-shadow: inset 2px 0 0 var(--warning); }
+/* A model on its own line(s), broken at a hyphen or anywhere; its provider
+   (and any tag) on the line under it. */
+.ix-flow-chip-name { min-width: 0; padding-block: 2px; overflow-wrap: anywhere; }
+.ix-flow-chip-model { display: block; font: 500 13px/18px var(--font-mono); }
+.ix-flow-chip-backend { display: block; overflow-wrap: anywhere; font: 400 12px/16px var(--font-sans); color: var(--base-content-muted); }
+.ix-flow-chip-tag::before { content: " · "; }
+.ix-flow-chip-warn { display: block; font: 400 12px/16px var(--font-sans); color: var(--base-content); white-space: normal; }
+.ix-flow-moves { display: inline-flex; gap: 2px; }
+.ix-flow-moves button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-selector); font-size: 13px; color: var(--base-content-muted); background: transparent; }
+.ix-flow-moves button:hover:not(:disabled) { background: var(--base-150); color: var(--base-content); }
+.ix-flow-moves button:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 0; }
+.ix-flow-moves button:disabled { opacity: .35; }
+.ix-flow-chips.is-editable .ix-flow-chip[draggable="true"]:hover { background: var(--base-150); }
+.ix-flow-chips.is-editable:focus { outline: none; }
+.ix-flow-chip.is-dragging { opacity: .5; }
+/* The settings bar: one chip per setting that says something, its value in
+   the list's words, a link to the list control that edits it; Mode is
+   chosen in place. */
+.ix-flow-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ix-flow-setting { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 8px; border: 1px solid var(--base-300); border-radius: var(--radius-field); background: var(--base-100); font: 400 12px/1.3 var(--font-sans); color: var(--base-content); text-decoration: none; }
+.ix-flow-setting b { font-weight: 600; }
+.ix-flow-setting-label { color: var(--base-content-muted); }
+.ix-flow-setting-activity { color: var(--base-content-muted); }
+.ix-flow-setting-activity .ix-flow-n { margin-left: 2px; }
+.ix-flow-setting.is-warn { border-color: var(--warning); }
+.ix-flow-setting.is-control { padding-block: 0; padding-right: 2px; }
+a.ix-flow-setting:hover { border-color: var(--line-strong); }
+a.ix-flow-setting:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 1px; }
+/* A node's last seven days (ADR-0288 decision 7): muted lines under a
+   rule, its number in tabular mono. */
+.ix-flow-activity { padding-top: 6px; border-top: 1px dashed var(--base-300); font: 400 12px/16px var(--font-sans); color: var(--base-content-muted); overflow-wrap: anywhere; }
+.ix-flow-n { margin-right: 4px; font: 700 12.5px/16px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--base-content); }
+.ix-flow-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.ix-flow-caption > p { margin: 0; }
+.ix-floor-label { font: 600 12px/1.3 var(--font-sans); text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 640px) { .ix-band { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Subscription pools ── */
+.ix-quota { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) auto; gap: 6px 16px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--base-300); }
+.ix-quota:first-child { border-top: 0; }
+.ix-quota-name { font-weight: 700; font-size: 14px; }
+.ix-quota-name small { display: block; font: 400 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-windows { display: grid; gap: 6px; }
+.ix-windows > .ix-badge { justify-self: start; }
+.ix-window-row { display: grid; grid-template-columns: 4.5rem 1fr 10.5rem; gap: 10px; align-items: center; font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-window-row b { color: var(--base-content); font-weight: 500; }
+
+/* ── Org: unit tree ── */
+.ix-tree { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.ix-tree ul { list-style: none; margin: 0; padding-left: 20px; border-left: 1px solid var(--base-300); margin-left: 7px; }
+.ix-tree li { padding: 3px 0; }
+.ix-tree .ix-node { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--radius-field); }
+.ix-tree .ix-node:hover { background: var(--base-150); }
+.ix-tree .ix-node.is-selected { background: var(--base-150); box-shadow: inset 2px 0 0 var(--primary); font-weight: 700; }
+[data-theme="light"] .ix-tree .ix-node.is-selected { box-shadow: inset 2px 0 0 var(--base-content); }
+.ix-tree .ix-node em { font: normal 400 12px/1 var(--font-mono); color: var(--base-content-muted); }
+.ix-avatar { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 var(--font-mono); background: var(--base-150); border: 1px solid var(--base-300); color: var(--base-content); }
+
+@media (prefers-reduced-motion: reduce) { .ix-skel, .ix-pending-bar { animation: none; } }
+
+/* ChartToggle: a chart with its table one click away. data-view is set by JS commands, never the server. */
+.ix-viz-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 12px var(--space-tile-x) 0; }
+/* A caller that pads the whole viz (px-*) already insets its head; one that leaves it flush for a full-bleed table gets the panel's own inset. */
+.ix-viz[class*="px-"] > .ix-viz-head { padding: 0; }
+/* The chart gets the same inset as its head; the table beside it stays full-bleed. */
+.ix-viz:not([class*="px-"]) > .ix-viz-chart { padding: 0 var(--space-tile-x) 12px; }
+.ix-viz-title { font-weight: 600; margin: 0; }
+.ix-viz-info { font-size: 12px; color: var(--base-content-muted); }
+.ix-viz[data-view="chart"] > .ix-viz-table, .ix-viz[data-view="table"] > .ix-viz-chart { display: none; }
+/* A viz with a tokens slot carries a Cost | Tokens switch before Chart | Table; data-measure picks which chart rendering shows. */
+.ix-viz-head .ix-window + .ix-window { margin-left: 0; }
+.ix-viz[data-measure="cost"] .ix-viz-tokens, .ix-viz[data-measure="tokens"] .ix-viz-cost { display: none; }
+
+/* Chart kit extensions: drill links, spark, bullet meter, donut centre. */
+.ix-mark-link { cursor: pointer; }
+.ix-mark-link:hover { opacity: .85; }
+.ix-mark-link:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
+.ix-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.ix-donut-total { font: 800 18px/1.1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--base-content); }
+.ix-donut-caption { font: 400 12px/1.2 var(--font-mono); color: var(--base-content-muted); text-transform: uppercase; }
+
+/* ── Money: value states and the estimate's drawing (DashboardComponents.money/1, basis_marker/1; card Money, BasisMarker) ── */
+/* Dashed always means "not a recorded figure". An outline takes no space, so an estimated figure in a table cell does not shift. */
+.ix-money-est { outline: 1.5px dashed var(--base-content-muted); outline-offset: 2px; border-radius: 2px; }
+.ix-money-sub { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.ix-money-more { font-variant-numeric: tabular-nums; text-decoration: none; }
+a.ix-money-more:hover { text-decoration: underline; }
+a.ix-money-more:focus-visible { outline: var(--focus-width) solid var(--primary); outline-offset: 2px; }
+[data-theme="light"] a.ix-money-more:focus-visible { outline-color: var(--base-content); }
+.ix-money-withheld { color: var(--base-content-muted); }
+.ix-basis { white-space: nowrap; font-weight: 500; }
+.ix-basis.is-estimated { border-style: dashed; border-color: currentColor; }
+.ix-stat-est { border-style: dashed; border-color: var(--line-strong); }
+.ix-swatch-est { background: transparent; border: 1.5px dashed var(--c); }
+.ix-spark { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.ix-spark-svg { width: 80px; height: 20px; overflow: visible; }
+.ix-spark-svg polyline { stroke: var(--flame-message-line); stroke-linejoin: round; stroke-linecap: round; }
+.ix-spark-svg circle { fill: var(--flame-message-line); }
+.ix-spark-last { font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.ix-meter-bullet { position: relative; overflow: visible; }
+.ix-meter-bullet i { display: block; }
+.ix-meter-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--base-content); }
+.ix-meter-target { background: var(--primary-text); }
+
+/* ── InfoTip: the (i) beside a thing, its definition in a popover ── */
+.ix-info { position: relative; display: inline-flex; flex: none; vertical-align: middle; }
+.ix-info-btn { all: unset; box-sizing: border-box; cursor: help; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--base-content-muted); }
+.ix-info-btn:hover, .ix-info:focus-within .ix-info-btn { color: var(--base-content); }
+.ix-info-btn:focus-visible { outline: var(--focus-width) solid var(--primary); outline-offset: 1px; }
+[data-theme="light"] .ix-info-btn:focus-visible { outline-color: var(--base-content); }
+/* The padding is a bridge: the pointer can cross from the button to the popover without leaving :hover. */
+.ix-info-pop { display: none; position: absolute; z-index: 30; top: 100%; left: 0; padding-top: 4px; width: max-content; max-width: min(20rem, 80vw); }
+.ix-info-end .ix-info-pop { left: auto; right: 0; }
+/* In the top layer (popover="manual", opened and placed by assets/js/popovers.js), so no overflow or stacking context clips it. */
+.ix-info-pop[popover] { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; z-index: auto; }
+.ix-info-pop[popover]:popover-open { display: block; }
+.ix-info-box { display: block; padding: 10px 12px; border-radius: var(--radius-box); background: var(--base-100); border: var(--border-width) solid var(--line-strong);
+  font: 400 13px/1.45 var(--font-sans); color: var(--base-content); text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; }
+/* A browser without popovers falls back to hover and focus, and a panel then stops clipping its corners while an (i) is open. */
+@supports not selector(:popover-open) {
+  .ix-info:hover .ix-info-pop, .ix-info:focus-within .ix-info-pop { display: block; }
+  .ix-panel:has(.ix-info:hover, .ix-info:focus-within) { overflow: visible; }
+}
+.ix-stat-info { position: absolute; top: 4px; right: 4px; z-index: 1; }
+/* A glossary behind an (i) (a filter control's values) scrolls inside its box. */
+.ix-glossary-body { display: block; max-height: 20rem; overflow-y: auto; }
+
+/* ── HoverTip: a data-tip's text (a term's definition, a figure's exact value) in one shared top-layer element, opened and placed by assets/js/popovers.js ── */
+.ix-hover-tip { position: fixed; inset: auto; margin: 0; z-index: 60; width: max-content; max-width: min(18rem, calc(100vw - 16px)); padding: 6px 10px; overflow: visible; pointer-events: none;
+  border: 0; border-radius: var(--radius-field); background: var(--color-neutral); color: var(--color-neutral-content); font: 400 13px/1.35 var(--font-sans); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+
+/* ── RowMenu: a row's ⋯ actions, a native popover in the top layer (assets/js/popovers.js places it) ── */
+.ix-row-menu { display: inline-flex; flex: none; vertical-align: middle; }
+/* daisyUI's .menu is display:flex, which would beat the browser's own hiding of a closed popover. */
+.ix-row-menu-pop:not(:popover-open) { display: none; }
+.ix-row-menu-pop[popover] { position: fixed; inset: auto; margin: 0; min-width: 11rem; max-width: min(20rem, calc(100vw - 16px)); padding: 4px; overflow: visible;
+  background: var(--base-100); color: var(--base-content); border: var(--border-width) solid var(--line-strong); border-radius: var(--radius-box); }
+.ix-row-menu-pop.is-placing { visibility: hidden; }
+.ix-row-menu-pop li > :is(a, button) { white-space: nowrap; font-size: 13px; }
+.ix-row-menu-gap { display: inline-block; flex: none; }
+.ix-row-menu-pop li > .text-error { color: var(--error); }
+
+/* ── SessionReplay: money and exits ── */
+.replay-cost { font: 400 12px/1.2 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--base-content); }
+.replay-cost.is-none { color: var(--base-content-muted); }
+.replay-cost-total { color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
+.replay-exit { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: var(--radius-field); font: 400 12px/1 var(--font-mono); color: var(--base-content-muted); text-decoration: none; }
+.replay-exit:hover, .replay-exit:focus-visible { color: var(--base-content); background: var(--base-200); }
+.replay-exit:focus-visible { outline: var(--focus-width) solid var(--primary); outline-offset: 1px; }
+.anatomy-ev .replay-exit { margin-left: auto; }
+
+/* ── SetupReadiness: Configure › Setup's readiness list, path and recent changes ── */
+.ix-setup { background: var(--base-100); border: var(--border-width) solid var(--base-300); border-radius: var(--radius-box); overflow: hidden; }
+.ix-setup-head { display: flex; gap: 12px; padding: 10px 16px; background: var(--base-150); border-bottom: var(--border-width) solid var(--base-300); font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--base-content-muted); }
+.ix-setup-head span:first-child { flex: none; width: 150px; }
+.ix-setup-head span:nth-child(2) { flex: 1 1 auto; }
+.ix-setup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px; border-bottom: var(--border-width) solid var(--base-300); }
+.ix-setup-row:last-child { border-bottom: 0; }
+.ix-setup-state { flex: none; width: 150px; font: 500 12px/1.3 var(--font-mono); color: var(--base-content-muted); }
+.ix-setup-row.is-ready .ix-setup-state { color: var(--success); }
+.ix-setup-row.is-warn .ix-setup-state { color: var(--warning); }
+.ix-setup-body { flex: 1 1 16rem; min-width: 0; }
+.ix-setup-title { font-size: 15px; font-weight: 600; }
+.ix-setup-detail { margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--base-content-muted); overflow-wrap: anywhere; }
+.ix-setup-docs { margin-left: 4px; white-space: nowrap; }
+.ix-setup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; }
+.ix-setup-action { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ix-setup-where { font-size: 13px; white-space: nowrap; }
+.ix-setup-progress { display: grid; gap: 16px; width: 100%; padding: clamp(16px, 3vw, 32px); background: var(--primary); color: var(--primary-content); border-radius: var(--radius-box); }
+.ix-setup-progress-text { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.ix-setup-progress-text h2 { margin: 0; font: 700 clamp(20px, 2.5vw, 32px)/1.15 var(--font-display); }
+.ix-setup-progress-text p { margin: 0; font: 500 14px/1.3 var(--font-sans); }
+.ix-setup-progress-text b { font: 700 clamp(22px, 3vw, 36px)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ix-setup-progress-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.ix-setup-progress-track i { height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--primary-content) 18%, transparent); }
+.ix-setup-progress-track i.is-ready { background: var(--primary-content); }
+.ix-setup-progress-track i.is-warn { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--primary-content) 45%, transparent) 3px 5px); }
+.ix-setup-path { display: grid; gap: 8px; margin: 0; padding: 12px 16px; list-style: none; font-size: 14px; }
+.ix-setup-path li { display: flex; gap: 10px; }
+.ix-setup-glyph { flex: none; font-family: var(--font-mono); color: var(--base-content-muted); }
+.ix-setup-path .is-done .ix-setup-glyph { color: var(--success); }
+.ix-setup-path .is-next .ix-setup-glyph { color: var(--warning); }
+.ix-setup-changes { margin: 0; padding: 0 16px; list-style: none; }
+.ix-setup-changes li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-top: var(--border-width) solid var(--base-300); }
+.ix-setup-changes li:first-child { border-top: 0; }
+.ix-setup-changes li > div { flex: 1 1 auto; }
+.ix-setup-change { font: 400 13px/1.4 var(--font-mono); overflow-wrap: anywhere; }
+/* Rows stack at phone width, so the column heads no longer head anything. */
+@media (max-width: 40rem) { .ix-setup-head { display: none; } }
+
+/* ── Readiness checklist (Configure › Intelligence) ── */
+/* The readiness list, compact: one line per feature above an area's tabs.
+   The head names the list and counts it, so it stays at phone width. */
+.ix-readiness-list .ix-setup-head { justify-content: space-between; }
+.ix-readiness-list .ix-setup-head span:first-child { width: auto; }
+.ix-readiness-list .ix-setup-row { padding: 8px 16px; }
+.ix-readiness-list .ix-setup-state { width: 112px; }
+.ix-readiness-list .ix-setup-title { font-size: 14px; }
+@media (max-width: 40rem) { .ix-readiness-list .ix-setup-head { display: flex; } }
+/* The head is the disclosure's summary: it collapses the list once every
+   feature is ready. A mono +/− marks it, as an advanced drawer's does. */
+.ix-readiness-list > summary { list-style: none; cursor: pointer; align-items: baseline; justify-content: flex-start; }
+.ix-readiness-list > summary > span:last-child { flex: none; margin-left: auto; }
+/* At phone width the state and the count wrap rather than clip. */
+.ix-readiness-list > summary { flex-wrap: wrap; row-gap: 4px; }
+.ix-readiness-list > summary > span:first-child { flex: 0 1 auto; min-width: 0; }
+.ix-readiness-list > summary::-webkit-details-marker { display: none; }
+.ix-readiness-list > summary::after { content: "+"; flex: none; font-family: var(--font-mono); }
+.ix-readiness-list[open] > summary::after { content: "\2212"; }
+.ix-readiness-list > summary:hover { color: var(--base-content); }
+.ix-readiness-list > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ix-readiness-list:not([open]) > summary { border-bottom: 0; }
+.ix-readiness-list > summary.is-ready > span:first-child { color: var(--success); }
+/* Where a link landed: a static outline, removed by the navigation hook. */
+[data-sought] { outline: 2px solid var(--warning); outline-offset: 2px; border-radius: var(--radius-field); }
+@media (prefers-reduced-motion: no-preference) { [data-sought] { transition: outline-color 400ms ease; } }
+
+/* ── Labeling setup (Configure › Intelligence › Labeling) ── */
+/* A composed setting editor: each field is a setting form without a row's
+   chrome, and only the fields of the chosen way render. */
+.ix-labeling-head { padding: 12px 16px; }
+.ix-labeling-head h2 { font: 700 16px/1.3 var(--font-display); }
+.ix-labeling-field { display: grid; gap: 6px; padding: 12px 16px; border-top: 1px solid var(--base-300); }
+.ix-labeling-field[data-dirty] { border-left: 3px solid var(--warning); padding-left: 13px; }
+.ix-labeling-field .ix-setting-help { margin-top: 0; }
+.ix-labeling-note { padding: 10px 16px; border-top: 1px solid var(--base-300); font-size: 13.5px; line-height: 1.5; color: var(--base-content-muted); }
+.ix-tag.is-ok { color: var(--success); border-color: color-mix(in oklab, var(--success) 50%, var(--base-300)); }
+.ix-tag.is-warn { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 50%, var(--base-300)); }
+
+/* ── Guide diagram ── */
+/* An SVG in the configuration guide (Ixway.Docs.Diagram): no colour or size
+   of its own, so it reads in both themes. Natural size, never scaled: a
+   diagram is at most 360 units wide and scrolls inside its card below that. */
+.ix-diagram { margin-block: 4px; overflow-x: auto; }
+.ix-diagram svg { display: block; margin-inline: auto; max-width: none; font-family: var(--font-sans); }
+.ix-diagram text { fill: var(--base-content); }
+.ix-diagram .d-box { fill: var(--base-150); stroke: var(--base-300); stroke-width: 1.5; }
+.ix-diagram .d-key { fill: color-mix(in oklab, var(--primary) 14%, var(--base-100)); stroke: var(--primary); stroke-width: 1.5; }
+[data-theme="light"] .ix-diagram .d-key { stroke: var(--base-content); }
+.ix-diagram .d-quiet { fill: none; stroke: var(--base-300); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ix-diagram .d-edge { fill: none; stroke: var(--base-content-muted); stroke-width: 1.5; }
+.ix-diagram .d-fallback { fill: none; stroke: var(--warning); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.ix-diagram .d-arrow { fill: var(--base-content-muted); stroke: none; }
+.ix-diagram .d-text { fill: var(--base-content); font-size: 13px; }
+.ix-diagram .d-muted { fill: var(--base-content-muted); font-size: 12px; }
+.ix-diagram .d-mono { font-family: var(--font-mono); font-size: 12px; }
+.ix-diagram .d-strong { font-weight: 600; }
+
+/* Disclosure: a <details> that moves texty detail out of the way. Open state belongs to assets/js/disclosures.js. */
+.ix-disclosure { border-top: var(--border-width) solid var(--base-300); }
+.ix-disclosure > summary { display: flex; align-items: center; gap: 6px; padding: 8px 0; cursor: pointer; list-style: none; user-select: none;
+  font: 500 12px/1.3 var(--font-sans); color: var(--base-content-muted); }
+.ix-disclosure > summary::-webkit-details-marker { display: none; }
+.ix-disclosure > summary:hover { color: var(--base-content); }
+.ix-disclosure > summary:focus-visible { outline: var(--focus-width) solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+[data-theme="light"] .ix-disclosure > summary:focus-visible { outline-color: var(--base-content); }
+.ix-disclosure-chev { flex: none; width: 14px; height: 14px; transition: transform .12s ease; }
+.ix-disclosure[open] > summary > .ix-disclosure-chev { transform: rotate(90deg); }
+.ix-disclosure-count { font: 500 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 999px;
+  background: var(--base-150); color: var(--base-content); box-shadow: inset 0 0 0 1px var(--base-300); }
+.ix-disclosure-body { padding: 4px 0 12px 20px; font: 400 13px/1.5 var(--font-sans); color: var(--base-content); }
+@media (prefers-reduced-motion: reduce) { .ix-disclosure-chev { transition: none; } }
+
+/* Facts: a compact definition list; a fact list replaces a sentence of joined facts. */
+.ix-facts { display: grid; grid-template-columns: 1fr; gap: 10px 24px; margin: 0; }
+@media (min-width: 40rem) { .ix-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .ix-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ix-facts-item { min-width: 0; margin: 0; }
+.ix-facts-item > dt { font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--base-content-muted); }
+.ix-facts-item > dd { margin: 3px 0 0; font: 500 13px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--base-content); overflow-wrap: anywhere; }
+.ix-facts-hint { display: block; margin-top: 2px; font: 400 12px/1.3 var(--font-sans); color: var(--base-content-muted); }
+/* The selected sidebar mode is a choice, not a disabled submit action. */
+.ix-account-menu { display: block; max-height: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain; }
+.ix-sidebar-mode button[aria-pressed="true"] { background: var(--primary); color: var(--primary-content); border-color: var(--primary); font-weight: 600; }
+[data-theme="light"] .ix-sidebar-mode button[aria-pressed="true"] { background: var(--base-content); color: var(--base-100); border-color: var(--base-content); }
+
+/* Tier bar: one token total split into uncached input, cache read, cache write and output. Order and hue are fixed. */
+.ix-tier { display: grid; gap: 8px; min-width: 0; font: 400 12px/1.3 var(--font-mono); letter-spacing: 0; }
+.ix-tier-bar { display: flex; gap: 2px; height: 16px; min-width: 90px; border-radius: 3px; overflow: hidden; }
+.ix-tier-seg { display: block; flex: 1 1 0; min-width: 3px; height: 100%; background: var(--c); }
+.ix-tier.is-compact .ix-tier-bar { height: 10px; }
+.ix-tier.is-empty .ix-tier-bar { background: var(--base-300); }
+.ix-tier-key { gap: 4px 14px; }
+.ix-tier.is-compact { gap: 4px; }
+.ix-tier-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; font: 500 13px/1.3 var(--font-sans); color: var(--base-content); }
+.ix-tier-total { flex: none; font: 400 12px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }

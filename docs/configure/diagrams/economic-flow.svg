@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 442">
+  <title>Economic strategy: the lookup on the request path</title>
+  <!-- Inputs -->
+  <rect class="d-box" x="10" y="8" width="320" height="64" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Request</text>
+  <text class="d-muted" x="170" y="46" text-anchor="middle">input tokens: body bytes / 4</text>
+  <text class="d-muted" x="170" y="62" text-anchor="middle">output cap; batch or interactive</text>
+  <line class="d-edge" x1="170" y1="72" x2="170" y2="84"/>
+  <polygon class="d-arrow" points="166,84 174,84 170,92"/>
+  <!-- Plan cache -->
+  <rect class="d-box" x="10" y="92" width="320" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="112" text-anchor="middle">Plan cache on this node</text>
+  <text class="d-muted" x="170" y="129" text-anchor="middle">compiled each minute, off the request path</text>
+  <line class="d-edge" x1="170" y1="140" x2="170" y2="152"/>
+  <polygon class="d-arrow" points="166,152 174,152 170,160"/>
+  <!-- Decision -->
+  <rect class="d-key" x="10" y="160" width="320" height="72" rx="6"/>
+  <text class="d-text d-strong" x="170" y="180" text-anchor="middle">Can the plan answer?</text>
+  <text class="d-muted" x="170" y="198" text-anchor="middle">unexpired, same models, same value</text>
+  <text class="d-muted" x="170" y="214" text-anchor="middle">of one second, a size bucket fits</text>
+  <!-- Yes branch -->
+  <line class="d-edge" x1="85" y1="232" x2="85" y2="254"/>
+  <polygon class="d-arrow" points="81,254 89,254 85,262"/>
+  <text class="d-muted" x="93" y="251">yes</text>
+  <rect class="d-box" x="10" y="262" width="150" height="100" rx="6"/>
+  <text class="d-text d-strong" x="85" y="282" text-anchor="middle">Bucket's order</text>
+  <text class="d-muted" x="85" y="300" text-anchor="middle">available first,</text>
+  <text class="d-muted" x="85" y="316" text-anchor="middle">then within target,</text>
+  <text class="d-muted" x="85" y="332" text-anchor="middle">then lowest cost</text>
+  <text class="d-muted" x="85" y="348" text-anchor="middle">+ value x seconds</text>
+  <line class="d-edge" x1="85" y1="362" x2="85" y2="378"/>
+  <polygon class="d-arrow" points="81,378 89,378 85,386"/>
+  <rect class="d-box" x="10" y="386" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="85" y="406" text-anchor="middle">Enforced sends it</text>
+  <text class="d-muted" x="85" y="423" text-anchor="middle">Shadow records it</text>
+  <!-- Fallback branch -->
+  <line class="d-fallback" x1="255" y1="232" x2="255" y2="254"/>
+  <polygon class="d-arrow" points="251,254 259,254 255,262"/>
+  <text class="d-muted" x="263" y="251">no</text>
+  <rect class="d-box" x="180" y="262" width="150" height="100" rx="6"/>
+  <text class="d-text d-strong" x="255" y="282" text-anchor="middle">Declined</text>
+  <text class="d-muted" x="255" y="300" text-anchor="middle">declared order</text>
+  <text class="d-muted" x="255" y="316" text-anchor="middle">is sent; a hint's</text>
+  <text class="d-muted" x="255" y="332" text-anchor="middle">floor returns</text>
+  <text class="d-mono" x="255" y="348" text-anchor="middle">declined</text>
+</svg>

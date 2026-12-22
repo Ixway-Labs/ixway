@@ -1,0 +1,49 @@
+name: Refresh Wolfi inputs
+on:
+  schedule:
+    # Weekly, off-peak. GitHub can start scheduled runs hours late; nothing
+    # here depends on the day it actually runs.
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wolfi-input-refresh
+  cancel-in-progress: false
+jobs:
+  propose:
+    # Base-image security freshness does not depend on the release train's
+    # IXWAY_RELEASE_TRAIN_ENABLED pause.
+    if: github.ref == 'refs/heads/main'
+    # The environment admits only main, so a branch edit of this file cannot
+    # read the bot token once it is stored there.
+    environment: ixway-release
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # A scoped bot token allows normal pull-request workflows to run.
+          token: ${{ secrets.RELEASE_INPUT_PR_TOKEN }}
+      - uses: ./.github/actions/setup-arc-runner
+      - uses: ./.github/actions/setup-apko
+      - name: Resolve both architectures and propose any change
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_INPUT_PR_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -B deploy/wolfi/refresh.py
+          if git diff --quiet; then exit 0; fi
+          git config user.name 'ixway-release-bot'
+          git config user.email 'ixway-release-bot@users.noreply.github.com'
+          git add -- .tool-versions deploy/wolfi/{builder,runtime}.{yaml,lock.json}
+          git diff --cached --check
+          change="$(git diff --cached --binary | git hash-object --stdin)"
+          branch="release/wolfi-$change"
+          if ! git ls-remote --exit-code origin "refs/heads/$branch"; then
+            git switch -c "$branch"
+            git commit --signoff -m 'build: refresh locked Wolfi packages and OTP'
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          if [[ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]]; then exit 0; fi
+          gh pr create --head "$branch" --base main --title 'build: refresh locked Wolfi packages and OTP' \
+            --body 'Refresh the signed APK closures for both native architectures. Review the lock changes, and dispatch Release image scan on this branch for native qualification before merging.'

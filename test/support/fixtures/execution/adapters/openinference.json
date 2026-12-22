@@ -1,0 +1,32 @@
+{
+  "adapter_version": "openinference-2026-08",
+  "name": "triage",
+  "scope_name": "openinference.instrumentation.langchain",
+  "scope_version": "0.1",
+  "schema_url": "https://arize-ai.github.io/openinference/spec/",
+  "resource": {"service.name": "support-app", "service.version": "2026.8"},
+  "attributes": {
+    "openinference.span.kind": "AGENT",
+    "openinference.workflow.name": "support",
+    "openinference.workflow.version": "2",
+    "openinference.node.name": "triage",
+    "openinference.node.version": "4",
+    "session.id": "ticket-42",
+    "openinference.branch.name": "priority",
+    "openinference.retry.attempt": 1,
+    "experiment.name": "prompt-copy",
+    "experiment.variant": "candidate",
+    "metadata.cohort": "enterprise",
+    "trace.evaluations.0.evaluation.name": "correctness",
+    "trace.evaluations.0.evaluation.score": 1.0,
+    "trace.evaluations.0.evaluation.label": "pass",
+    "trace.evaluations.0.evaluation.annotator_kind": "CODE",
+    "trace.evaluations.0.evaluation.metadata": "{\"rubric_version\":\"3\"}",
+    "ixway.outcome.name": "ticket_resolved",
+    "ixway.outcome.value.boolean": true,
+    "ixway.outcome.eligible": true,
+    "ixway.outcome.source_kind": "business_system",
+    "ixway.outcome.rubric.name": "support-resolution",
+    "ixway.outcome.rubric.version": "1"
+  }
+}

@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-finish-usage","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-ai/DeepSeek-V4-Flash-0731","choices":[{"index":0,"delta":{"role":"assistant","content":"Par"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-finish-usage","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-ai/DeepSeek-V4-Flash-0731","choices":[{"index":0,"delta":{"content":"is"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-finish-usage","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-ai/DeepSeek-V4-Flash-0731","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":30,"completion_tokens":2,"total_tokens":32,"prompt_tokens_details":{"cached_tokens":16}}}
+
+data: [DONE]
+

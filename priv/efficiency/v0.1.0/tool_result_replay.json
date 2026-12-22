@@ -1,0 +1,80 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.tool_result_replay",
+  "title": "Large tool result replay",
+  "category": "tool_tokens",
+  "analysis_kind": "basic",
+  "evidence_level": "observed_pattern",
+  "claim": "A large protected tool result appeared repeatedly in observed request inputs; necessity is not established.",
+  "measurement_scope": "One project, session, agent and paired result; occurrences are distinct request IDs and input positions.",
+  "existing_inputs": [
+    "ToolCall use/result pairing and original carrier request",
+    "Blocks.Sequence full input occurrences",
+    "ContentBlock byte_len, optional token_len and tokenizer",
+    "Request class, custody, usage, cache and recorded cost components"
+  ],
+  "extraction_inputs": [
+    "Attached call intent for explanation",
+    "Attached turn/session purpose and work products as optional context"
+  ],
+  "additional_analysis": [
+    "None for exposure measurement",
+    "Review whether a narrower result preserves the task before asserting avoidability"
+  ],
+  "telemetry_gaps": [
+    "Stored representation may differ from provider-visible content after shaping or translation",
+    "Missing usage or cost lines prevents monetary attribution"
+  ],
+  "candidate_method": "Select paired results meeting both pilot thresholds, count same-project/session/agent full-input appearances, and retain all exclusion and denominator counts. First-seen historical calls remain eligible for current exposure but not execution-cost claims.",
+  "pilot_parameters": {
+    "minimum_result_bytes": 16384,
+    "minimum_distinct_input_requests": 4
+  },
+  "abstain_when": [
+    "No accountable project or no authorized evidence occurrence",
+    "Missing result pairing or incomplete reconstructed sequence",
+    "Unsupported transformation prevents the proposed model-input claim"
+  ],
+  "legitimate_cases": [
+    "Necessary reference material used throughout a task",
+    "Skill instructions intentionally retained",
+    "Large source needed for a broad refactor",
+    "A single required full read, followed by legitimate reuse"
+  ],
+  "observed_metrics": [
+    "Stored result bytes",
+    "Distinct input requests and positions, initial versus later appearances",
+    "Local-token occurrences with tokenizer provenance; not provider-agreed tokens"
+  ],
+  "avoidable_estimate": "Unknown unless a specific narrower alternative and complete scenario inputs support an estimate; repeated exposure is not automatically removable.",
+  "verification": "Compare eligible similar tasks before/after a targeted-read change; retain outcomes, retries, latency, cache effects and any increased tool calls.",
+  "recommendations": [
+    "Try targeted ranges, filters, pagination or tool-side aggregation on a bounded task cohort.",
+    "For historical transcript exposure, review bounded history/context assembly by the observed carrier harness and establish the responsible configuration before assignment."
+  ],
+  "tradeoffs": [
+    "Narrow output can omit dependencies and cause extra reads.",
+    "Rewriting retained context can invalidate a useful cache prefix.",
+    "Trimming history can remove required instructions, task state or evidence; original source-call ownership may be outside the observed harness."
+  ],
+  "overlaps": [
+    "ixway.tool_result_oversupply",
+    "ixway.repeated_call",
+    "ixway.suspected_loop",
+    "ixway.cache_prefix_churn"
+  ],
+  "validation_cases": [
+    "Positive: inherited full-input sequence carries one large result into four requests.",
+    "Control: necessary skill/reference content is a review opportunity, never confirmed waste.",
+    "Missing tokenizer preserves byte evidence; missing usage keeps dollars unknown.",
+    "Rerun, overlapping window and reingest preserve occurrence identity and review history."
+  ],
+  "source_refs": [
+    "tool-design",
+    "pruning",
+    "caching",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

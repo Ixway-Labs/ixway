@@ -1,0 +1,53 @@
+<!-- @dsCard group="Forms" height=240 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .demo{display:grid;gap:18px;max-width:560px} .demo > div{display:grid;gap:6px} .demo b{font-size:14px}</style></head>
+<body>
+<div class="demo">
+<div><b>Stream keepalive (stored in ms)</b><div class="ix-scaled">
+  <div class="join" data-scaled-fields>
+    <input type="number" id="d1" name="d1[value]" value="20" min="0.0" step="any" data-base-min="0" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <select id="d1-unit" name="d1[value_unit]" aria-label="Unit" data-unit-for="d1" class="join-item select select-sm ix-unit-select">
+      <option value="ms" data-factor="1">
+        ms
+      </option><option value="s" data-factor="1000" selected>
+        seconds
+      </option><option value="min" data-factor="60000">
+        minutes
+      </option><option value="h" data-factor="3600000">
+        hours
+      </option>
+    </select>
+  </div>
+  
+  <label class="ix-none" for="d1-none">
+  <input type="hidden" name="d1[value_none]" value="false">
+  <input type="checkbox" id="d1-none" name="d1[value_none]" value="true" class="checkbox checkbox-sm">
+  Off
+</label>
+</div></div><div><b>Duration (stored in minutes)</b><div class="ix-scaled">
+  <div class="join" data-scaled-fields>
+    <input type="number" id="d2" name="d2[value]" value="2" min="0.0167" max="24.0" step="any" data-base-min="1" data-base-max="1440" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <select id="d2-unit" name="d2[value_unit]" aria-label="Unit" data-unit-for="d2" class="join-item select select-sm ix-unit-select">
+      <option value="min" data-factor="1">
+        minutes
+      </option><option value="h" data-factor="60" selected>
+        hours
+      </option>
+    </select>
+  </div>
+  
+  
+</div><p class="ix-setting-bounds">1–1440 minutes</p></div><div><b>Raw body retention</b><div class="ix-scaled">
+  <div class="join" data-scaled-fields inert>
+    <input type="number" disabled id="d3" name="d3[value]" value="" min="1" step="1" data-base-min="1" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    
+  </div>
+  <span class="ix-unit">days</span>
+  <label class="ix-none" for="d3-none">
+  <input type="hidden" name="d3[value_none]" value="false">
+  <input type="checkbox" id="d3-none" name="d3[value_none]" value="true" checked class="checkbox checkbox-sm">
+  Keep indefinitely
+</label>
+</div></div>
+</div>
+</body></html>

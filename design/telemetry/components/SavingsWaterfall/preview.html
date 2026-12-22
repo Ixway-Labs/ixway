@@ -1,0 +1,51 @@
+<!-- @dsCard group="Charts" height=330 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)}</style></head>
+<body>
+<section class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">Actual vs counterfactual</div><div class="ix-panel-sub">Spend · 7d</div></div></header><div class="ix-panel-body"><figure phx-r id="w1" class="w-full">
+  <svg viewBox="0 0 720 220" class="ix-chart w-full h-auto" role="img" aria-label="Actual vs counterfactual" preserveAspectRatio="none">
+    <line x1="56" y1="192.0" x2="704" y2="192.0" class="ix-baseline"></line>
+    
+      
+        <rect phx-r x="81.9" y="22.0" width="77.8" height="170.0" style="fill: var(--flame-agent-fill); stroke: var(--flame-agent-line); stroke-width: 0.5" data-mark data-kind="total">
+          <title>Counterfactual · $120.00</title>
+        </rect>
+      
+      <text x="120.8" y="18.0" text-anchor="middle" data-value>$120.00</text>
+      <text x="120.8" y="212" text-anchor="middle">Counterfactual</text>
+    
+      
+        <rect phx-r x="211.5" y="22.0" width="77.8" height="53.8" style="fill: var(--flame-turn-fill); stroke: var(--flame-turn-line); stroke-width: 0.5" data-mark data-kind="drop">
+          <title>Caching · −$38.00</title>
+        </rect>
+      
+      <text x="250.4" y="18.0" text-anchor="middle" data-value>−$38.00</text>
+      <text x="250.4" y="212" text-anchor="middle">Caching</text>
+    
+      
+        <rect phx-r x="341.1" y="75.8" width="77.8" height="19.8" style="fill: var(--flame-turn-fill); stroke: var(--flame-turn-line); stroke-width: 0.5" data-mark data-kind="drop">
+          <title>Routing · −$14.00</title>
+        </rect>
+      
+      <text x="380.0" y="71.8" text-anchor="middle" data-value>−$14.00</text>
+      <text x="380.0" y="212" text-anchor="middle">Routing</text>
+    
+      
+        <rect phx-r x="470.7" y="87.2" width="77.8" height="8.5" style="fill: var(--flame-block-fill); stroke: var(--flame-block-line); stroke-width: 0.5" data-mark data-kind="rise">
+          <title>Retries · +$6.00</title>
+        </rect>
+      
+      <text x="509.6" y="83.2" text-anchor="middle" data-value>+$6.00</text>
+      <text x="509.6" y="212" text-anchor="middle">Retries</text>
+    
+      
+        <rect phx-r x="600.3" y="87.2" width="77.8" height="104.8" style="fill: var(--flame-agent-fill); stroke: var(--flame-agent-line); stroke-width: 0.5" data-mark data-kind="total">
+          <title>Actual · $74.00</title>
+        </rect>
+      
+      <text x="639.2" y="83.2" text-anchor="middle" data-value>$74.00</text>
+      <text x="639.2" y="212" text-anchor="middle">Actual</text>
+    
+  </svg>
+</figure></div></section>
+</body></html>

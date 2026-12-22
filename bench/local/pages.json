@@ -1,0 +1,15 @@
+{
+  "/me": "#me-requests",
+  "/me/keys": "#key-edit-{key}",
+  "/me/requests": "#requests-{request}",
+  "/requests": "#requests-{request}",
+  "/requests/:id": "#request-route-strip",
+  "/sessions": "#sessions-table tbody tr",
+  "/sessions/:id": "#session-cost-unpriced",
+  "/spend": "#spend-nothing-priced",
+  "/organization": "#overview-trend[aria-busy='false'] #overview-trend-viz",
+  "/fleet": "#backend-page-backend",
+  "/explore": "#explore-run",
+  "/configure/access": "#access-accounts-tab",
+  "/docs/ixway": "#docs-pages"
+}

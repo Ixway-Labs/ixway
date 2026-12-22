@@ -1,0 +1,31 @@
+<!-- @dsCard group="Onboarding" height=700 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div style="display:grid;gap:16px">
+<ol class="ix-wizard-steps" style="padding:0;margin:0"><li class="is-done">Harness</li><li class="is-done">Sign-in</li><li class="is-current">Keys</li><li>Verify</li></ol>
+<div class="ix-wizard">
+<div style="display:grid;gap:16px">
+<section class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">Who signs in to the provider</div><div class="ix-panel-sub">Claude Code · Anthropic Messages API</div></div></header>
+<div class="ix-panel-body"><div class="ix-options is-row">
+<label class="ix-option"><input type="radio" name="who" checked><b>ixway signs in</b><span>The gateway holds the provider key; the harness only gets an ixway key.</span><span class="ix-badge ix-badge-neutral" style="grid-column:auto">recommended</span></label>
+<label class="ix-option"><input type="radio" name="who"><b>The harness keeps its own login</b><span>A Claude subscription stays in Claude Code; ixway observes and routes.</span></label>
+</div></div></section>
+<section class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">Paste this configuration</div><div class="ix-panel-sub">The key is shown once. Store it before you leave this page.</div></div><span class="ix-badge ix-badge-ok">key minted</span></header>
+<div class="ix-panel-body" style="display:grid;gap:10px">
+<div><div class="ix-code-tabs" role="tablist"><button role="tab" aria-selected="true">~/.claude/settings.json</button><button role="tab">shell</button><button role="tab">Codex</button></div>
+<div class="ix-copy"><pre>{
+  <span class="k">"env"</span>: {
+    <span class="k">"ANTHROPIC_BASE_URL"</span>: <span class="s">"https://ixway.lan"</span>,
+    <span class="k">"ANTHROPIC_AUTH_TOKEN"</span>: <span class="s">"ixk_live_8c1e…3f9a"</span>,
+    <span class="k">"OTEL_EXPORTER_OTLP_ENDPOINT"</span>: <span class="s">"https://ixway.lan/otlp"</span>
+  }
+}</pre><button class="ix-btn ix-btn-sm">Copy</button></div></div>
+<div class="row" style="justify-content:space-between"><span class="ix-hint">Next: send one request and we'll confirm it arrived.</span><button class="ix-btn ix-btn-primary">I've pasted it · verify</button></div>
+</div></section></div>
+<aside class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">What the bundle grants</div><div class="ix-panel-sub">Least privilege by construction</div></div></header>
+<div class="ix-panel-body"><ul class="ix-grants">
+<li><span><span>Send requests through the <b>claude-code</b> profile</span></span></li><li><span><span>Spend up to <b>$200.00</b> a month</span></span></li><li><span><span>Export execution telemetry to project <b>auth-service</b></span></span></li>
+<li class="is-no"><span><span>Read other keys' traffic</span></span></li><li class="is-no"><span><span>Change settings or routing</span></span></li></ul></div></aside>
+</div></div>
+</body></html>

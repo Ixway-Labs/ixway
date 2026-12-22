@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Ixway-Labs/ixway/discussions
+    about: Setup and usage questions go to GitHub Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/Ixway-Labs/ixway/security/advisories/new
+    about: Report privately. Do not open a public issue. See SECURITY.md for the email route.

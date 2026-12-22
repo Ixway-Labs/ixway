@@ -1,0 +1,24 @@
+# Optional overlay: NVIDIA-NeMo/Switchyard as a reference external router
+# (ADR-0082 decision 10). No official Switchyard image exists as of this
+# writing, so this builds from an operator-cloned, commit-pinned checkout —
+# the same pin discipline ADR-0023 already requires of a model revision —
+# rather than vendoring Switchyard's source into this repo.
+#
+#   git clone https://github.com/NVIDIA-NeMo/Switchyard
+#   git -C Switchyard checkout cf958179dd1d2f7237beca938db3010d02f2427a
+#   export SWITCHYARD_SOURCE_DIR=$(pwd)/Switchyard
+#   mix ixway.switchyard.routes --out switchyard/routes.toml
+#   export SWITCHYARD_ROUTES_TOML=$(pwd)/switchyard/routes.toml
+#   docker compose -f compose.yaml -f compose.switchyard.yaml up
+#
+# Port 4100, beside ixway's own 4000 on the same host.
+services:
+  switchyard:
+    build:
+      context: ${SWITCHYARD_SOURCE_DIR:?Clone NVIDIA-NeMo/Switchyard and set SWITCHYARD_SOURCE_DIR — see docs}
+    ports:
+      - "127.0.0.1:4100:4000"
+    volumes:
+      - ${SWITCHYARD_ROUTES_TOML:?Generate one with mix ixway.switchyard.routes and set SWITCHYARD_ROUTES_TOML}:/etc/switchyard/routes.toml:ro
+    command: ["--config", "/etc/switchyard/routes.toml"]
+    restart: unless-stopped

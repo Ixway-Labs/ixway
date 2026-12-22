@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 640">
+  <title>Task intent: the first source that names a task moves its lane to the front</title>
+  <!-- Hard rules run before the strategy -->
+  <rect class="d-quiet" x="40" y="8" width="260" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Profile filters</text>
+  <text class="d-muted" x="170" y="46" text-anchor="middle">quality, location, price, policy</text>
+  <line class="d-edge" x1="170" y1="56" x2="170" y2="72"/>
+  <polygon class="d-arrow" points="166,72 174,72 170,80"/>
+  <!-- Sources, in precedence order: the first that names a defined task wins -->
+  <rect class="d-box" x="40" y="80" width="260" height="40" rx="6"/>
+  <text class="d-text d-strong" x="170" y="98" text-anchor="middle">1 x-ixway-task header</text>
+  <text class="d-muted" x="170" y="113" text-anchor="middle">stated by the client</text>
+  <line class="d-edge" x1="170" y1="120" x2="170" y2="128"/>
+  <polygon class="d-arrow" points="166,128 174,128 170,136"/>
+  <rect class="d-box" x="40" y="136" width="260" height="40" rx="6"/>
+  <text class="d-text d-strong" x="170" y="154" text-anchor="middle">2 Sub-agent signal</text>
+  <text class="d-muted" x="170" y="169" text-anchor="middle">the subagent lane only</text>
+  <line class="d-edge" x1="170" y1="176" x2="170" y2="184"/>
+  <polygon class="d-arrow" points="166,184 174,184 170,192"/>
+  <rect class="d-box" x="40" y="192" width="260" height="40" rx="6"/>
+  <text class="d-text d-strong" x="170" y="210" text-anchor="middle">3 Judged: this ask</text>
+  <text class="d-muted" x="170" y="225" text-anchor="middle">earlier judgment, at the threshold</text>
+  <line class="d-edge" x1="170" y1="232" x2="170" y2="240"/>
+  <polygon class="d-arrow" points="166,240 174,240 170,248"/>
+  <rect class="d-box" x="40" y="248" width="260" height="40" rx="6"/>
+  <text class="d-text d-strong" x="170" y="266" text-anchor="middle">4 Carried: the session's task</text>
+  <text class="d-muted" x="170" y="281" text-anchor="middle">last accepted, up to 24 hours</text>
+  <line class="d-edge" x1="170" y1="288" x2="170" y2="296"/>
+  <polygon class="d-arrow" points="166,296 174,296 170,304"/>
+  <rect class="d-quiet" x="40" y="304" width="260" height="40" rx="6"/>
+  <text class="d-text d-strong" x="170" y="322" text-anchor="middle">5 Blocking judge call</text>
+  <text class="d-muted" x="170" y="337" text-anchor="middle">opt-in, consent, Enforced only</text>
+  <line class="d-edge" x1="170" y1="344" x2="170" y2="360"/>
+  <polygon class="d-arrow" points="166,360 174,360 170,368"/>
+  <!-- Decision -->
+  <rect class="d-key" x="40" y="368" width="260" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="388" text-anchor="middle">A defined task, with models left?</text>
+  <text class="d-muted" x="170" y="406" text-anchor="middle">unknown names are ignored</text>
+  <line class="d-edge" x1="84" y1="416" x2="84" y2="440"/>
+  <polygon class="d-arrow" points="80,440 88,440 84,448"/>
+  <text class="d-muted" x="92" y="434">yes</text>
+  <!-- Decided outcome -->
+  <rect class="d-box" x="4" y="448" width="160" height="64" rx="6"/>
+  <text class="d-text d-strong" x="84" y="468" text-anchor="middle">Lane first</text>
+  <text class="d-muted" x="84" y="486" text-anchor="middle">in the lane's order,</text>
+  <text class="d-muted" x="84" y="502" text-anchor="middle">the rest in declared</text>
+  <!-- Fallback path -->
+  <line class="d-fallback" x1="256" y1="416" x2="256" y2="536"/>
+  <polygon class="d-arrow" points="252,536 260,536 256,544"/>
+  <text class="d-muted" x="264" y="480">no</text>
+  <rect class="d-box" x="4" y="544" width="332" height="88" rx="6"/>
+  <text class="d-text d-strong" x="170" y="564" text-anchor="middle">No usable task: fallback</text>
+  <text class="d-muted" x="170" y="582" text-anchor="middle">declared order is sent</text>
+  <text class="d-muted" x="170" y="598" text-anchor="middle">reason recorded, never the header</text>
+  <text class="d-muted" x="170" y="614" text-anchor="middle">a hint's floor comes back</text>
+</svg>

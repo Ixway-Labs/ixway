@@ -1,0 +1,29 @@
+name: Prepare the BEAM toolchain
+description: Use a toolchain baked into the runner image when it matches, or install the source revision's requested versions.
+outputs:
+  otp-version:
+    description: Selected OTP version
+    value: ${{ steps.versions.outputs.otp }}
+  elixir-version:
+    description: Selected Elixir version
+    value: ${{ steps.versions.outputs.elixir }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-arc-runner
+    - id: versions
+      shell: bash
+      run: |
+        otp=$(awk '$1=="erlang" {print $2}' .tool-versions)
+        elixir=$(awk '$1=="elixir" {print $2}' .tool-versions)
+        echo "otp=$otp" >> "$GITHUB_OUTPUT"
+        echo "elixir=$elixir" >> "$GITHUB_OUTPUT"
+        if [[ -x /opt/ixway/elixir/bin/elixir ]] && [[ "$(cat /opt/ixway/otp/releases/*/OTP_VERSION)" == "$otp" ]] && \
+          [[ "$(/opt/ixway/elixir/bin/elixir -e 'IO.write(System.version() <> "-otp-" <> System.otp_release())')" == "$elixir" ]]; then
+          echo "baked=true" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+      if: steps.versions.outputs.baked != 'true'
+      with:
+        version-file: .tool-versions
+        version-type: strict

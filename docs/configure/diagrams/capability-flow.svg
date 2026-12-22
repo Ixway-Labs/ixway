@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 440">
+  <title>Capability strategy: how a request flows</title>
+
+  <!-- Input: the candidates that survived the filters -->
+  <rect class="d-box" x="20" y="8" width="300" height="36" rx="6"/>
+  <text class="d-text" x="170" y="30" text-anchor="middle">Candidates in declared order</text>
+
+  <line class="d-edge" x1="170" y1="44" x2="170" y2="52"/>
+  <polygon class="d-arrow" points="166,52 174,52 170,60"/>
+
+  <!-- One score lookup per candidate -->
+  <rect class="d-box" x="20" y="60" width="300" height="68" rx="6"/>
+  <text class="d-text d-strong" x="170" y="84" text-anchor="middle">Read each model's score</text>
+  <text class="d-muted" x="170" y="102" text-anchor="middle">from enabled benchmark sources</text>
+  <text class="d-muted" x="170" y="118" text-anchor="middle">model, kind of work, complexity</text>
+
+  <!-- Every candidate scored: on to the floor test -->
+  <line class="d-edge" x1="110" y1="128" x2="110" y2="156"/>
+  <polygon class="d-arrow" points="106,156 114,156 110,164"/>
+  <text class="d-muted" x="104" y="150" text-anchor="end">all scored</text>
+
+  <!-- One candidate unscored: the strategy stands aside -->
+  <line class="d-fallback" x1="280" y1="128" x2="280" y2="156"/>
+  <polygon class="d-arrow" points="276,156 284,156 280,164"/>
+  <text class="d-muted" x="272" y="150" text-anchor="end">one unscored</text>
+
+  <!-- The decision -->
+  <rect class="d-key" x="10" y="164" width="200" height="72" rx="6"/>
+  <text class="d-text d-strong" x="110" y="188" text-anchor="middle">At or above the floor?</text>
+  <text class="d-muted" x="110" y="206" text-anchor="middle">score ≥ minimum percentile</text>
+  <text class="d-muted" x="110" y="222" text-anchor="middle">confidence ≥ minimum</text>
+
+  <rect class="d-quiet" x="230" y="164" width="100" height="72" rx="6"/>
+  <text class="d-text d-strong" x="280" y="188" text-anchor="middle">Declined</text>
+  <text class="d-muted" x="280" y="206" text-anchor="middle">declared</text>
+  <text class="d-muted" x="280" y="222" text-anchor="middle">order sent</text>
+
+  <!-- Outcomes of the floor test -->
+  <line class="d-edge" x1="87" y1="236" x2="87" y2="264"/>
+  <polygon class="d-arrow" points="83,264 91,264 87,272"/>
+  <path class="d-edge" fill="none" d="M180 236 L180 252 L252 252 L252 264"/>
+  <polygon class="d-arrow" points="248,264 256,264 252,272"/>
+
+  <rect class="d-box" x="10" y="272" width="155" height="72" rx="6"/>
+  <text class="d-text d-strong" x="87" y="296" text-anchor="middle">Passing first</text>
+  <text class="d-muted" x="87" y="314" text-anchor="middle">then the rest;</text>
+  <text class="d-muted" x="87" y="330" text-anchor="middle">each keeps its order</text>
+
+  <rect class="d-box" x="175" y="272" width="155" height="72" rx="6"/>
+  <text class="d-text d-strong" x="252" y="296" text-anchor="middle">None pass</text>
+  <text class="d-muted" x="252" y="314" text-anchor="middle">declared order</text>
+  <text class="d-mono" x="252" y="330" text-anchor="middle">none_adequate</text>
+
+  <!-- What is sent -->
+  <line class="d-edge" x1="87" y1="344" x2="87" y2="372"/>
+  <polygon class="d-arrow" points="83,372 91,372 87,380"/>
+  <line class="d-edge" x1="252" y1="344" x2="252" y2="372"/>
+  <polygon class="d-arrow" points="248,372 256,372 252,380"/>
+
+  <rect class="d-box" x="10" y="380" width="320" height="52" rx="6"/>
+  <text class="d-text d-strong" x="170" y="402" text-anchor="middle">Enforced sends this order</text>
+  <text class="d-muted" x="170" y="420" text-anchor="middle">Shadow records it, sends declared order</text>
+</svg>

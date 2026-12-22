@@ -1,0 +1,8 @@
+data: {"choices":[{"delta":{"content":"<thought>The user wants a one-word reply: \"ready\".\nThe","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1795987959,"id":"gemini-live-0002","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":7,"total_tokens":21}}
+
+data: {"choices":[{"delta":{"content":" instruction is explicit: \"Reply with one word: ready\".\n\nPlan:","extra_content":{"google":{"thought":true}},"role":"assistant"},"index":0}],"created":1795987959,"id":"gemini-live-0002","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":7,"total_tokens":36}}
+
+data: {"choices":[{"delta":{"content":"</thought>","role":"assistant"},"finish_reason":"length","index":0}],"created":1795987959,"id":"gemini-live-0002","model":"gemma-4-31b-it","object":"chat.completion.chunk","usage":{"completion_tokens":0,"prompt_tokens":7,"total_tokens":36}}
+
+data: [DONE]
+

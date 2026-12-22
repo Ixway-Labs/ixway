@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-groq","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}],"x_groq":{"id":"req_fixture"}}
+
+data: {"id":"chatcmpl-groq","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b","choices":[{"index":0,"delta":{"content":"Paris"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-groq","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"x_groq":{"id":"req_fixture","usage":{"queue_time":0.05,"prompt_tokens":25,"prompt_time":0.001,"completion_tokens":2,"completion_time":0.002,"total_tokens":27,"total_time":0.003}}}
+
+data: [DONE]
+

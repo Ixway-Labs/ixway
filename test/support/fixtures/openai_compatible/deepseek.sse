@@ -1,0 +1,12 @@
+data: {"id":"chatcmpl-deepseek","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-flash","choices":[{"index":0,"delta":{"role":"assistant","content":null,"reasoning_content":"Capital "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-deepseek","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-flash","choices":[{"index":0,"delta":{"reasoning_content":"of France."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-deepseek","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-flash","choices":[{"index":0,"delta":{"content":"Paris"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-deepseek","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-flash","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-deepseek","object":"chat.completion.chunk","created":1764115200,"model":"deepseek-flash","choices":[],"usage":{"prompt_tokens":100,"completion_tokens":12,"total_tokens":112,"prompt_cache_hit_tokens":60,"prompt_cache_miss_tokens":40,"completion_tokens_details":{"reasoning_tokens":7}}}
+
+data: [DONE]
+

@@ -1,0 +1,252 @@
+{
+  "resourceSpans": [
+    {
+      "schemaUrl": "https://opentelemetry.io/schemas/1.37.0",
+      "resource": {
+        "attributes": [
+          {"key": "service.name", "value": {"stringValue": "fixture-agent-application"}},
+          {"key": "service.namespace", "value": {"stringValue": "conformance"}},
+          {"key": "service.version", "value": {"stringValue": "fixture-v1"}},
+          {"key": "deployment.environment.name", "value": {"stringValue": "test"}}
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {"name": "conductor", "version": "fixture-v1"},
+          "spans": [
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000001",
+              "name": "support workflow",
+              "kind": 1,
+              "startTimeUnixNano": "1787580000000000000",
+              "endTimeUnixNano": "1787580010000000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "workflow"}},
+                {"key": "ixway.workflow.name", "value": {"stringValue": "support-workflow"}},
+                {"key": "ixway.workflow.version", "value": {"stringValue": "fixture-v1"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "Conductor application agent",
+              "kind": 1,
+              "startTimeUnixNano": "1787580000500000000",
+              "endTimeUnixNano": "1787580009500000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "agent"}},
+                {"key": "ixway.definition.name", "value": {"stringValue": "support-agent"}},
+                {"key": "conversation.id", "value": {"stringValue": "fixture-conversation"}}
+              ],
+              "status": {"code": 1}
+            }
+          ]
+        },
+        {
+          "scope": {"name": "lemieux", "version": "0.1.0"},
+          "spans": [
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000010",
+              "parentSpanId": "0000000000000002",
+              "name": "lemieux turn",
+              "kind": 1,
+              "startTimeUnixNano": "1787580001000000000",
+              "endTimeUnixNano": "1787580004000000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "custom"}},
+                {"key": "lemieux.operation.name", "value": {"stringValue": "turn"}},
+                {"key": "gen_ai.conversation.id", "value": {"stringValue": "fixture-conversation"}},
+                {"key": "lemieux.provider", "value": {"stringValue": "anthropic"}},
+                {"key": "lemieux.model", "value": {"stringValue": "fixture-model"}},
+                {"key": "lemieux.outcome", "value": {"stringValue": "completed"}},
+                {"key": "lemieux.reason.category", "value": {"stringValue": "end_turn"}}
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1787580001800000000",
+                  "name": "lemieux.provider.first_delta",
+                  "attributes": [
+                    {"key": "lemieux.duration_ms", "value": {"intValue": "800"}}
+                  ]
+                },
+                {
+                  "timeUnixNano": "1787580003900000000",
+                  "name": "lemieux.provider.request",
+                  "attributes": [
+                    {"key": "lemieux.outcome", "value": {"stringValue": "completed"}},
+                    {"key": "lemieux.reason.category", "value": {"stringValue": "end_turn"}}
+                  ]
+                }
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000011",
+              "parentSpanId": "0000000000000010",
+              "name": "lemieux provider wait",
+              "kind": 1,
+              "startTimeUnixNano": "1787580001050000000",
+              "endTimeUnixNano": "1787580001250000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "custom"}},
+                {"key": "lemieux.operation.name", "value": {"stringValue": "provider_wait"}},
+                {"key": "lemieux.provider", "value": {"stringValue": "anthropic"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000013",
+              "parentSpanId": "0000000000000002",
+              "name": "execute_tool delegate",
+              "kind": 1,
+              "startTimeUnixNano": "1787580004200000000",
+              "endTimeUnixNano": "1787580007600000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "tool"}},
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+                {"key": "gen_ai.tool.name", "value": {"stringValue": "delegate"}},
+                {"key": "ixway.definition.name", "value": {"stringValue": "delegate"}},
+                {"key": "lemieux.operation.name", "value": {"stringValue": "tool"}},
+                {"key": "lemieux.outcome", "value": {"stringValue": "completed"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000014",
+              "parentSpanId": "0000000000000013",
+              "name": "lemieux delegated agent",
+              "kind": 1,
+              "startTimeUnixNano": "1787580004400000000",
+              "endTimeUnixNano": "1787580007400000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "agent"}},
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                {"key": "gen_ai.agent.name", "value": {"stringValue": "lemieux"}},
+                {"key": "ixway.definition.name", "value": {"stringValue": "lemieux"}},
+                {"key": "lemieux.agent.role", "value": {"stringValue": "subagent"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000015",
+              "parentSpanId": "0000000000000014",
+              "name": "lemieux turn",
+              "kind": 1,
+              "startTimeUnixNano": "1787580004600000000",
+              "endTimeUnixNano": "1787580007100000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "custom"}},
+                {"key": "lemieux.operation.name", "value": {"stringValue": "turn"}},
+                {"key": "lemieux.outcome", "value": {"stringValue": "completed"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000017",
+              "parentSpanId": "0000000000000002",
+              "name": "lemieux compaction",
+              "kind": 1,
+              "startTimeUnixNano": "1787580007800000000",
+              "endTimeUnixNano": "1787580009200000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "custom"}},
+                {"key": "lemieux.operation.name", "value": {"stringValue": "compaction"}},
+                {"key": "lemieux.compaction.kind", "value": {"stringValue": "automatic"}},
+                {"key": "lemieux.outcome", "value": {"stringValue": "error"}},
+                {"key": "lemieux.reason.category", "value": {"stringValue": "provider_error"}}
+              ],
+              "events": [
+                {
+                  "timeUnixNano": "1787580009150000000",
+                  "name": "lemieux.provider.request",
+                  "attributes": [
+                    {"key": "lemieux.outcome", "value": {"stringValue": "error"}},
+                    {"key": "lemieux.reason.category", "value": {"stringValue": "provider_error"}}
+                  ]
+                },
+                {
+                  "timeUnixNano": "1787580009180000000",
+                  "name": "lemieux.session.cancel",
+                  "attributes": [
+                    {"key": "lemieux.stop_reason", "value": {"stringValue": "cancelled"}}
+                  ]
+                }
+              ],
+              "status": {"code": 2}
+            }
+          ]
+        },
+        {
+          "scope": {"name": "req_llm", "version": "fixture-v1"},
+          "spans": [
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000012",
+              "parentSpanId": "0000000000000010",
+              "name": "chat fixture-model",
+              "kind": 3,
+              "startTimeUnixNano": "1787580001300000000",
+              "endTimeUnixNano": "1787580003950000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.provider.name", "value": {"stringValue": "anthropic"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "fixture-model"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000016",
+              "parentSpanId": "0000000000000015",
+              "name": "chat child-model",
+              "kind": 3,
+              "startTimeUnixNano": "1787580004800000000",
+              "endTimeUnixNano": "1787580007000000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.provider.name", "value": {"stringValue": "openai"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "child-model"}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "22222222222222222222222222222222",
+              "spanId": "0000000000000018",
+              "parentSpanId": "0000000000000017",
+              "name": "chat compaction-model",
+              "kind": 3,
+              "startTimeUnixNano": "1787580008000000000",
+              "endTimeUnixNano": "1787580009100000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.provider.name", "value": {"stringValue": "anthropic"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "fixture-model"}}
+              ],
+              "status": {"code": 2}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

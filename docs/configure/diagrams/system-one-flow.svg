@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 416">
+  <title>System One: background judgments feed a cache the request path reads</title>
+  <!-- Inputs: an earlier request judged off the request path, and this request -->
+  <rect class="d-quiet" x="4" y="8" width="160" height="48" rx="6"/>
+  <text class="d-text d-strong" x="84" y="28" text-anchor="middle">Earlier request</text>
+  <text class="d-muted" x="84" y="46" text-anchor="middle">judged in background</text>
+  <rect class="d-box" x="176" y="8" width="160" height="48" rx="6"/>
+  <text class="d-text d-strong" x="256" y="28" text-anchor="middle">This request</text>
+  <text class="d-muted" x="256" y="46" text-anchor="middle">session and its ask</text>
+  <line class="d-edge" x1="84" y1="56" x2="84" y2="72"/>
+  <polygon class="d-arrow" points="80,72 88,72 84,80"/>
+  <line class="d-edge" x1="256" y1="56" x2="256" y2="72"/>
+  <polygon class="d-arrow" points="252,72 260,72 256,80"/>
+  <!-- The only thing the request path reads -->
+  <rect class="d-box" x="40" y="80" width="260" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="100" text-anchor="middle">Evidence cache on this node</text>
+  <text class="d-muted" x="170" y="118" text-anchor="middle">read only, no judge call</text>
+  <line class="d-edge" x1="170" y1="128" x2="170" y2="144"/>
+  <polygon class="d-arrow" points="166,144 174,144 170,152"/>
+  <!-- Decision -->
+  <rect class="d-key" x="40" y="152" width="260" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="172" text-anchor="middle">Usable evidence?</text>
+  <text class="d-muted" x="170" y="190" text-anchor="middle">answer first, then task</text>
+  <line class="d-edge" x1="84" y1="200" x2="84" y2="224"/>
+  <polygon class="d-arrow" points="80,224 88,224 84,232"/>
+  <line class="d-edge" x1="256" y1="200" x2="256" y2="224"/>
+  <polygon class="d-arrow" points="252,224 260,224 256,232"/>
+  <!-- Decided outcomes -->
+  <rect class="d-box" x="4" y="232" width="160" height="64" rx="6"/>
+  <text class="d-text d-strong" x="84" y="252" text-anchor="middle">Answer escalation</text>
+  <text class="d-muted" x="84" y="270" text-anchor="middle">Escalates to class</text>
+  <text class="d-muted" x="84" y="286" text-anchor="middle">moves to the front</text>
+  <rect class="d-box" x="176" y="232" width="160" height="64" rx="6"/>
+  <text class="d-text d-strong" x="256" y="252" text-anchor="middle">Task adequacy</text>
+  <text class="d-muted" x="256" y="270" text-anchor="middle">qualified models lead,</text>
+  <text class="d-muted" x="256" y="286" text-anchor="middle">cheapest first</text>
+  <!-- Fallback path, between the two outcome boxes -->
+  <line class="d-fallback" x1="170" y1="200" x2="170" y2="320"/>
+  <polygon class="d-arrow" points="166,320 174,320 170,328"/>
+  <rect class="d-box" x="4" y="328" width="332" height="80" rx="6"/>
+  <text class="d-text d-strong" x="170" y="348" text-anchor="middle">No usable evidence: fallback</text>
+  <text class="d-muted" x="170" y="366" text-anchor="middle">Without evidence option:</text>
+  <text class="d-muted" x="170" y="382" text-anchor="middle">Declared order or Stage</text>
+  <text class="d-muted" x="170" y="398" text-anchor="middle">reason recorded, not decided</text>
+</svg>

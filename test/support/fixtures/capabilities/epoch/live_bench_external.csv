@@ -1,0 +1,8 @@
+Model version,Global average,Release date,Organization,Country,Training compute (FLOP),Training compute notes,UUID,Reasoning average,Coding average,Mathematics average,Data analysis average,Language average,IF Average,LiveBench Version,Source,Source link,Notes,id
+QwQ-32B,70.0,2025-03-05,Alibaba,China,,"A synthetic note that spans lines:
+
+the second paragraph, which a line-oriented reader would cut off",recSynthetic0001,80.0,70.0,75.0,65.0,50.0,80.0,LiveBench-2024-11-25,Synthetic leaderboard,https://example.test/livebench,Synthetic row,qwq-32b
+gemini-2.5-pro-exp-03-25,80.0,2025-03-25,Google DeepMind,United States of America,,A synthetic single-line note.,recSynthetic0002,90.0,85.0,90.0,80.0,65.0,80.0,LiveBench-2024-11-25,Synthetic leaderboard,https://example.test/livebench,Synthetic row,gemini-2.5-pro-exp-03-25
+claude-3-7-sonnet-20250219,75.0,2025-02-24,Anthropic,United States of America,,,recSynthetic0003,85.0,75.0,80.0,75.0,60.0,80.0,LiveBench-2024-11-25,Synthetic leaderboard,https://example.test/livebench,Synthetic row,claude-3-7-sonnet-thinking
+o3-mini-2025-01-31_high,75.0,2025-01-31,OpenAI,United States of America,,"A synthetic note with a comma, quoted.",recSynthetic0004,90.0,80.0,75.0,70.0,50.0,85.0,LiveBench-2024-11-25,Synthetic leaderboard,https://example.test/livebench,Synthetic row,o3-mini-2025-01-31-high
+o1-2024-12-17_high,75.0,2024-12-17,OpenAI,United States of America,,,recSynthetic0005,90.0,70.0,80.0,65.0,65.0,80.0,LiveBench-2024-11-25,Synthetic leaderboard,https://example.test/livebench,Synthetic row,o1-2024-12-17-high

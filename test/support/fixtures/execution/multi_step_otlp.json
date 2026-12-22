@@ -1,0 +1,130 @@
+{
+  "resourceSpans": [
+    {
+      "schemaUrl": "https://opentelemetry.io/schemas/1.42.0",
+      "resource": {
+        "attributes": [
+          {"key": "service.name", "value": {"stringValue": "support-orchestrator"}},
+          {"key": "service.namespace", "value": {"stringValue": "fixtures"}},
+          {"key": "service.version", "value": {"stringValue": "2026.08.22"}},
+          {"key": "deployment.environment.name", "value": {"stringValue": "test"}}
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {"name": "ixway.fixture", "version": "1"},
+          "spans": [
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "aaaaaaaaaaaaaaaa",
+              "name": "answer-support-ticket",
+              "kind": 1,
+              "startTimeUnixNano": "1787424000000000000",
+              "endTimeUnixNano": "1787424009000000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "workflow"}},
+                {"key": "ixway.workflow.name", "value": {"stringValue": "answer-support-ticket"}},
+                {"key": "ixway.workflow.version", "value": {"stringValue": "3"}},
+                {"key": "conversation.id", "value": {"stringValue": "ticket-4242"}}
+              ]
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "bbbbbbbbbbbbbbbb",
+              "parentSpanId": "aaaaaaaaaaaaaaaa",
+              "name": "retrieve-account-history",
+              "kind": 3,
+              "startTimeUnixNano": "1787424001200000000",
+              "endTimeUnixNano": "1787424002200000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "openinference.span.kind", "value": {"stringValue": "RETRIEVER"}},
+                {"key": "retrieval.documents", "value": {"stringValue": "content omitted by metadata-only policy"}}
+              ]
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "cccccccccccccccc",
+              "parentSpanId": "aaaaaaaaaaaaaaaa",
+              "name": "draft-resolution",
+              "kind": 1,
+              "startTimeUnixNano": "1787424002300000000",
+              "endTimeUnixNano": "1787424006000000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "openinference.span.kind", "value": {"stringValue": "AGENT"}}
+              ]
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "dddddddddddddddd",
+              "parentSpanId": "aaaaaaaaaaaaaaaa",
+              "name": "policy-check-branch",
+              "kind": 1,
+              "startTimeUnixNano": "1787424002300000000",
+              "endTimeUnixNano": "1787424005000000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "openinference.span.kind", "value": {"stringValue": "GUARDRAIL"}}
+              ],
+              "links": [
+                {
+                  "traceId": "11111111111111111111111111111111",
+                  "spanId": "bbbbbbbbbbbbbbbb",
+                  "attributes": [
+                    {"key": "ixway.edge.type", "value": {"stringValue": "retrieval_input"}}
+                  ]
+                }
+              ]
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "eeeeeeeeeeeeeeee",
+              "parentSpanId": "cccccccccccccccc",
+              "name": "update-ticket-attempt-1",
+              "kind": 3,
+              "startTimeUnixNano": "1787424003000000000",
+              "endTimeUnixNano": "1787424003500000000",
+              "flags": 1,
+              "status": {"code": 2, "message": "retryable conflict"},
+              "attributes": [
+                {"key": "openinference.span.kind", "value": {"stringValue": "TOOL"}},
+                {"key": "ixway.retry.attempt", "value": {"intValue": "1"}}
+              ]
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "ffffffffffffffff",
+              "parentSpanId": "cccccccccccccccc",
+              "name": "update-ticket-attempt-2",
+              "kind": 3,
+              "startTimeUnixNano": "1787424003600000000",
+              "endTimeUnixNano": "1787424004200000000",
+              "flags": 1,
+              "status": {"code": 1},
+              "attributes": [
+                {"key": "openinference.span.kind", "value": {"stringValue": "TOOL"}},
+                {"key": "ixway.retry.attempt", "value": {"intValue": "2"}}
+              ]
+            },
+            {
+              "traceId": "11111111111111111111111111111111",
+              "spanId": "1212121212121212",
+              "parentSpanId": "aaaaaaaaaaaaaaaa",
+              "name": "human-approval",
+              "kind": 1,
+              "startTimeUnixNano": "1787424006100000000",
+              "endTimeUnixNano": "1787424008500000000",
+              "flags": 1,
+              "attributes": [
+                {"key": "ixway.span.kind", "value": {"stringValue": "approval"}},
+                {"key": "ixway.approval.result", "value": {"stringValue": "approved"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "ixway.efficiency.research-catalog.v1",
+  "catalog_version": "0.1.0",
+  "published_on": "2026-10-12",
+  "runtime_enabled": false,
+  "definition_schema": "../type-definition.v1.schema.json",
+  "definitions": [
+    {
+      "type_id": "ixway.cache_prefix_churn",
+      "type_version": "0.1.0",
+      "file": "cache_prefix_churn.json",
+      "sha256": "b040cf678aa5b2c3858612b1d346f7ac5e9b501c62cd2da39c0d01bab658d724"
+    },
+    {
+      "type_id": "ixway.model_effort_mismatch",
+      "type_version": "0.1.0",
+      "file": "model_effort_mismatch.json",
+      "sha256": "8c7f08de72c7a07e130badd2709366c009b7adc10a8a8d99e3c61634d71412da"
+    },
+    {
+      "type_id": "ixway.recurring_work",
+      "type_version": "0.1.0",
+      "file": "recurring_work.json",
+      "sha256": "eb033153fb112056353a4865853f96ed9c1d076edf121a188ca1d5691267eadc"
+    },
+    {
+      "type_id": "ixway.repeated_call",
+      "type_version": "0.1.0",
+      "file": "repeated_call.json",
+      "sha256": "0a9f9565571341c83bd36e218024b9f5f563a0a578fe3375e2b79df48983c108"
+    },
+    {
+      "type_id": "ixway.retry_streak",
+      "type_version": "0.1.0",
+      "file": "retry_streak.json",
+      "sha256": "3dca54a823125604a052fead3238bfb7500e062f2917b97c5bd40fc2109218fd"
+    },
+    {
+      "type_id": "ixway.suspected_loop",
+      "type_version": "0.1.0",
+      "file": "suspected_loop.json",
+      "sha256": "9d9a09a3d8d7df5f9587188353ce8f051edd3dd09a3ef16ade2b4c222ae8cb2a"
+    },
+    {
+      "type_id": "ixway.tool_definition_exposure",
+      "type_version": "0.1.0",
+      "file": "tool_definition_exposure.json",
+      "sha256": "35dd5279ce372d18f34b0497f3cc42e8180edd584def293cfa68618c9d699261"
+    },
+    {
+      "type_id": "ixway.tool_result_oversupply",
+      "type_version": "0.1.0",
+      "file": "tool_result_oversupply.json",
+      "sha256": "e904de864c6d9328aebea1c5af432794cb0cd2f8b4c3475edbdc6dff26501743"
+    },
+    {
+      "type_id": "ixway.tool_result_replay",
+      "type_version": "0.1.0",
+      "file": "tool_result_replay.json",
+      "sha256": "6503750e4960cdbe1f0078b04c588d3cabd778c41e36b0caf308e6afe5372f4f"
+    }
+  ]
+}

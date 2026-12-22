@@ -1,0 +1,8 @@
+Model,Usage type,Tokens,Amount (USD)
+claude-sonnet-4-6,Input tokens,84162697,252.49
+claude-sonnet-4-6,Output tokens,392892,5.89
+claude-sonnet-4-6,Cache read,61250000,18.38
+claude-opus-4-8,Input tokens,7777666,38.89
+claude-opus-4-8,Output tokens,39725,0.99
+claude-haiku-4-5-20251001,Input tokens,75832,0.08
+claude-haiku-4-5-20251001,Output tokens,3475,0.02

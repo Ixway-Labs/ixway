@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 332">
+  <title>Control MCP plans: the harness proposes, you approve in ixway, ixway applies</title>
+  <rect class="d-box" x="40" y="8" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Harness proposes a plan</text>
+  <text class="d-mono" x="170" y="44" text-anchor="middle">plan_changes</text>
+  <line class="d-edge" x1="170" y1="52" x2="170" y2="60"/>
+  <polygon class="d-arrow" points="166,60 174,60 170,68"/>
+
+  <rect class="d-box" x="40" y="68" width="260" height="60" rx="6"/>
+  <text class="d-text d-strong" x="170" y="88" text-anchor="middle">ixway stores it</text>
+  <text class="d-muted" x="170" y="106" text-anchor="middle">the harness gets a review link</text>
+  <text class="d-muted" x="170" y="122" text-anchor="middle">expires after 60 minutes</text>
+  <line class="d-edge" x1="170" y1="128" x2="170" y2="136"/>
+  <polygon class="d-arrow" points="166,136 174,136 170,144"/>
+
+  <!-- The human gate -->
+  <rect class="d-key" x="40" y="144" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="164" text-anchor="middle">You review and approve</text>
+  <text class="d-muted" x="170" y="180" text-anchor="middle">in ixway, signed in</text>
+  <line class="d-edge" x1="170" y1="188" x2="170" y2="196"/>
+  <polygon class="d-arrow" points="166,196 174,196 170,204"/>
+
+  <rect class="d-box" x="40" y="204" width="260" height="60" rx="6"/>
+  <text class="d-text d-strong" x="170" y="224" text-anchor="middle">ixway applies it</text>
+  <text class="d-muted" x="170" y="242" text-anchor="middle">every step applies, or none does</text>
+  <text class="d-muted" x="170" y="258" text-anchor="middle">refused if what it read has changed</text>
+  <line class="d-edge" x1="170" y1="264" x2="170" y2="272"/>
+  <polygon class="d-arrow" points="166,272 174,272 170,280"/>
+
+  <!-- After the fact -->
+  <rect class="d-quiet" x="40" y="280" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="300" text-anchor="middle">Harness reads the outcome</text>
+  <text class="d-mono" x="170" y="316" text-anchor="middle">get_plan</text>
+</svg>

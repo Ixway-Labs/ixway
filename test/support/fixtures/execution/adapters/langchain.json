@@ -1,0 +1,27 @@
+{
+  "adapter_version": "langsmith-otel-0.4",
+  "name": "triage",
+  "scope_name": "langsmith",
+  "scope_version": "0.4.25",
+  "schema_url": null,
+  "resource": {"service.name": "support-app", "service.version": "2026.8"},
+  "attributes": {
+    "langsmith.span.kind": "chain",
+    "langsmith.metadata.workflow_name": "support",
+    "langsmith.metadata.workflow_version": "2",
+    "langsmith.metadata.langgraph_node": "triage",
+    "langsmith.metadata.langgraph_node_version": "4",
+    "langsmith.trace.session_id": "ticket-42",
+    "langsmith.metadata.branch": "priority",
+    "langsmith.metadata.retry_attempt": 1,
+    "langsmith.metadata.experiment_name": "prompt-copy",
+    "langsmith.metadata.experiment_variant": "candidate",
+    "langsmith.metadata.cohort": "enterprise",
+    "ixway.outcome.name": "ticket_resolved",
+    "ixway.outcome.value.boolean": true,
+    "ixway.outcome.eligible": true,
+    "ixway.outcome.source_kind": "business_system",
+    "ixway.outcome.rubric.name": "support-resolution",
+    "ixway.outcome.rubric.version": "1"
+  }
+}

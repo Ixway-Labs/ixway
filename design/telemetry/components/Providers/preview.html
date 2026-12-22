@@ -1,0 +1,17 @@
+<!-- @dsCard group="Settings" height=520 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:760px;margin-bottom:16px">
+<article class="card card-border bg-base-100"><div class="card-body" style="gap:8px;padding:16px">
+<div class="row" style="justify-content:space-between"><span class="is-mono">anthropic-metering</span><span class="badge badge-sm badge-success badge-soft">✓ ready</span></div>
+<span class="text-muted">Anthropic · API key · cloud</span><span class="is-mono">6 models <span class="text-muted">TTFT 412 ms</span></span>
+<div class="row"><a class="link">Edit</a><a class="link">Discover models</a></div></div></article>
+<article class="card card-border bg-base-100"><div class="card-body" style="gap:8px;padding:16px">
+<div class="row" style="justify-content:space-between"><span class="is-mono">gpu-box</span><span class="badge badge-sm badge-warning badge-soft">↷ draining</span></div>
+<span class="text-muted">vLLM · no auth · self-hosted</span><span class="is-mono">3 models <span class="text-muted">4 in flight</span></span>
+<div class="ix-meter"><div class="ix-meter-track"><i style="width:25%"></i></div></div></div></article>
+</div>
+<table class="table table-sm" style="max-width:760px"><thead><tr><th>On</th><th>Model</th><th>Quality class</th><th>Price in / out · 1M</th><th>Specs</th><th>Used by</th></tr></thead>
+<tbody><tr><td><span class="ix-switch"><input type="checkbox" class="toggle" checked></span></td><td class="is-mono">gpu-box / qwen3-coder:30b <span class="ix-tag is-changed">changed</span></td><td>Standard</td><td class="text-warning">unpriced · local</td><td>380 ms</td><td>2</td></tr></tbody></table>
+</body></html>

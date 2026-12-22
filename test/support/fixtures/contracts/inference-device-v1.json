@@ -1,0 +1,180 @@
+{
+  "documents": {
+    "topology": {
+      "schema_version": 1,
+      "installation_id": "ixway-home",
+      "devices": [
+        {
+          "id": "mac-mini",
+          "public_key_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "resources": [
+        {
+          "id": "mac-unified",
+          "device_id": "mac-mini"
+        }
+      ],
+      "runtimes": [
+        {
+          "id": "ollama",
+          "device_id": "mac-mini",
+          "engine": "ollama",
+          "ownership": "attached",
+          "version": null
+        }
+      ],
+      "deployments": [
+        {
+          "id": "model-1",
+          "runtime_id": "ollama",
+          "resource_ids": [
+            "mac-unified"
+          ],
+          "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recipe_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "revision_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "quantization": "Q4_K_M",
+          "context_tokens": 8192,
+          "max_parallel": 1
+        }
+      ],
+      "endpoints": [
+        {
+          "backend_id": "mac-ollama",
+          "deployment_id": "model-1"
+        }
+      ]
+    },
+    "inventory": {
+      "schema_version": 1,
+      "fence": {
+        "installation_id": "ixway-home",
+        "device_id": "mac-mini",
+        "enrollment_generation": 1,
+        "session_generation": 1,
+        "device_boot_id": "device-boot-1",
+        "runtime_id": "ollama",
+        "runtime_boot_id": "runtime-boot-1",
+        "desired_generation": 1
+      },
+      "sequence": 1,
+      "observed_at_ms": 1800000000000,
+      "valid_for_ms": 30000,
+      "platform": "apple_silicon",
+      "resources": [
+        {
+          "resource_id": "mac-unified",
+          "memory_bytes": {
+            "value": 32000000000,
+            "provenance": "detected"
+          },
+          "available_memory_bytes": {
+            "value": null,
+            "provenance": "unknown"
+          },
+          "storage_bytes": {
+            "value": null,
+            "provenance": "unknown"
+          },
+          "free_storage_bytes": {
+            "value": null,
+            "provenance": "unknown"
+          },
+          "cpu_cores": {
+            "value": 12,
+            "provenance": "detected"
+          }
+        }
+      ]
+    },
+    "resource_policy": {
+      "schema_version": 1,
+      "installation_id": "ixway-home",
+      "device_id": "mac-mini",
+      "generation": 1,
+      "approved_by": "owner-1",
+      "approved_at_ms": 1799999999000,
+      "resources": [
+        {
+          "resource_id": "mac-unified",
+          "memory_limit_bytes": 24000000000,
+          "reserve_memory_bytes": 8000000000,
+          "storage_limit_bytes": 100000000000,
+          "max_parallel": 1
+        }
+      ],
+      "availability": {
+        "mode": "always",
+        "windows": []
+      },
+      "runtime_ownership": "attached",
+      "allow_provisioning": false,
+      "runtime_id": "ollama"
+    },
+    "desired_state": {
+      "schema_version": 1,
+      "command_id": "cmd-1",
+      "fence": {
+        "installation_id": "ixway-home",
+        "device_id": "mac-mini",
+        "enrollment_generation": 1,
+        "session_generation": 1,
+        "device_boot_id": "device-boot-1",
+        "runtime_id": "ollama",
+        "runtime_boot_id": "runtime-boot-1",
+        "desired_generation": 1
+      },
+      "policy_sha256": "141a3abe5b12fdc74c8d51f47862adf7d562eef44ec515cfdfef4093f56211dd",
+      "issued_at_ms": 1799999999000,
+      "expires_at_ms": 1800000059000,
+      "intent": {
+        "kind": "attach",
+        "deployment_id": "model-1"
+      }
+    },
+    "observed_state": {
+      "schema_version": 1,
+      "fence": {
+        "installation_id": "ixway-home",
+        "device_id": "mac-mini",
+        "enrollment_generation": 1,
+        "session_generation": 1,
+        "device_boot_id": "device-boot-1",
+        "runtime_id": "ollama",
+        "runtime_boot_id": "runtime-boot-1",
+        "desired_generation": 1
+      },
+      "sequence": 1,
+      "observed_at_ms": 1800000000000,
+      "valid_for_ms": 30000,
+      "deployment_id": "model-1",
+      "provisioning": "ready",
+      "serving": "healthy",
+      "engine_work": "unknown"
+    },
+    "command_result": {
+      "schema_version": 1,
+      "command_id": "cmd-1",
+      "command_sha256": "3f78fb528b34ba609f9964ccbaae1fad63620c4b523d73fa75526183eddd699b",
+      "fence": {
+        "installation_id": "ixway-home",
+        "device_id": "mac-mini",
+        "enrollment_generation": 1,
+        "session_generation": 1,
+        "device_boot_id": "device-boot-1",
+        "runtime_id": "ollama",
+        "runtime_boot_id": "runtime-boot-1",
+        "desired_generation": 1
+      },
+      "deployment_id": "model-1",
+      "status": "applied",
+      "reason": "none",
+      "reported_at_ms": 1800000000000
+    }
+  },
+  "command_identity": {
+    "canonical_json": "{\"contract\":\"ixway.inference-device\",\"document\":{\"command_id\":\"cmd-1\",\"expires_at_ms\":1800000059000,\"fence\":{\"desired_generation\":1,\"device_boot_id\":\"device-boot-1\",\"device_id\":\"mac-mini\",\"enrollment_generation\":1,\"installation_id\":\"ixway-home\",\"runtime_boot_id\":\"runtime-boot-1\",\"runtime_id\":\"ollama\",\"session_generation\":1},\"intent\":{\"deployment_id\":\"model-1\",\"kind\":\"attach\"},\"issued_at_ms\":1799999999000,\"policy_sha256\":\"141a3abe5b12fdc74c8d51f47862adf7d562eef44ec515cfdfef4093f56211dd\",\"schema_version\":1},\"kind\":\"desired_state\"}",
+    "sha256": "3f78fb528b34ba609f9964ccbaae1fad63620c4b523d73fa75526183eddd699b"
+  }
+}

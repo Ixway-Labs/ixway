@@ -1,0 +1,281 @@
+# Builds, qualifies and signs a release candidate on demand. The file keeps
+# its historical name because Cosign identities and Promote verify
+# `.github/workflows/nightly.yml@refs/heads/main`; renaming it changes the
+# signing identity and is a separate decision.
+name: Release candidate
+
+on:
+  workflow_dispatch:
+
+# Jobs that test or build third-party code hold no write scope; only the jobs
+# that stage or publish declare one.
+permissions:
+  actions: read
+  contents: read
+  packages: read
+
+# Candidate tags are immutable. Serializing the job avoids two runs racing to
+# publish the same candidate.
+concurrency:
+  group: release-candidate
+  cancel-in-progress: false
+
+env:
+  MIX_ENV: test
+
+jobs:
+  candidate:
+    name: Validate candidate source
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      candidate: ${{ steps.version.outputs.candidate }}
+    # Off by default. Enable only after runner, registry and signing access
+    # are verified.
+    if: ${{ vars.IXWAY_RELEASE_TRAIN_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    env:
+      MIX_TEST_DATABASE_PREFIX: ixway_nightly_${{ github.run_id }}_${{ github.run_attempt }}_
+      TEMPER_HISTORY_DIR: .temper/nightly
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+
+      - uses: ./.github/actions/setup-arc-runner
+      - name: Verify main is green and fresh at the cutoff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_artifact.py cutoff
+
+      - name: Set up BEAM
+        id: beam
+        uses: ./.github/actions/arc-beam
+
+      - name: Cache deps and build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            deps
+            _build
+            ~/.cache/xla
+          key: mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Name the candidate of the prepared release
+        id: version
+        run: |
+          git fetch --tags --force
+          # The checked-in version must be prepared (Prepare release) and not
+          # yet released. Each build of it is the next immutable -rc.N.
+          candidate="$(python3 scripts/prepare_release.py --candidate)"
+          # On a cold runner Mix compiles the task first and writes compiler
+          # progress to stdout. The task's version is deliberately its final
+          # line; capturing all output produces an invalid multiline value in
+          # $GITHUB_OUTPUT.
+          version="$(mix ixway.release.version --promote "$candidate" | tail -n 1)"
+          test "$(mix run --no-start -e 'IO.write(Mix.Project.config()[:version])' | tail -n 1)" = "$version"
+
+          if git show-ref --verify --quiet "refs/tags/v${candidate}"; then
+            echo "v${candidate} already exists; candidates are immutable." >&2
+            exit 1
+          fi
+
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "candidate=${candidate}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the database
+        run: mix ecto.create && mix ecto.migrate
+
+      # These are the costly checks deliberately kept off the pre-merge path.
+      # The shared-runner profile is a catastrophe backstop; the local profile
+      # remains the tight performance ratchet.
+      - name: Start EPMD
+        run: epmd -daemon
+
+      - name: Restore Temper history
+        uses: ./.github/actions/temper-history
+        with:
+          phase: restore
+          lane: nightly
+          runtime: ${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}
+
+      - name: Run distributed tests
+        id: tests
+        run: mix test.distributed
+
+      - name: Retain Temper evidence
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: ./.github/actions/temper-history
+        with:
+          phase: finish
+          lane: nightly
+          runtime: ${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}
+          # Keep the evidence gate before publication, with enough retention
+          # for failures in the subsequent performance and release gates.
+          success-retention-days: '14'
+          failure-retention-days: '14'
+
+      - name: Run System One ranking gate
+        env:
+          MIX_ENV: test
+        run: mix bench.system_one --check
+
+      - name: Check the benchmark launcher's real arrival schedule
+        env:
+          TEMPER_HISTORY_DIR: .temper/harness-timing
+        run: mix test.harness_timing --warnings-as-errors
+
+      - name: Run hot-path ratchet
+        # The sustained lane is deliberately lighter than the local default
+        # (100rps): a shared runner is not the box the local ceilings were
+        # calibrated on, and ci_ceilings are a catastrophe backstop either way.
+        run: >-
+          mix bench.overhead --check --profile ci --iterations 200 --concurrency 8
+          --rps 50 --duration 10
+
+      - name: Upload overhead measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: overhead-measurements-${{ steps.version.outputs.candidate }}
+          path: bench/overhead.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Check container release qualification
+        run: python3 -B -m unittest discover -s scripts -p 'test_container_*.py'
+
+  packages:
+    name: Build and exercise release packages
+    needs: candidate
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.bundle.outputs.digest }}
+      artifact_id: ${{ steps.archive.outputs.artifact-id }}
+    steps:
+      # Packaging runs SDK build tools; keep the package-write token out of the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/arc-beam
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - run: bash scripts/package-sdks.sh "$RUNNER_TEMP/packages"
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - name: Archive the tested release packages
+        id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-sdks-v${{ needs.candidate.outputs.candidate }}
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Stage tested SDK bytes
+        id: bundle
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/packages"
+          sha256sum -c SHA256SUMS
+          printf '%s' "$TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref="ghcr.io/${GITHUB_REPOSITORY,,}-candidates:sdk-stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          oras push "$ref" --artifact-type application/vnd.ixway.sdks.v1 \
+            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" ./*
+          digest="$(oras resolve "$ref")"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  amd64:
+    needs: candidate
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/wolfi-platform.yml
+    with:
+      arch: amd64
+      version: ${{ needs.candidate.outputs.version }}
+
+  arm64:
+    needs: candidate
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/wolfi-platform.yml
+    with:
+      arch: arm64
+      version: ${{ needs.candidate.outputs.version }}
+
+  publish:
+    needs: [candidate, amd64, arm64, packages]
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    environment: ixway-release
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-arc-runner
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Refuse an expired publication after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_artifact.py publishing
+      - name: Assemble and sign the two qualified platforms
+        env:
+          ARTIFACT_ID: ${{ needs.packages.outputs.artifact_id }}
+          SDK_DIGEST: ${{ needs.packages.outputs.digest }}
+          AMD64_INDEX: ${{ needs.amd64.outputs.index }}
+          AMD64_PLATFORM: ${{ needs.amd64.outputs.platform }}
+          ARM64_INDEX: ${{ needs.arm64.outputs.index }}
+          ARM64_PLATFORM: ${{ needs.arm64.outputs.platform }}
+          VERSION: ${{ needs.candidate.outputs.candidate }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Candidates and their staging tags live in the private candidates
+          # package. Promote copies a qualified candidate to the public one.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-candidates"
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          staging="$image:stage-index-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python3 deploy/wolfi/publish_index.py "$image" "$staging"
+          digest="$(docker buildx imagetools inspect "$staging" --format '{{.Manifest.Digest}}')"
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/nightly.yml@refs/heads/main"
+          cosign sign --yes -a source="$GITHUB_SHA" -a version="$VERSION" -a kind=candidate "$image@$digest"
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            -a source="$GITHUB_SHA" -a version="$VERSION" -a kind=candidate "$image@$digest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          RELEASE_KIND=candidate SOURCE_SHA="$GITHUB_SHA" IMAGE_DIGEST="$digest" python3 scripts/publish_release_tags.py
+          echo "Candidate $image:$VERSION @$digest. Promote it with candidate_tag=v$VERSION." >> "$GITHUB_STEP_SUMMARY"

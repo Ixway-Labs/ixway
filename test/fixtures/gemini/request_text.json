@@ -1,0 +1,1 @@
+{"systemInstruction":{"parts":[{"text":"Answer in one short sentence."}]},"contents":[{"role":"user","parts":[{"text":"What colour is the sky on a clear day?"}]}],"generationConfig":{"maxOutputTokens":200,"thinkingConfig":{"thinkingBudget":128,"includeThoughts":true}}}

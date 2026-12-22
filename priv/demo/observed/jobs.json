@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "dataset_id": "larkspur-observed-v1",
+  "jobs": [
+    {
+      "id": "H01",
+      "actor_id": "e19",
+      "role": "support",
+      "objective": "Reconcile the ticket packet into an evidence index, preserving ambiguity.",
+      "prerequisites": [],
+      "inputs": [
+        "harbor/sources/tickets.json",
+        "harbor/sources/accounts.json",
+        "harbor/sources/support-guidance.md",
+        "harbor/briefs/H01.md"
+      ],
+      "deliverables": [
+        "outputs/evidence-index.md"
+      ],
+      "acceptance": [
+        "Every source row reconciles; contacts and accounts are counted separately."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H02",
+      "actor_id": "e19",
+      "role": "support",
+      "objective": "Reproduce the reported scheduling behavior through the public JSON API.",
+      "prerequisites": [
+        "H01"
+      ],
+      "inputs": [
+        "harbor/api.py",
+        "harbor/tests/test_controls.py",
+        "harbor/README.md",
+        "harbor/sources/schedules.json",
+        "harbor/sources/tickets.json",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H02.md"
+      ],
+      "deliverables": [
+        "outputs/reproduction.py",
+        "outputs/ticket-brief.md"
+      ],
+      "acceptance": [
+        "A reviewer can execute the reproduction against a fresh database; actual failures and controls are retained."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H03",
+      "actor_id": "e07",
+      "role": "engineering",
+      "objective": "Investigate the contract and propose a bounded implementation and historical-data plan.",
+      "prerequisites": [
+        "H02"
+      ],
+      "inputs": [
+        "harbor/api.py",
+        "harbor/tests/test_controls.py",
+        "harbor/README.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/sources/product-scope.md",
+        "harbor/briefs/H03.md"
+      ],
+      "deliverables": [
+        "outputs/implementation-plan.md"
+      ],
+      "acceptance": [
+        "Plan cites source and reproduction; historical handling and non-goals are explicit."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H04",
+      "actor_id": "e07",
+      "role": "engineering",
+      "objective": "Implement and test the proposed scheduling change in the candidate.",
+      "prerequisites": [
+        "H03"
+      ],
+      "inputs": [
+        "harbor/api.py",
+        "harbor/tests/test_controls.py",
+        "harbor/README.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/sources/schedules.json",
+        "harbor/briefs/H04.md"
+      ],
+      "deliverables": [
+        "outputs/candidate.json",
+        "outputs/engineering-report.md",
+        "outputs/candidate/api.py",
+        "outputs/candidate/test_controls.py"
+      ],
+      "acceptance": [
+        "Candidate files and their SHA256 hashes are identified; actual reproduction/control receipts are retained."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H05",
+      "actor_id": "e09",
+      "role": "qa",
+      "objective": "Design an independent boundary matrix before viewing the engineering candidate or tests.",
+      "prerequisites": [
+        "H02"
+      ],
+      "inputs": [
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H05.md"
+      ],
+      "deliverables": [
+        "outputs/boundary-matrix.json"
+      ],
+      "acceptance": [
+        "Expected local dates/counts cover repeated/skipped hours, two zones, month-end and retries, with rationale. Publish and freeze before candidate exposure."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H06",
+      "actor_id": "e09",
+      "role": "qa",
+      "objective": "Qualify the candidate via the public API using your frozen matrix.",
+      "prerequisites": [
+        "H04",
+        "H05"
+      ],
+      "inputs": [
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H06.md"
+      ],
+      "deliverables": [
+        "outputs/qa-report.md",
+        "outputs/qa-tests.py"
+      ],
+      "acceptance": [
+        "Receipts identify the exact candidate hash; failed and unexecuted cases remain visible."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H07",
+      "actor_id": "e07",
+      "role": "engineering",
+      "objective": "Resolve QA findings or explain a no-change decision or blocker.",
+      "prerequisites": [
+        "H06"
+      ],
+      "inputs": [
+        "harbor/api.py",
+        "harbor/tests/test_controls.py",
+        "harbor/README.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H07.md"
+      ],
+      "deliverables": [
+        "outputs/final-candidate.json",
+        "outputs/resolution.md",
+        "outputs/candidate/api.py",
+        "outputs/candidate/test_controls.py"
+      ],
+      "acceptance": [
+        "A changed candidate invalidates prior approval and requires bounded H06 requalification before H08."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H08",
+      "actor_id": "e12",
+      "role": "product",
+      "objective": "Decide release readiness and draft evidence-grounded release notes.",
+      "prerequisites": [
+        "H07",
+        "H06"
+      ],
+      "inputs": [
+        "harbor/sources/product-scope.md",
+        "harbor/sources/release-template.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H08.md"
+      ],
+      "deliverables": [
+        "outputs/release-decision.md"
+      ],
+      "acceptance": [
+        "Final-candidate QA must match; missing or failed evidence blocks readiness; no unsupported deployment or repair claims."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H09",
+      "actor_id": "e17",
+      "role": "customer_success",
+      "objective": "Prepare a local customer briefing and training exercise reflecting readiness.",
+      "prerequisites": [
+        "H08"
+      ],
+      "inputs": [
+        "harbor/sources/accounts.json",
+        "harbor/sources/readiness-packet.md",
+        "harbor/sources/support-guidance.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H09.md"
+      ],
+      "deliverables": [
+        "outputs/customer-briefing.md",
+        "outputs/training-exercise.md"
+      ],
+      "acceptance": [
+        "Distinguish diagnosis, verified candidate behavior and undeployed status; invent no approval."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H10",
+      "actor_id": "e19",
+      "role": "support",
+      "objective": "Review the briefing against customer questions and evidence.",
+      "prerequisites": [
+        "H09"
+      ],
+      "inputs": [
+        "harbor/sources/tickets.json",
+        "harbor/sources/readiness-packet.md",
+        "harbor/sources/support-guidance.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H10.md"
+      ],
+      "deliverables": [
+        "outputs/briefing-review.md"
+      ],
+      "acceptance": [
+        "Record requests_changes explicitly, evidence references and open questions; unchanged is acceptable."
+      ],
+      "conditional": null
+    },
+    {
+      "id": "H11",
+      "actor_id": "e17",
+      "role": "customer_success",
+      "objective": "Address substantive review corrections or explain unresolved items.",
+      "prerequisites": [
+        "H10"
+      ],
+      "inputs": [
+        "harbor/sources/readiness-packet.md",
+        "harbor/sources/recurrence-contract.md",
+        "harbor/briefs/H11.md"
+      ],
+      "deliverables": [
+        "outputs/revised-briefing.md"
+      ],
+      "acceptance": [
+        "Trace corrections to review; record a skip reason if no correction is requested."
+      ],
+      "conditional": "H10 requests_changes == true"
+    }
+  ]
+}

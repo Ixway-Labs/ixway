@@ -1,0 +1,39 @@
+version: 2
+# Check once a week and batch each ecosystem's version updates into one pull
+# request, so dependency churn doesn't queue CI behind contributor work.
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "13:17"
+    groups:
+      docker:
+        patterns: ["*"]
+    cooldown:
+      default-days: 0
+
+  - package-ecosystem: mix
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "13:17"
+    groups:
+      mix:
+        patterns: ["*"]
+    cooldown:
+      default-days: 0
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "13:17"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 0

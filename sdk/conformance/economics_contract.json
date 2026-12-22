@@ -1,0 +1,64 @@
+{
+  "schema_version": "1",
+  "authentication": "Originating Ixway model key; no cross-key receipt access",
+  "endpoints": {
+    "quote": {"method": "POST", "path": "/v1/ixway/quotes", "body": ["request", "dialect", "headers", "scope", "max_cost_usd"]},
+    "receipt": {"method": "GET", "path": "/v1/ixway/requests/{request_id}"},
+    "advice": {"method": "POST", "path": "/v1/ixway/compaction-advice"},
+    "system_one_models": {"method": "GET", "path": "/v1/ixway/system-one/models"},
+    "system_one": {"method": "POST", "path": "/v1/systemone", "body": ["model", "state", "questions"]}
+  },
+  "quote": {
+    "ttl_seconds_max": 30,
+    "scopes": ["fixed_target", "bounded_targets"],
+    "cost_kinds": ["upper_bound", "estimate", "unknown"],
+    "currency": "USD",
+    "dispatch_header": "x-ixway-quote",
+    "optional_cap_header": "x-ixway-max-cost-usd",
+    "binds": ["key", "parsed_request", "ingress_dialect", "routing_headers", "policy", "route_configuration", "tariff_revision"],
+    "query_parameters": "refused for quoted dispatch",
+    "reuse": "Identical calls may reuse a valid ticket; each call can bill independently",
+    "reserves_funds": false,
+    "reserves_capacity": false,
+    "cap_requires": "upper_bound covering every permitted attempt, based on declared enforced provider limits",
+    "invalid_dispatch_status": 409
+  },
+  "receipt": {
+    "url_header": "x-ixway-receipt-url",
+    "pending_token_header": "x-ixway-receipt-token",
+    "states": ["settled", "pending_or_unavailable"],
+    "pending_status": 202,
+    "unknown_or_unowned_status": 404,
+    "cost_states": ["known", "unknown", "partial"],
+    "cost_amount": "USD decimal string for a known total or a partial floor; null when unknown",
+    "invoice_verified": false,
+    "unknown_is_zero": false,
+    "earlier_attempts_without_usage": "unknown request total; final attempt line items retained",
+    "subscription_api_equivalent": {
+      "field": "data.api_equivalent",
+      "present_when": "settled subscription_unallocated request",
+      "states": ["estimated", "unknown"],
+      "amount": "USD decimal string only when estimated; otherwise null",
+      "basis": "api_catalog_token_equivalent",
+      "billed": false,
+      "method": "Installed LLMDB API token rates for the resolved backend and model; recalculated on receipt read",
+      "excludes": ["subscription_fee", "api_tool_fees", "api_storage_fees"],
+      "does_not_change": ["cost", "budget", "savings", "ledger"]
+    }
+  },
+  "system_one": {
+    "streaming": false,
+    "question_types": ["noul", "choice", "score"],
+    "response_fields": ["model", "answers", "usage"],
+    "automatic_retry": false,
+    "raw_capture": false,
+    "access": "Operator explicitly enables a profile and selects allowed virtual keys",
+    "discovery_is_provider_entitlement": false
+  },
+  "advice": {
+    "executes_compaction": false,
+    "cache_assumption": "uncached",
+    "quality": "unevaluated",
+    "after_compaction": "Obtain a new quote for the changed request"
+  }
+}

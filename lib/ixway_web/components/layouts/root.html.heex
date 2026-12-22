@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content={get_csrf_token()} />
+    <meta
+      :if={!assigns[:browser_session_recovery_path]}
+      name="ixway-session"
+      content={IxwayWeb.UserAuth.browser_session_id(assigns[:current_scope])}
+    />
+    <meta
+      :if={assigns[:browser_session_recovery_path]}
+      name="ixway-session-recovery"
+      content={@browser_session_recovery_path}
+    />
+    <.live_title default="ixway" suffix=" · ixway" phx-no-format>{assigns[:page_title]}</.live_title>
+    <link rel="icon" href={~p"/favicon.ico"} sizes="32x32" />
+    <link rel="icon" href={~p"/images/icons/favicon.svg"} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={~p"/images/icons/apple-touch-icon.png"} />
+    <link rel="manifest" href={~p"/manifest.json"} />
+    <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
+    <script phx-track-static type="text/javascript" src={~p"/assets/js/theme.js"}>
+    </script>
+    <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
+    </script>
+  </head>
+  <body
+    class="bg-base-100 text-base-content antialiased"
+    data-picker-messages={Jason.encode!(Erabi.Messages.for_locale("en"))}
+  >
+    <div
+      :if={match?(%{read_only: true}, Application.get_env(:ixway, :demo_runtime))}
+      id="demo-provenance-banner"
+      role="status"
+      class="alert alert-info rounded-none text-sm"
+    >
+      <span>
+        Fictional Larkspur Works demo. Synthetic activity and fixture labels; ledger costs are UNPRICED. Changes and model calls are disabled.
+      </span>
+      <a href="/demo" class="link" id="demo-provenance-link">Data and illustrative costs</a>
+    </div>
+    {@inner_content}
+  </body>
+</html>

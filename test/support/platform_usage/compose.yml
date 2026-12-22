@@ -1,0 +1,56 @@
+# Synthetic qualification fixture, independent of the gateway's database.
+# Use a unique Compose project and --env-file (mode 0600). That file must set
+# PLATFORM_USAGE_SECRET_KEY_BASE to 48 random bytes encoded as base64.
+# Start with: docker compose --env-file PATH -p OWN_PROJECT -f THIS_FILE up -d --wait
+# Then: docker compose --env-file PATH -p OWN_PROJECT -f THIS_FILE exec -T plausible_db \
+#   psql -U postgres -d plausible_db < test/support/platform_usage/site.sql
+# Wait for http://127.0.0.1:18181/api/health, then run
+# scripts/qualify_platform_usage.exs --plausible http://127.0.0.1:18181/api/event
+# Inspect persisted counts with clickhouse-client in plausible_events_db;
+# events_v2 should contain 120 pageview and 180 Workflow events, in 12 cells.
+# Stop only OWN_PROJECT with Compose down. Volumes retain the synthetic corpus.
+services:
+  plausible_db:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_PASSWORD: qualification-only
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres]
+      interval: 2s
+      retries: 30
+  plausible_events_db:
+    image: clickhouse/clickhouse-server:24.12-alpine@sha256:cd450891db46cc6ffe313ca2b0fb7dbfb897a6873ca74a724cbe050a2cf62621
+    environment:
+      CLICKHOUSE_SKIP_USER_SETUP: "1"
+    volumes:
+      - event-data:/var/lib/clickhouse
+      - ./clickhouse/low-resources.xml:/etc/clickhouse-server/config.d/low-resources.xml:ro
+      - ./clickhouse/default-profile-low-resources-overrides.xml:/etc/clickhouse-server/users.d/default-profile-low-resources-overrides.xml:ro
+      - ./clickhouse/ipv4-only.xml:/etc/clickhouse-server/config.d/ipv4-only.xml:ro
+      - ./clickhouse/logs.xml:/etc/clickhouse-server/config.d/logs.xml:ro
+    healthcheck:
+      test: [CMD-SHELL, "wget -q -O - http://127.0.0.1:8123/ping"]
+      interval: 2s
+      retries: 30
+  plausible:
+    image: ghcr.io/plausible/community-edition:v3.2.2@sha256:f92a0d7f608187ae6163fb9a033281d0a0c1d4fcb895205676432eff82c9aec4
+    command: sh -c "/entrypoint.sh db createdb && /entrypoint.sh db migrate && /entrypoint.sh run"
+    depends_on:
+      plausible_db: {condition: service_healthy}
+      plausible_events_db: {condition: service_healthy}
+    ports: ["127.0.0.1:18181:8000"]
+    environment:
+      BASE_URL: http://localhost:18181
+      HTTP_PORT: "8000"
+      SECRET_KEY_BASE: ${PLATFORM_USAGE_SECRET_KEY_BASE:?Set an ephemeral random base64 secret in a private env file}
+      DATABASE_URL: postgres://postgres:qualification-only@plausible_db/plausible_db
+      CLICKHOUSE_DATABASE_URL: http://plausible_events_db:8123/plausible_events_db
+      DISABLE_REGISTRATION: "true"
+      ENABLE_EMAIL_VERIFICATION: "false"
+volumes:
+  db-data:
+  event-data:
+networks:
+  default:
+    internal: false

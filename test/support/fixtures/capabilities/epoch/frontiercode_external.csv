@@ -1,0 +1,6 @@
+Model version,Main score,Harness,Reasoning effort,Release date,Organization,Country,Training compute (FLOP),Training compute notes,Name,Aggregation,Source,Notes
+claude-fable-5-1_medium,0.5,harness-alpha,medium,2026-09-01,Anthropic,United States of America,,,Claude Fable 5.1,Mean@5,https://example.test/frontiercode,Synthetic row
+claude-opus-5_max,0.55,harness-alpha,medium,2026-07-24,Anthropic,United States of America,,,Claude Opus 5,Mean@5,https://example.test/frontiercode,Synthetic row
+claude-fable-5_unknown,0.55,harness-alpha,xhigh,2026-06-09,Anthropic,United States of America,,,Claude Fable 5,Mean@5,https://example.test/frontiercode,Synthetic row
+grok-4.6_unknown,0.45,harness-beta,high,2026-08-12,xAI,United States of America,,,Grok 4.6,Mean@5,https://example.test/frontiercode,Synthetic row
+gpt-5.6-sol_unknown,0.45,harness-gamma,max,2026-07-09,OpenAI,United States of America,,,GPT-5.6 Sol,Mean@5,https://example.test/frontiercode,Synthetic row

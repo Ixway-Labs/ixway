@@ -1,0 +1,17 @@
+<!-- @dsCard group="Forms" height=260 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+<div style="display:grid;gap:14px">
+<label class="ix-choice"><input class="ix-toggle" type="checkbox" checked><span>Store request bodies<small>Off by default; turn on per key for full traces.</small></span></label>
+<label class="ix-choice"><input class="ix-toggle" type="checkbox"><span>Redact emails and keys in stored bodies</span></label>
+<label class="ix-choice"><input class="ix-check" type="checkbox" checked><span>chat.completions</span></label>
+<label class="ix-choice"><input class="ix-check" type="checkbox"><span>responses</span></label>
+<label class="ix-choice"><input class="ix-toggle" type="checkbox" disabled><span>Semantic cache<small>Needs an embedder before it can turn on.</small></span></label>
+</div>
+<div style="display:grid;gap:12px">
+<label class="ix-field"><span class="ix-label">Retention</span><select class="ix-select"><option>30 days</option></select></label>
+<div class="ix-options"><label class="ix-option"><input type="radio" name="r" checked><b>Calendar month</b><span>Budgets reset on the 1st.</span></label><label class="ix-option"><input type="radio" name="r"><b>Rolling 30 days</b><span>Spend ages out day by day.</span></label></div>
+</div></div>
+</body></html>

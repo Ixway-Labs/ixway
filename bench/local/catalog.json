@@ -1,0 +1,141 @@
+{
+  "gateway.shaping": {
+    "route": "POST /v1/messages",
+    "boundary": "wire scan",
+    "inputs": {
+      "empty": 256,
+      "plain-256k": 2,
+      "escaped-256k": 1
+    }
+  },
+  "gateway.facts": {
+    "route": "POST /v1/responses",
+    "boundary": "routing projection",
+    "inputs": {
+      "short": 128,
+      "tools-64": 4
+    }
+  },
+  "subscriptions.reserve": {
+    "route": "gateway admission",
+    "boundary": "owner quota check",
+    "inputs": {
+      "above": 4096,
+      "unknown": 4096
+    }
+  },
+  "dialect.messages": {
+    "route": "POST /v1/messages",
+    "boundary": "request parse",
+    "inputs": {
+      "turns-1": 1024,
+      "turns-64": 1024
+    }
+  },
+  "dialect.chat": {
+    "route": "POST /v1/chat/completions",
+    "boundary": "request parse",
+    "inputs": {
+      "turns-1": 256,
+      "turns-64": 32
+    }
+  },
+  "dialect.responses": {
+    "route": "POST /v1/responses",
+    "boundary": "request parse",
+    "inputs": {
+      "turns-1": 256,
+      "turns-64": 12
+    }
+  },
+  "egress.events": {
+    "route": "streamed response",
+    "boundary": "SSE decoding",
+    "inputs": {
+      "chunks-16": 16,
+      "chunks-256": 1
+    }
+  },
+  "observe.settlement": {
+    "route": "observation worker",
+    "boundary": "prepare settlement",
+    "inputs": {
+      "chunks-16": 4,
+      "chunks-256": 1
+    }
+  },
+  "observe.capture": {
+    "route": "observation writer",
+    "boundary": "content-addressed chunking",
+    "inputs": {
+      "plain-256k": 1,
+      "escaped-256k": 1
+    }
+  },
+  "observe.attribution": {
+    "route": "Derive worker",
+    "boundary": "token apportionment",
+    "inputs": {
+      "blocks-1": 16384,
+      "rounded-16": 64,
+      "rounded-256": 4,
+      "blocks-16": 256,
+      "blocks-256": 8
+    }
+  },
+  "pricing.receipt": {
+    "route": "settlement accounting",
+    "boundary": "reference pricing",
+    "inputs": {
+      "priced": 96,
+      "partial": 256
+    }
+  },
+  "query.explore": {
+    "route": "Explore / Ask",
+    "boundary": "query specification",
+    "inputs": {
+      "aggregate": 32
+    }
+  },
+  "management.digest": {
+    "route": "management API",
+    "boundary": "canonical digest",
+    "inputs": {
+      "fields-128": 4
+    }
+  },
+  "execution.trace": {
+    "route": "POST /v1/traces",
+    "boundary": "OTLP JSON decode",
+    "inputs": {
+      "spans-1": 64,
+      "spans-64": 1
+    }
+  },
+  "gateway.auth": {
+    "route": "gateway admission",
+    "boundary": "key snapshot lookup",
+    "inputs": {
+      "known": 512,
+      "unknown": 512
+    }
+  },
+  "routing.stage": {
+    "route": "POST /v1/messages",
+    "boundary": "candidate ranking",
+    "inputs": {
+      "two": 128,
+      "fleet-64": 16
+    }
+  },
+  "egress.termination": {
+    "route": "POST /v1/responses",
+    "boundary": "recognize a complete terminal SSE frame",
+    "inputs": {
+      "short": 128,
+      "echo-256k": 12,
+      "cut-256k": 12
+    }
+  }
+}

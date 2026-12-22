@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 352">
+  <title>Two planes: the request plane relays from memory; the observation plane records after the response</title>
+  <!-- Request plane -->
+  <text class="d-text d-strong" x="4" y="16">Request plane</text>
+  <rect class="d-key" x="60" y="26" width="220" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="46" text-anchor="middle">In-memory snapshots</text>
+  <text class="d-muted" x="170" y="64" text-anchor="middle">no database on the request path</text>
+  <line class="d-edge" x1="170" y1="74" x2="170" y2="84"/>
+  <polygon class="d-arrow" points="166,84 174,84 170,92"/>
+  <text class="d-muted" x="178" y="87">read</text>
+
+  <rect class="d-box" x="4" y="92" width="92" height="40" rx="6"/>
+  <text class="d-text d-strong" x="50" y="116" text-anchor="middle">Client</text>
+  <rect class="d-box" x="124" y="92" width="92" height="40" rx="6"/>
+  <text class="d-text d-strong" x="170" y="116" text-anchor="middle">Gateway</text>
+  <rect class="d-box" x="244" y="92" width="92" height="40" rx="6"/>
+  <text class="d-text d-strong" x="290" y="116" text-anchor="middle">Provider</text>
+  <line class="d-edge" x1="104" y1="112" x2="116" y2="112"/>
+  <polygon class="d-arrow" points="104,108 96,112 104,116"/>
+  <polygon class="d-arrow" points="116,108 124,112 116,116"/>
+  <line class="d-edge" x1="224" y1="112" x2="236" y2="112"/>
+  <polygon class="d-arrow" points="224,108 216,112 224,116"/>
+  <polygon class="d-arrow" points="236,108 244,112 236,116"/>
+
+  <!-- Observation plane, after the response -->
+  <line class="d-edge" x1="170" y1="132" x2="170" y2="172"/>
+  <polygon class="d-arrow" points="166,172 174,172 170,180"/>
+  <text class="d-text d-strong" x="4" y="160">Observation plane</text>
+  <text class="d-muted" x="178" y="160">after the response</text>
+
+  <rect class="d-quiet" x="60" y="180" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="200" text-anchor="middle">Settle</text>
+  <text class="d-muted" x="170" y="216" text-anchor="middle">redact, hash and price</text>
+  <line class="d-edge" x1="170" y1="224" x2="170" y2="232"/>
+  <polygon class="d-arrow" points="166,232 174,232 170,240"/>
+
+  <rect class="d-quiet" x="60" y="240" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="260" text-anchor="middle">Ledger</text>
+  <text class="d-muted" x="170" y="276" text-anchor="middle">one row per request, in Postgres</text>
+  <line class="d-edge" x1="170" y1="284" x2="170" y2="292"/>
+  <polygon class="d-arrow" points="166,292 174,292 170,300"/>
+
+  <rect class="d-quiet" x="60" y="300" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="320" text-anchor="middle">Analyse</text>
+  <text class="d-muted" x="170" y="336" text-anchor="middle">threads, turns, labels, findings</text>
+</svg>

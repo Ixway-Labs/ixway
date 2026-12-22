@@ -1,0 +1,32 @@
+name: Warm protected dependency cache
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/cache-seed.yml
+      - .github/actions/gateway-plt/action.yml
+      - mix.lock
+      - mix.exs
+      - .tool-versions
+      - 'config/**'
+      - .github/actions/ci-beam/action.yml
+      - .github/actions/arc-beam/action.yml
+      - .github/actions/setup-arc-runner/action.yml
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 50
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/ci-beam
+        with:
+          save: 'true'
+      - uses: ./.github/actions/gateway-plt
+        id: plt
+      - name: Build the protected dependency PLT
+        if: steps.plt.outputs.cache-hit != 'true'
+        run: mix dialyzer --plt

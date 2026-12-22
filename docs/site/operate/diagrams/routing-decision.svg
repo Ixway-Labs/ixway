@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 420">
+  <title>How ixway reaches a routing decision: resolve, filter, rank, cool down, pin, dispatch, record</title>
+  <!-- Resolve the name the client sent -->
+  <rect class="d-box" x="20" y="4" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="130" y="22" text-anchor="middle">Resolve the model name</text>
+  <text class="d-muted" x="130" y="38" text-anchor="middle">profile, alias or model</text>
+  <line class="d-edge" x1="130" y1="48" x2="130" y2="56"/>
+  <polygon class="d-arrow" points="126,56 134,56 130,64"/>
+
+  <!-- Hard filters; nothing left is a refusal -->
+  <rect class="d-box" x="20" y="64" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="130" y="82" text-anchor="middle">Filter the candidates</text>
+  <text class="d-muted" x="130" y="98" text-anchor="middle">access, capability, residency</text>
+  <line class="d-edge" x1="240" y1="86" x2="248" y2="86"/>
+  <polygon class="d-arrow" points="248,82 256,86 248,90"/>
+  <text class="d-muted" x="248" y="78" text-anchor="middle">none</text>
+  <rect class="d-quiet" x="256" y="64" width="80" height="44" rx="6"/>
+  <text class="d-text d-strong" x="296" y="82" text-anchor="middle">Refused</text>
+  <text class="d-muted" x="296" y="98" text-anchor="middle">no route</text>
+  <line class="d-edge" x1="130" y1="108" x2="130" y2="116"/>
+  <polygon class="d-arrow" points="126,116 134,116 130,124"/>
+
+  <!-- The decision: the strategy ranks, the mode decides what is sent -->
+  <rect class="d-key" x="20" y="124" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="130" y="142" text-anchor="middle">Strategy ranks the rest</text>
+  <text class="d-muted" x="130" y="158" text-anchor="middle">the profile's mode decides</text>
+  <line class="d-edge" x1="72" y1="168" x2="72" y2="176"/>
+  <polygon class="d-arrow" points="68,176 76,176 72,184"/>
+  <line class="d-edge" x1="188" y1="168" x2="188" y2="176"/>
+  <polygon class="d-arrow" points="184,176 192,176 188,184"/>
+
+  <rect class="d-box" x="20" y="184" width="104" height="44" rx="6"/>
+  <text class="d-text d-strong" x="72" y="202" text-anchor="middle">Shadow</text>
+  <text class="d-muted" x="72" y="218" text-anchor="middle">your order</text>
+  <rect class="d-box" x="136" y="184" width="104" height="44" rx="6"/>
+  <text class="d-text d-strong" x="188" y="202" text-anchor="middle">Enforced</text>
+  <text class="d-muted" x="188" y="218" text-anchor="middle">its ranking</text>
+  <path class="d-edge" fill="none" d="M72 228 V236 H188 V228"/>
+  <line class="d-edge" x1="130" y1="236" x2="130" y2="244"/>
+  <polygon class="d-arrow" points="126,244 134,244 130,252"/>
+
+  <!-- Cooldowns, then the session pin -->
+  <rect class="d-box" x="20" y="252" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="130" y="270" text-anchor="middle">Cooldowns, session pin</text>
+  <text class="d-muted" x="130" y="286" text-anchor="middle">a session keeps its first model</text>
+  <line class="d-edge" x1="130" y1="296" x2="130" y2="304"/>
+  <polygon class="d-arrow" points="126,304 134,304 130,312"/>
+
+  <!-- Dispatch, with failover and the reserved fallback -->
+  <rect class="d-box" x="20" y="312" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="130" y="330" text-anchor="middle">Dispatch attempts</text>
+  <text class="d-muted" x="130" y="346" text-anchor="middle">failover before the first byte</text>
+  <path class="d-fallback" fill="none" d="M240 334 H248"/>
+  <polygon class="d-arrow" points="248,330 256,334 248,338"/>
+  <rect class="d-quiet" x="256" y="312" width="80" height="44" rx="6"/>
+  <text class="d-text d-strong" x="296" y="330" text-anchor="middle">Fallback</text>
+  <text class="d-muted" x="296" y="346" text-anchor="middle">reserved</text>
+  <line class="d-edge" x1="130" y1="356" x2="130" y2="364"/>
+  <polygon class="d-arrow" points="126,364 134,364 130,372"/>
+
+  <!-- What the Routing page reads back -->
+  <rect class="d-quiet" x="20" y="372" width="220" height="44" rx="6"/>
+  <text class="d-text d-strong" x="130" y="390" text-anchor="middle">Recorded decision</text>
+  <text class="d-muted" x="130" y="406" text-anchor="middle">candidates, exclusions, attempts</text>
+</svg>

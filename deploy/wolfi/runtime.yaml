@@ -1,0 +1,20 @@
+archs: [amd64, arm64]
+contents:
+  repositories:
+    - https://packages.wolfi.dev/os
+  keyring:
+    - wolfi-signing.rsa.pub
+  packages:
+    - wolfi-baselayout
+    - busybox
+    - ca-certificates-bundle
+    - erlang-29=29.2-r0
+accounts:
+  run-as: 65532
+  users:
+    - username: ixway
+      uid: 65532
+      gid: 65532
+  groups:
+    - groupname: ixway
+      gid: 65532

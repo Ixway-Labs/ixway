@@ -1,0 +1,69 @@
+event: message_start
+data: {"message":{"container":null,"content":[],"context_management":null,"diagnostics":null,"id":"msg_011ChsGjqnKAmTrr5iLR8nmM","model":"claude-opus-5-5","role":"assistant","stop_details":null,"stop_reason":null,"stop_sequence":null,"type":"message","usage":{"cache_creation":{"ephemeral_1h_input_tokens":857,"ephemeral_5m_input_tokens":0},"cache_creation_input_tokens":857,"cache_read_input_tokens":89910,"inference_geo":"z4ofsr","input_tokens":2,"output_tokens":3,"service_tier":"g4qtn2j1","speed":"g4qtn2j1"}},"type":"message_start"}
+
+event: content_block_start
+data: {"content_block":{"signature":"","thinking":"","type":"thinking"},"index":0,"type":"content_block_start"}
+
+event: ping
+data: {"type":"ping"}
+
+event: content_block_delta
+data: {"delta":{"estimated_tokens":null,"thinking":"","type":"thinking_delta"},"index":0,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"signature":"CAQSwQUKEAgUGAI4AUIIdGhpbmtpbmcSDEfx+OcDkBHzu4uOdBoMKfGuyO13By7D4nrHIjCjqemLnzvQr5/GKtafE4V8w+s007MQIldN1Ybd/a2MoqRW8C2w34qjLcHhqaJdH3Aq3gRc0zmV+u9VoxruJyRRAuqYc5xld0ltHJfPQC8oqwFA99xRNI7mO/zMttEz/t3g7dafQHjAvwJYLhPP66b78A8xn4EfwuWFU7AEQXQ5v+XdwVe6EMtWL+seXLASh/bvsyv7esj8jFssF8f2XzPwCu1YUlN2MpWcFD4kCDxKbmNFWXlHLplipL7bH99utRsmWQZlOluho+KAbDFA+K0+KKl9PWQyYeJHaDEv8P3OrCo8kZAQTvTiMcputzoR3Hl6yyiHHEAzicbx0Oo/+060AE+CpOXia0lrfYO1JiYjU+c0THb9BB7w2rk7FWIauB+fJtRB0nRvHSdmjLxuLxPPATMCMo3VEboctUUMMfJFb/ztR8/he+FAkURPYftAA+YtETnEskVNGskDPjzcRyUyjdvqtHxdW4E7roRubzUZdM8rR48oa3CcOzOGRBtQOIeVtLlREa4iOG5lvfVzAVLEmilLB5a5pGeEPEqr41KeRPBQ6/sxoc+CyWTmH9rlaX1BhRpD9egfHJiz4xxF5SFr0yoMCr39mpm6D/H1CUEhdrFhRbmZZUPbUFVU/PXyKxQ29ZZgG3B086u126kiG3m221ofiDTwo8kA+6RpuZVJIMqJj0siUhUlCbq83a3BRyl3LHSMfI7VIbtOykQ26ke0IpxUOE2uRwsxYR3Yrr9T7UtfUGLtUk7LUVz++RhB5Eev0MJxdJTE8Bku6qcSPgUB/G2eye0X7DnQbCfYPqCjVsem7PwF5sgd6NeXHVyplmLdFxiQkfhp0qGXjcvgB2o2LH94drTxYoUbTo2YihRiGnMYAQ==","type":"signature_delta"},"index":0,"type":"content_block_delta"}
+
+event: content_block_stop
+data: {"index":0,"type":"content_block_stop"}
+
+event: content_block_start
+data: {"content_block":{"text":"","type":"text"},"index":1,"type":"content_block_start"}
+
+event: content_block_delta
+data: {"delta":{"text":"464d qbwr5c7","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" mbp pxx","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":"uah1y n1bn y7gz 4koq","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" 3b12","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":"dm6v 4i 5eg4z3","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" wwh 3db1 c6wej kc1mcd39 6r7q","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" pj c0","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":"mk8bn 2cwkq b3jj uwj3","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":"9er c9 68aqd","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":"wmw t08","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" xhfv 3aj qab 5nxj iyiwjn","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" xo8pwh 5l 07741 9z4 u47yh c58tg1j","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_delta
+data: {"delta":{"text":" fb 0w65 iforgg86 3ap di15 zb9opzd","type":"text_delta"},"index":1,"type":"content_block_delta"}
+
+event: content_block_stop
+data: {"index":1,"type":"content_block_stop"}
+
+event: message_delta
+data: {"context_management":{"applied_edits":[]},"delta":{"container":null,"stop_details":null,"stop_reason":"end_turn","stop_sequence":null},"type":"message_delta","usage":{"cache_creation_input_tokens":857,"cache_read_input_tokens":89910,"input_tokens":2,"output_tokens":79,"output_tokens_details":{"thinking_tokens":16}}}
+
+event: message_stop
+data: {"type":"message_stop"}
+

@@ -1,0 +1,67 @@
+# Build artifacts
+/_build/
+/cover/
+/deps/
+/doc/
+/.fetch
+
+# Crash dumps and compiled artifacts
+erl_crash.dump
+*.ez
+*.beam
+
+# Escripts and release tarballs
+*.tar
+/tmp/
+
+# Secrets / local-only config
+/config/*.secret.exs
+.env
+.env.*
+!.env.example
+/deploy/.env
+/deploy/ixway.env
+/.ixway-encryption-keys.json
+
+# Dialyzer PLTs
+/priv/plts/
+
+# Language server / editor caches
+/.elixir_ls/
+/.lexical/
+/.elixir-tools/
+.DS_Store
+.venv-connect/
+
+# Phoenix / asset pipeline (harmless for non-Phoenix projects)
+/assets/node_modules/
+/priv/static/assets/
+/priv/static/cache_manifest.json
+npm-debug.log
+.claude/settings.local.json
+# Live git worktrees created by agent sessions. Committing one would embed a
+# second checkout of this repo inside itself.
+/.claude/worktrees/
+
+# Per-run benchmark output. bench/budget.json (the reviewed ceilings) stays tracked;
+# this is a measurement, and CI uploads it as an artifact.
+/bench/overhead.json
+
+# mix bench.capacity output — an exploratory ramp, not a gated measurement.
+/bench/capacity.json
+
+# `mix reach` HTML report — a regenerable view of the dependence graph, not an
+# artifact worth reviewing in a diff. The policy it checks lives in .reach.exs.
+/reach_report/
+
+# Test outcome history, repeat-run logs and CI reports.
+/.temper/
+
+# `mix ixway.switchyard.routes`'s default output — regenerated from an
+# operator's own intent config, not something this repo commits.
+/switchyard/
+
+# Optional machine-specific development configuration.
+/config/dev.local.exs
+# Python qualification helpers cache imports locally.
+__pycache__/

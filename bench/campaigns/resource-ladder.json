@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "profiles": "../workload-scale-profiles.json",
+  "resources": [
+    {
+      "id": "256m-250m",
+      "cpu_millis": 250,
+      "memory_bytes": 268435456,
+      "primary_pool_size": 4,
+      "query_pool_size": 1,
+      "processor_concurrency": 1,
+      "writer_concurrency": 1,
+      "queues": {
+        "default": 1,
+        "derive": 1,
+        "efficiency": 1,
+        "intel": 1,
+        "route_advisory": 1,
+        "system_one": 1,
+        "inference_batch": 1,
+        "extract": 1
+      }
+    },
+    {
+      "id": "512m-500m",
+      "cpu_millis": 500,
+      "memory_bytes": 536870912,
+      "primary_pool_size": 4,
+      "query_pool_size": 1,
+      "processor_concurrency": 1,
+      "writer_concurrency": 1,
+      "queues": {
+        "default": 1,
+        "derive": 1,
+        "efficiency": 1,
+        "intel": 1,
+        "route_advisory": 1,
+        "system_one": 1,
+        "inference_batch": 1,
+        "extract": 1
+      }
+    },
+    {
+      "id": "1g-1cpu",
+      "cpu_millis": 1000,
+      "memory_bytes": 1073741824,
+      "primary_pool_size": 8,
+      "query_pool_size": 2,
+      "processor_concurrency": 2,
+      "writer_concurrency": 2
+    }
+  ],
+  "nodes": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "workloads": [
+    "interactive"
+  ],
+  "captures": [
+    false,
+    true
+  ],
+  "sessions": [
+    1,
+    32
+  ],
+  "loads": [
+    {
+      "id": "120-at-8",
+      "requests": 120,
+      "rps": 8,
+      "response_bytes": 8192
+    }
+  ],
+  "repeats": 1,
+  "connection_modes": [
+    "direct"
+  ]
+}

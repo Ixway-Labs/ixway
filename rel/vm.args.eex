@@ -1,0 +1,34 @@
+## ixway release VM args (rel/vm.args.eex — evaluated at `mix release`,
+## applied on `start`, `daemon`, and `eval`; remote shells use the stock
+## remote.vm.args, which needs none of this).
+##
+## -mode/-name/-sname/-setcookie are configured via env vars — do not set
+## them here (clustering notes live in rel/env.sh.eex and config/runtime.exs).
+##
+## Sizing story: every proxied stream holds TWO
+## sockets for its entire generation — the client accept and the upstream
+## egress connection — so socket demand is 2 x concurrent streams, plus the
+## Postgres pool (POOL_SIZE, default 30), the lazily opened egress pools
+## (`config :ixway, :egress_pool` — size x count per origin, 800 by default),
+## epmd plus one dist port per clustered peer, and ordinary file handles.
+## Two independent caps bound sockets: these BEAM flags and the OS `ulimit
+## -n` (asserted in rel/env.sh.eex). Whichever is LOWER wins, and losing to
+## a distro's default 1024 soft ulimit surfaces as :emfile failures that
+## read as mysterious network problems at a few hundred concurrent streams.
+
+## +Q — maximum concurrent ports. Sockets are ports, so this is the BEAM's
+## own fd-shaped ceiling. The default (65_536) covers ~32k streams in
+## principle, but the port table is cheap (a few MB at this size) and being
+## the binding cap is never worth the savings. 262_144 ports ~= 128k
+## concurrent streams — comfortably above the admission valve's default
+## 10_000 in-flight ceiling (`config :ixway, Ixway.Gateway.Admission`),
+## which sheds with an honest 529 long before the port table matters.
++Q 262144
+
+## +P — maximum BEAM processes. A passthrough stream costs one Bandit
+## handler process; a translated stream costs ~4 (handler plus ReqLLM's
+## stream tasks); dashboards, Oban, and the observation plane ride on top.
+## The default (262_144) already fits the admission ceiling with room; a
+## 1M table makes processes a thing that never needs thinking about, and
+## the table itself costs memory only as processes actually spawn.
++P 1048576

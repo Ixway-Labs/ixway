@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64">
+  <rect class="d-box" x="4" y="12" width="120" height="40" rx="6"/>
+  <text class="d-text" x="64" y="37" text-anchor="middle">Key default</text>
+  <line class="d-edge" x1="124" y1="32" x2="168" y2="32"/>
+  <polygon class="d-arrow" points="168,28 176,32 168,36"/>
+  <rect class="d-key" x="176" y="12" width="120" height="40" rx="6"/>
+  <text class="d-text d-strong" x="236" y="37" text-anchor="middle">Request</text>
+</svg>

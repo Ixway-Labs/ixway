@@ -1,0 +1,1106 @@
+{
+  "version": 1,
+  "about": "Screenshot manifest for the public docs site. Captured by scripts/docs_screenshots.mjs; see docs/site/SCREENSHOTS.md.",
+  "output_dir": "docs/site/images",
+  "viewport": [1440, 900],
+  "device_scale_factor": 2,
+  "default_persona": "esme-tran@larkspur.example",
+  "hide": [
+    "#flash-info",
+    "#feedback-success",
+    "#client-error",
+    "#server-error"
+  ],
+  "shots": [
+    {
+      "name": "access-invite-someone",
+      "pages": [
+        "docs/site/get-started/bring-your-team.md",
+        "docs/site/get-started/quickstart-team.md"
+      ],
+      "note": "Settings › Access › Accounts with the Invite Someone dialog open",
+      "source": "showcase",
+      "path": "/configure/access",
+      "actions": [
+        {
+          "click": "#access-invite-open"
+        },
+        {
+          "wait_for": "#access-invite-dialog[open]"
+        },
+        {
+          "fill": "#access-invite input[name='invite[email]']",
+          "value": "new.teammate@larkspur.example"
+        }
+      ],
+      "wait_for": "#access-invite-dialog[open]",
+      "clip": null,
+      "alt": "Settings › Access on the Accounts tab, with the Invite Someone dialog open over the account list: an email address entered, and the Role, Access scope and Disclosure permissions fields below it.",
+      "owns": [
+        "lib/ixway_web/live/access_live.ex",
+        "lib/ixway_web/live/access_live/options.ex",
+        "lib/ixway_web/live/access_live/page.ex",
+        "lib/ixway_web/components/dashboard_components.ex"
+      ]
+    },
+    {
+      "name": "add-provider-credential-step",
+      "pages": [
+        "docs/site/get-started/connect-a-provider.md"
+      ],
+      "note": "Add provider wizard, step 2 (Credential) with the Pending Changes panel",
+      "source": "dump",
+      "path": "/configure/providers?tab=cloud&new=backend",
+      "actions": [
+        {
+          "wait_for": "#provider-kind-anthropic"
+        },
+        {
+          "click": "#provider-kind-anthropic"
+        },
+        {
+          "wait_for": "#provider-wizard-step-2[aria-current='step']"
+        }
+      ],
+      "wait_for": "#provider-wizard-will-write",
+      "clip": "#provider-wizard",
+      "clip_padding": 0,
+      "alt": "The Add a Cloud Provider wizard on step 2, Credential, for Anthropic: the four steps across the top, the name, endpoint and credential fields on the left, the Pending Changes panel on the right listing what the provider will add, and Back and Check connection below.",
+      "owns": [
+        "lib/ixway_web/live/configure/providers_components.ex",
+        "lib/ixway_web/live/configure/providers_components/wizard.ex",
+        "lib/ixway_web/live/configure/providers_wizard.ex",
+        "lib/ixway_web/live/provider_manager_component.ex",
+        "lib/ixway_web/live/provider_manager_component/page.ex"
+      ]
+    },
+    {
+      "name": "connect-harness-gateway-model",
+      "pages": [
+        "docs/site/get-started/connect-your-tools.md"
+      ],
+      "note": "Connect a harness form, This gateway selected, with a model chosen",
+      "source": "showcase",
+      "path": "/me/keys/connect",
+      "actions": [
+        {
+          "select": "#connect-harness-form select[name='harness[login]']",
+          "value": "gateway"
+        },
+        {
+          "select": "#connect-harness-form select[name='harness[model]']",
+          "value": "ixway-demo/balanced-v2"
+        }
+      ],
+      "wait_for": "#connect-harness-form select[name='harness[model]']",
+      "expect": {
+        "selector": "#connect-harness-form select[name='harness[model]'] option:checked:not([value=''])",
+        "why": "the form must offer and preselect a model a key can reach on its own; an install with none shows 'No model can be offered for a key on its own' instead"
+      },
+      "clip": "section.ix-panel:has(#connect-harness-form)",
+      "clip_padding": 16,
+      "alt": "The Connect a harness form: Connection name, Telemetry project and Harness API filled in, Who signs in to the provider set to This gateway, a model chosen under Model or routing profile, and the Public Ixway URL above Mint and connect.",
+      "owns": [
+        "lib/ixway_web/live/harness_live.ex"
+      ]
+    },
+    {
+      "name": "requests-live-first-row",
+      "pages": [
+        "docs/site/get-started/quickstart-homelab.md"
+      ],
+      "note": "Requests in Live mode showing the first request row",
+      "source": "traffic",
+      "path": "/requests?mode=live",
+      "actions": [
+        {
+          "prompt": "Send one request through this instance now (for example the quickstart's curl to /v1/messages).",
+          "wait_for": "#live-rows tr",
+          "timeout_ms": 180000
+        }
+      ],
+      "wait_for": "#live-rows tr",
+      "clip": null,
+      "alt": "Gateway › Requests in Live mode with one row: the request that just arrived, showing its time, status, model, tokens and cost.",
+      "owns": [
+        "lib/ixway_web/live/request_live/index.ex",
+        "lib/ixway_web/live/request_live/live_mode.ex"
+      ]
+    },
+    {
+      "name": "session-detail-agent-lanes",
+      "pages": [
+        "docs/site/concepts/sessions-turns-and-threads.md"
+      ],
+      "note": "Sessions › a session's detail page with a main agent and one subagent lane, turns labeled",
+      "source": "dump",
+      "path": "/sessions",
+      "actions": [
+        {
+          "pick": {
+            "links": "#sessions-table a[href^='/sessions/']",
+            "query": {
+              "view": "timeline"
+            },
+            "until": "#waterfall [id^='lane-'] > span[class~='text-base-content/40']",
+            "max": 25
+          }
+        }
+      ],
+      "wait_for": "#waterfall #lane-1",
+      "expect": {
+        "selector": "#waterfall [id^='lane-'] > span[class~='text-base-content/40']",
+        "why": "the shot needs a session with a subagent lane indented under its main agent"
+      },
+      "clip": "section.ix-panel:has(#waterfall)",
+      "clip_padding": 16,
+      "alt": "A session's Timeline tab, Requests over time: one lane per agent, with the main agent's lane on top, a subagent's lane indented beneath it, and each lane's turns marked in a band along its requests.",
+      "owns": [
+        "lib/ixway_web/live/session_live/show.ex",
+        "lib/ixway_web/live/session_live/show/page.ex",
+        "lib/ixway_web/live/session_live/show/clock.ex",
+        "lib/ixway_web/components/waterfall.ex"
+      ]
+    },
+    {
+      "name": "ask-drawer-cited-answer",
+      "pages": [
+        "docs/site/use/ask-about-your-usage.md"
+      ],
+      "note": "Ask drawer with a cited answer and Ask Details open",
+      "source": "dump",
+      "path": "/sessions",
+      "actions": [
+        {
+          "dispatch": "ixway:ask-open",
+          "to": "#ask-drawer"
+        },
+        {
+          "wait_for": "#ask-drawer-question"
+        },
+        {
+          "fill": "#ask-drawer-question",
+          "value": "Which sessions cost the most this week?"
+        },
+        {
+          "click": "#ask-drawer-submit"
+        },
+        {
+          "wait_for": "#ask-drawer #ask-drawer-answer",
+          "timeout_ms": 60000
+        },
+        {
+          "open": "#ask-drawer details[data-ask-details]"
+        },
+        {
+          "wait_for": "#ask-drawer details[data-ask-details][open] #ask-drawer-citations"
+        }
+      ],
+      "wait_for": "#ask-drawer[data-open] #ask-drawer-context",
+      "clip": "#ask-drawer",
+      "clip_padding": 0,
+      "alt": "The Ask about this page drawer over Sessions: the question, the Answer card with cited ids, and Ask Details open showing the page-context chips under Your question will say where you are and the cited queries.",
+      "owns": [
+        "lib/ixway_web/live/ask_drawer_live.ex",
+        "lib/ixway_web/components/ask_panel.ex",
+        "lib/ixway_web/components/ask_answer.ex",
+        "lib/ixway_web/commands.ex"
+      ],
+      "viewport": [1440, 1700]
+    },
+    {
+      "name": "explore-starter-bar-with-library",
+      "pages": [
+        "docs/site/use/build-a-query.md"
+      ],
+      "note": "Data Explorer with a starter run as a bar chart, library open showing Saved queries and a pin",
+      "source": "dump",
+      "path": "/explore",
+      "actions": [
+        {
+          "click": "#explore-starter-spend-by-application"
+        },
+        {
+          "wait_for": "#explore-result #explore-chart"
+        },
+        {
+          "click": "#explore-library-toggle"
+        },
+        {
+          "wait_for": "#explore-library-toggle[aria-expanded='true']"
+        }
+      ],
+      "wait_for": "#explore-saved li[id^='saved-']",
+      "expect": {
+        "selector": "#explore-saved li[id^='saved-'] button[aria-label^='unpin ']",
+        "why": "the shot needs a saved query that is pinned; the showcase refuses writes, so it cannot save or pin one"
+      },
+      "viewport": [1440, 2400],
+      "clip": null,
+      "alt": "Data Explorer after running the starter What each application cost: a bar chart of spend by application with the rows, time and shape line under it, and Questions to start from open below with the starter groups and Saved queries listing a pinned query.",
+      "owns": [
+        "lib/ixway_web/live/explore_live.ex",
+        "lib/ixway_web/live/explore_live/page.ex",
+        "lib/ixway_web/explore_starters.ex",
+        "lib/ixway_web/components/charts.ex",
+        "lib/ixway_web/components/charts/drawing.ex"
+      ]
+    },
+    {
+      "name": "requests-history-refused-interrupted",
+      "pages": [
+        "docs/site/use/find-a-request.md"
+      ],
+      "note": "Gateway › Requests History with filter bar, one refused and one interrupted row",
+      "source": "dump",
+      "path": "/requests?window=week&outcome[]=refused&outcome[]=cancelled&outcome[]=failed",
+      "actions": [],
+      "wait_for": "#requests-rows tr",
+      "expect": {
+        "selector": "#requests-rows:has([data-outcome='refused']):has(span[title^='The stream did not terminate normally'])",
+        "why": "the shot needs a Refused row (a gateway rate-limit or budget refusal) and an interrupted row (the 'cut' badge) on page one"
+      },
+      "clip": null,
+      "alt": "Gateway › Requests in History mode: the filter bar with the Outcome filter set, and the request table with Time, Model, Status, TTFT, Duration, In → out, Cost and Session, including a Refused row and a row marked cut because its stream was interrupted.",
+      "owns": [
+        "lib/ixway_web/live/request_live/index.ex",
+        "lib/ixway_web/live/request_live/browser.ex",
+        "lib/ixway_web/components/request_components.ex",
+        "lib/ixway_web/components/filter_components.ex",
+        "lib/ixway_web/request_outcome.ex"
+      ]
+    },
+    {
+      "name": "shell-one-space-personal",
+      "pages": [
+        "docs/site/use/find-your-way-around.md"
+      ],
+      "note": "shell with header and sidebar, One space, Personal, annotated",
+      "source": "showcase",
+      "path": "/me",
+      "actions": [],
+      "wait_for": "#nav-sidebar[data-page-space='me'] #space-switcher",
+      "expect": {
+        "selector": "#nav-sidebar #space-switcher",
+        "why": "the space switcher appears only in Sidebar: One space with more than one space available"
+      },
+      "clip": null,
+      "alt": "The Personal Overview inside the shell: the top bar with Search / Ask, Data Explorer and the account menu, and the sidebar in One space mode with the space switcher set to Personal above Home, Workspace, Work and Build.",
+      "owns": [
+        "lib/ixway_web/components/layouts.ex",
+        "lib/ixway_web/components/layouts/navigation.ex",
+        "lib/ixway_web/components/dashboard_sidebar.ex",
+        "lib/ixway_web/live/me/overview_live.ex"
+      ]
+    },
+    {
+      "name": "notifications-panel-update-setup",
+      "pages": [
+        "docs/site/use/notifications-and-help.md"
+      ],
+      "note": "Notifications panel open with one update and the setup checklist",
+      "source": "dump",
+      "path": "/me",
+      "actions": [
+        {
+          "click": "#product-news-open"
+        },
+        {
+          "wait_for": "#tayori-panel"
+        }
+      ],
+      "wait_for": "#tayori-panel [data-setup-checklist]",
+      "expect": {
+        "selector": "#tayori-panel:has(#tayori-panel-list li[id^='tayori-entry-']):has([data-setup-checklist])",
+        "why": "the panel must hold at least one product update and the owner's setup checklist"
+      },
+      "clip": "#tayori-panel",
+      "clip_padding": 16,
+      "alt": "The Notifications panel open from the bell in the header: the setup checklist with its progress count at the top, and a product update below it with its Dismiss button.",
+      "owns": [
+        "lib/ixway_web/components/news_bell.ex",
+        "lib/ixway_web/news_resolver.ex",
+        "lib/ixway_web/components/layouts.ex",
+        "lib/ixway_web/components/layouts/navigation.ex",
+        "lib/ixway_web/live/configure/setup_area.ex"
+      ]
+    },
+    {
+      "name": "session-summary-expanded",
+      "pages": [
+        "docs/site/use/review-a-session.md"
+      ],
+      "note": "Session Summary panel expanded",
+      "source": "showcase",
+      "path": "/sessions",
+      "actions": [
+        {
+          "pick": {
+            "links": "#sessions-table a[href^='/sessions/']",
+            "query": {
+              "view": "tree"
+            },
+            "until": "#session-summary",
+            "max": 25
+          }
+        },
+        {
+          "open": "#session-properties"
+        }
+      ],
+      "wait_for": "#session-summary #session-properties[open]",
+      "expect": {
+        "selector": "#session-summary",
+        "why": "the panel renders only for a session whose summary state is labeled; others show #session-summary-absent instead"
+      },
+      "clip": "#session-summary",
+      "clip_padding": 16,
+      "alt": "A session's Session Summary panel, expanded: the inferred purpose and narrative marked ✦, and Properties opened to show its tags, such as Analyze, Documents, Focused task and Partial.",
+      "owns": [
+        "lib/ixway_web/live/session_live/show.ex",
+        "lib/ixway_web/live/session_live/show/page.ex",
+        "lib/ixway_web/live/session_live/show/summary.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "session-replay-multi-agent",
+      "pages": [
+        "docs/site/use/review-a-session.md"
+      ],
+      "note": "Session › Replay mid-playback on a multi-agent session",
+      "source": "dump",
+      "path": "/sessions",
+      "actions": [
+        {
+          "pick": {
+            "links": "#sessions-table a[href^='/sessions/']",
+            "query": {
+              "t": "25"
+            },
+            "until": "#session-replay",
+            "max": 25
+          }
+        },
+        {
+          "click": "#session-replay [data-replay-cast-view='cards']"
+        },
+        {
+          "wait_for": "#session-replay [data-replay-cards]:not([hidden]) .replay-card"
+        }
+      ],
+      "wait_for": "#session-replay .replay-card",
+      "expect": {
+        "selector": "#session-replay .replay-card ~ .replay-card",
+        "why": "Replay opens by default only on a session with more than one agent; the shot needs several agent cards"
+      },
+      "clip": "#session-replay",
+      "clip_padding": 16,
+      "alt": "A session's Replay tab paused partway through: each agent as a card in its spawn tree with its model, running tool and token totals, the playhead on the track below with Play and the speed controls, and the Story beside it.",
+      "owns": [
+        "lib/ixway_web/live/session_live/show.ex",
+        "lib/ixway_web/live/session_live/show/page.ex",
+        "lib/ixway_web/components/session_replay.ex",
+        "assets/js/session_replay.js"
+      ]
+    },
+    {
+      "name": "applications-catalog",
+      "pages": [
+        "docs/site/use/trace-an-application.md"
+      ],
+      "note": "Applications catalog with quality tiles and one application",
+      "source": "dump",
+      "path": "/applications",
+      "actions": [],
+      "wait_for": "#execution-quality",
+      "expect": {
+        "selector": "#application-catalog",
+        "why": "the catalog needs at least one application with OTLP traces; without one the page shows 'No application traces yet'"
+      },
+      "clip": null,
+      "alt": "Applications: the Telemetry project picker, the Runs, Spans, Retained, Outcomes and Conflicts tiles, and the catalog listing one application with its Runs, Sampling, Outcomes, Spend and Last activity.",
+      "owns": [
+        "lib/ixway_web/live/application_live/index.ex",
+        "lib/ixway_web/components/data_table.ex"
+      ]
+    },
+    {
+      "name": "personal-jobs-running-inspector",
+      "pages": [
+        "docs/site/use/track-jobs.md"
+      ],
+      "note": "Personal Jobs board with one submission in Running and the inspector open",
+      "source": "dump",
+      "path": "/me/jobs",
+      "actions": [
+        {
+          "wait_for": "#queue-running li[id^='queue-card-running-']",
+          "timeout_ms": 60000
+        },
+        {
+          "click": "#queue-running li[id^='queue-card-running-'] a"
+        },
+        {
+          "wait_for": "#queue-inspector"
+        }
+      ],
+      "wait_for": "#queue-action-scope",
+      "expect": {
+        "selector": "#queue-running li[id^='queue-card-running-']",
+        "why": "the submission must still be in the Running lane when the inspector is captured"
+      },
+      "clip": null,
+      "alt": "Personal › Jobs with a submission selected: the triage line, the Submission inspector listing its requests with the pause, release and cancel controls, and the lanes below with one card under Running.",
+      "owns": [
+        "lib/ixway_web/live/me/jobs_live.ex",
+        "lib/ixway_web/live/queue_live.ex",
+        "lib/ixway_web/components/queue_components.ex"
+      ],
+      "viewport": [1440, 2300]
+    },
+    {
+      "name": "requests-live-in-flight",
+      "pages": [
+        "docs/site/use/watch-live-traffic.md"
+      ],
+      "note": "Gateway › Requests › Live with in-flight rows and the Pause button",
+      "source": "traffic",
+      "path": "/requests?mode=live",
+      "actions": [
+        {
+          "prompt": "Start several long streaming requests through this instance at once (for example three concurrent streaming /v1/messages calls with a large max_tokens), so at least one is still in flight.",
+          "wait_for": "#live-rows tr",
+          "timeout_ms": 180000
+        }
+      ],
+      "wait_for": "#live-pause",
+      "expect": {
+        "selector": "#live-rows span[title^='Proxying now']",
+        "why": "at least one row must still be in flight when the image is taken"
+      },
+      "clip": null,
+      "alt": "Gateway › Requests in Live mode: the History and Live switch with the seen-count badge and the Pause button beside the title, and rows marked in flight above requests that have already settled with their status, tokens and cost.",
+      "owns": [
+        "lib/ixway_web/live/request_live/index.ex",
+        "lib/ixway_web/live/request_live/browser.ex",
+        "lib/ixway_web/live/request_live/live_mode.ex"
+      ]
+    },
+    {
+      "name": "outputs-grouped-by-pull-request",
+      "pages": [
+        "docs/site/use/what-ai-work-produced.md"
+      ],
+      "note": "Outputs, 7d, the Pull requests panel",
+      "source": "dump",
+      "path": "/outputs?window=week",
+      "actions": [
+        {
+          "wait_for": "#outputs-prs-table"
+        }
+      ],
+      "wait_for": "#outputs-evidence",
+      "expect": {
+        "selector": "#outputs-prs span[id^='outputs-prs-'][id$='-open']",
+        "why": "the shot needs at least one pull request output; the showcase records only file writes, no commits or pull requests"
+      },
+      "viewport": [1440, 2000],
+      "clip": "#outputs-prs",
+      "clip_padding": 16,
+      "alt": "The Outputs page's Pull requests panel for the last 7 days: each pull request with its link, title, the role the session played and the commits under it.",
+      "owns": [
+        "lib/ixway_web/live/output_live/index.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "purpose-money-7d",
+      "pages": [
+        "docs/site/use/what-spend-was-for.md"
+      ],
+      "note": "Purpose page with coverage line, Money measure, 7d",
+      "source": "dump",
+      "path": "/insights",
+      "actions": [
+        {
+          "wait_for": "#purpose-measure-money[aria-pressed='true']"
+        }
+      ],
+      "wait_for": "#insights-coverage",
+      "expect": {
+        "selector": "#purpose-spend-viz",
+        "why": "the Money measure needs priced, labeled spend in the last 7 days"
+      },
+      "clip": null,
+      "alt": "Purpose for the last 7 days: the filter bar, the Spend, Outputs and Labeled turns tiles, the coverage line with sessions summarized and the labeling model, and the Spend by purpose panel on Money charting spend by activity.",
+      "owns": [
+        "lib/ixway_web/live/insights_live.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "personal-overview-populated",
+      "pages": [
+        "docs/site/use/your-own-usage.md"
+      ],
+      "note": "Personal › Overview, 7d, populated",
+      "source": "showcase",
+      "persona": "anika-brooks@larkspur.example",
+      "path": "/me?window=week",
+      "actions": [],
+      "wait_for": "#me-figures",
+      "expect": {
+        "selector": "#me-figures #me-recent-sessions",
+        "why": "the persona needs requests on their personal key in the last 7 days; with none the page shows #me-empty"
+      },
+      "clip": null,
+      "alt": "Personal › Overview for the last 7 days: the Tokens, Spend, Requests, Saved vs baseline and Outputs tiles, with Spend by model (Chart and Table switch), Recent sessions and Findings below them.",
+      "owns": [
+        "lib/ixway_web/live/me/overview_live.ex",
+        "lib/ixway_web/live/me/shared.ex",
+        "lib/ixway_web/components/viz.ex"
+      ]
+    },
+    {
+      "name": "workspace-project-and-keys",
+      "pages": [
+        "docs/site/use/your-own-usage.md"
+      ],
+      "note": "Workspace with project picker and Keys & connections",
+      "source": "showcase",
+      "persona": "anika-brooks@larkspur.example",
+      "path": "/workspace",
+      "actions": [],
+      "wait_for": "#workspace-credentials",
+      "expect": {
+        "selector": "#workspace-project-id",
+        "why": "the persona needs a project it can issue credentials in; otherwise there is no picker and no Keys & connections panel"
+      },
+      "clip": null,
+      "alt": "Workspace with the Selected project picker, the Requests, Spend and Models used tiles, Spend by model with a Chart and Table switch, and the top of Keys & connections.",
+      "owns": [
+        "lib/ixway_web/live/workspace_live.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "reconcile-columns-usage-types",
+      "pages": [
+        "docs/site/cost/check-an-invoice.md"
+      ],
+      "note": "Reconcile, the Columns and Usage types step with a sample invoice loaded",
+      "source": "dump",
+      "path": "/spend/reconcile",
+      "actions": [
+        {
+          "upload": "#invoice-upload-form input[type=file]",
+          "file": "scripts/fixtures/docs_sample_invoice.csv"
+        },
+        {
+          "wait_for": "#reconcile-usage"
+        },
+        {
+          "select": "#reconcile_backend",
+          "value": "mock-anthropic"
+        }
+      ],
+      "wait_for": "#reconcile-usage tr[id^='usage-row-']",
+      "viewport": [1440, 1100],
+      "clip": "#reconcile-form",
+      "clip_padding": 16,
+      "alt": "Reconcile with an invoice CSV loaded: Backend and period, the Columns panel with Model, Usage type, Tokens and Amount (USD) prefilled, the Usage types table mapping each invoice usage type to what it Counts as, and the Reconcile button.",
+      "owns": [
+        "lib/ixway_web/live/reconcile_live.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "efficiency-findings-grouped",
+      "pages": [
+        "docs/site/cost/efficiency-findings.md"
+      ],
+      "note": "Findings list grouped by type, with the filter row",
+      "source": "showcase",
+      "path": "/efficiency",
+      "actions": [],
+      "wait_for": "#efficiency-findings-table",
+      "expect": {
+        "selector": "#efficiency-findings tr[id^='efficiency-group-']",
+        "why": "the list must hold findings so they group under type header rows"
+      },
+      "viewport": [1440, 2400],
+      "clip": "#efficiency-list",
+      "clip_padding": 16,
+      "alt": "The efficiency findings page: the Window picker, the Project, Review state, Type and Person filters with Refresh and Scan project, the Findings, Requests and Sessions tiles, By type and Requests with findings per day panels, the Re-sent tool results summary, and the findings table with its Large tool result replay group row.",
+      "owns": [
+        "lib/ixway_web/live/efficiency_live.ex",
+        "lib/ixway_web/live/efficiency_live/details.ex",
+        "lib/ixway_web/components/findings_overview.ex"
+      ]
+    },
+    {
+      "name": "waste-tiles-breakdown",
+      "pages": [
+        "docs/site/cost/find-waste.md"
+      ],
+      "note": "Waste page, tiles and Waste by cause",
+      "source": "dump",
+      "path": "/waste",
+      "actions": [],
+      "wait_for": "#waste-breakdown-viz",
+      "clip": null,
+      "alt": "The Waste page for the last 7 days: the Waste tile with its priced total and the Replay share of input tile, and below them the Waste by cause panel charting the components of known waste spend.",
+      "owns": [
+        "lib/ixway_web/live/waste_live.ex",
+        "lib/ixway_web/components/charts.ex",
+        "lib/ixway_web/components/charts/time_series.ex",
+        "lib/ixway_web/components/charts/drawing.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "recurring-work-candidates",
+      "pages": [
+        "docs/site/cost/find-work-to-automate.md"
+      ],
+      "note": "Recurring work, Candidates method: the Recurring tasks table",
+      "source": "showcase",
+      "path": "/inference-debt",
+      "actions": [],
+      "wait_for": "#debt-table [id^='debt-table-row-']",
+      "expect": {
+        "selector": "#debt-table [id^='debt-table-row-']",
+        "why": "the shot needs recurring tasks (seen 3+ times across 2+ sessions) listed in the Recurring tasks table"
+      },
+      "viewport": [1440, 2000],
+      "clip": "#debt-all",
+      "clip_padding": 16,
+      "alt": "Recurring work's Candidates method, the Recurring tasks table: one row per recurring request with its sample text, kind, runs, sessions, same-steps share and spend.",
+      "owns": [
+        "lib/ixway_web/live/inference_debt_live.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "savings-tiles-waterfall-coverage",
+      "pages": [
+        "docs/site/cost/measure-savings.md"
+      ],
+      "note": "Savings page with tiles, mechanism waterfall and Coverage",
+      "source": "dump",
+      "path": "/savings",
+      "actions": [],
+      "wait_for": "#savings-waterfall",
+      "expect": {
+        "selector": "#savings-figures:not(:has(#savings-nothing-measured))",
+        "why": "the window needs priced requests with a priced baseline so a saving is measured"
+      },
+      "clip": null,
+      "alt": "The Savings page for the last 7 days: the Saved vs baseline, Baseline cost and Spend tiles above the Baseline to spend waterfall by apparent mechanism.",
+      "owns": [
+        "lib/ixway_web/live/savings_live.ex",
+        "lib/ixway_web/components/charts.ex",
+        "lib/ixway_web/components/charts/drawing.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "prompt-cache-activity-spend",
+      "pages": [
+        "docs/site/cost/prompt-caching.md"
+      ],
+      "note": "Prompt cache page, Cache activity and spend over a week of Anthropic traffic",
+      "source": "dump",
+      "path": "/cache",
+      "actions": [
+        {
+          "wait_for": "#cache-activity-viz"
+        },
+        {
+          "click": "#cache-activity-viz-show-table"
+        }
+      ],
+      "wait_for": "#cache-activity-viz[data-view='table'] #cache-economics-table",
+      "expect": {
+        "selector": "#cache-activity-chart",
+        "why": "the week must hold traffic whose provider reported cache reads or writes"
+      },
+      "clip": "#cache-economics",
+      "clip_padding": 16,
+      "alt": "The Prompt cache page's Cache activity and spend panel, by backend over 7 days: Requests with a cache read and Unpriced requests above a table of cache read and write tokens and their spend per backend and model.",
+      "owns": [
+        "lib/ixway_web/live/cache_live.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "spend-unpriced-by-model",
+      "pages": [
+        "docs/site/cost/see-what-you-spent.md"
+      ],
+      "note": "Spend, unfiltered and live, with the Spend by model table",
+      "source": "dump",
+      "path": "/spend",
+      "actions": [
+        {
+          "wait_for": "#spend-models-viz"
+        },
+        {
+          "click": "#spend-models-viz-show-table"
+        }
+      ],
+      "wait_for": "#spend-live",
+      "expect": {
+        "selector": "#spend-total:not(:has(#spend-nothing-priced))",
+        "why": "the Spend tile must show a priced total beside a non-zero Unpriced count, not 'Nothing priced yet'"
+      },
+      "clip": "section.ix-panel:has(#spend-models-viz)",
+      "alt": "Spend › Spend by model as a table for the last 7 days: each model and backend with its requests, input and output tokens and spend, including a model priced at $0.00 by policy.",
+      "owns": [
+        "lib/ixway_web/live/spend_live.ex",
+        "lib/ixway_web/live/spend_live/panels.ex",
+        "lib/ixway_web/live/spend_live/links.ex",
+        "lib/ixway_web/components/breakdown.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "people-org-level-who",
+      "pages": [
+        "docs/site/cost/see-who-spent-it.md"
+      ],
+      "note": "People page at the organization level, tiles and the Who table",
+      "source": "showcase",
+      "path": "/workforce?window=month",
+      "viewport": [1440, 1800],
+      "actions": [
+        {
+          "wait_for": "#workforce-stats"
+        },
+        {
+          "click": "#workforce-children-viz-show-table"
+        },
+        {
+          "wait_for": "#workforce-children-viz[data-view='table']"
+        }
+      ],
+      "wait_for": "#workforce-children-total",
+      "expect": {
+        "selector": "#workforce-children tbody tr[id^='workforce-unit-']",
+        "why": "the Who table must list the organization's units, not only the unattributed remainder"
+      },
+      "clip": null,
+      "alt": "Organization › Observe › People at the organization level: the Tokens, Spend, Requests, Sessions and Waste tiles, the Spend by work map split by person, and the Spend by person table listing units and the unattributed remainder with Active, Requests, Unpriced, Spend, Input, Output, Share and Saved vs baseline columns.",
+      "owns": [
+        "lib/ixway_web/live/workforce_live.ex",
+        "lib/ixway_web/live/workforce_live/panels.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "spend-budget-burndown",
+      "pages": [
+        "docs/site/cost/watch-budgets.md"
+      ],
+      "note": "Spend, Budgets with two or three keys, one near 100%",
+      "source": "dump",
+      "path": "/spend",
+      "actions": [],
+      "wait_for": "#spend-burndown-meters li",
+      "expect": {
+        "selector": "#spend-burndown-meters .ix-meter.is-warn, #spend-burndown-meters .ix-meter.is-over",
+        "why": "one budgeted key must be at 80% or more of its budget so its meter reads near limit"
+      },
+      "viewport": [1440, 2000],
+      "clip": "section.ix-panel:has(#spend-burndown-viz)",
+      "clip_padding": 16,
+      "alt": "Spend's Budgets panel with the time it was read: one meter per budgeted key, fullest first, the top key's meter near its limit.",
+      "owns": [
+        "lib/ixway_web/live/spend_live.ex",
+        "lib/ixway_web/live/spend_live/panels.ex",
+        "lib/ixway_web/live/spend_live/links.ex",
+        "lib/ixway_web/components/charts.ex",
+        "lib/ixway_web/components/charts/time_series.ex",
+        "lib/ixway_web/components/charts/drawing.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "aibom-tiles-components-export",
+      "pages": [
+        "docs/site/agents/ai-bill-of-materials.md"
+      ],
+      "note": "Bill of materials, tiles, Components and the Export chooser open",
+      "source": "showcase",
+      "path": "/agents/bill-of-materials?window=week",
+      "actions": [
+        {
+          "wait_for": "#aibom-figures"
+        },
+        {
+          "open": "#aibom-export"
+        },
+        {
+          "wait_for": "#aibom-export[open] #aibom-export-form"
+        }
+      ],
+      "wait_for": "#aibom-export[open] #aibom-export-download",
+      "expect": {
+        "selector": "#aibom-components #aibom-table",
+        "why": "the shot needs components in the window; with none the page shows #aibom-empty and no Export chooser"
+      },
+      "clip": null,
+      "alt": "Bill of materials for the last 7 days: the Components, Models, Supplier services and Tools called tiles, About this bill and Limits of the bill below them, and the Export menu open beside the heading showing the file choices, the host and sharing-marking options, and Download.",
+      "owns": [
+        "lib/ixway_web/live/aibom_live.ex",
+        "lib/ixway_web/aibom_tables.ex",
+        "lib/ixway_web/components/dashboard_components.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "network-hosts-and-categories",
+      "pages": [
+        "docs/site/agents/network-destinations.md"
+      ],
+      "note": "Network, 7d, Hosts table and By category",
+      "source": "dump",
+      "path": "/agents/network?window=week",
+      "actions": [],
+      "wait_for": "#network-figures #network-category-table",
+      "expect": {
+        "selector": "#network-hosts-table [id^='network-hosts-table-row-']",
+        "why": "the shot needs network calls naming hosts; the showcase's fixture tools make none, so it shows #network-empty"
+      },
+      "clip": null,
+      "alt": "Network for the last 7 days: the Network calls, Hosts, Provider-executed, Error rate and People tiles above the Hosts table with Scope, Category, Via, Executed by and calls for each host.",
+      "owns": [
+        "lib/ixway_web/live/network_live.ex",
+        "lib/ixway_web/components/data_table.ex"
+      ]
+    },
+    {
+      "name": "mcp-servers-tiles-and-table",
+      "pages": [
+        "docs/site/agents/observed-mcp-servers.md"
+      ],
+      "note": "MCP servers, 7d, tiles with the remote/unknown/declared split and the Servers table",
+      "source": "dump",
+      "path": "/agents/mcp-servers?window=week",
+      "actions": [],
+      "wait_for": "#mcp-figures #mcp-servers-table [id^='mcp-servers-table-row-']",
+      "expect": {
+        "selector": "#mcp-figures #mcp-servers",
+        "why": "the shot needs MCP tool calls in the window; the showcase's fixture tools are not MCP tools, so it shows #mcp-empty"
+      },
+      "clip": null,
+      "alt": "MCP servers for the last 7 days: the MCP servers tile with its remote, unknown and declared split, the MCP calls, MCP error rate, People using MCP and Definition tokens tiles, and the Calls by server table below with one row per server, how it is reached and its calls, errors and sessions.",
+      "owns": [
+        "lib/ixway_web/live/mcp_live.ex",
+        "lib/ixway_web/components/data_table.ex"
+      ],
+      "viewport": [1440, 1300]
+    },
+    {
+      "name": "skills-tiles-and-table",
+      "pages": [
+        "docs/site/agents/skills.md"
+      ],
+      "note": "Skills, 7d, tiles and the Skills table",
+      "source": "dump",
+      "path": "/agents/skills?window=week",
+      "actions": [
+        {
+          "wait_for": "#skills-figures"
+        },
+        {
+          "click": "#skills-viz-show-table"
+        },
+        {
+          "wait_for": "#skills-viz[data-view='table']"
+        }
+      ],
+      "wait_for": "#skills-table [id^='skills-table-row-']",
+      "expect": {
+        "selector": "#skills-figures #skills-table [id^='skills-table-row-']",
+        "why": "the shot needs skill activations in the window; the showcase's fixture tools load no skills, so it shows #skills-empty"
+      },
+      "clip": null,
+      "alt": "Skills for the last 7 days: the Attributed tokens, Activations, Estimated spend under skills, Error rate and People tiles, with the Skills panel shown as a table listing one row per skill.",
+      "owns": [
+        "lib/ixway_web/live/skills_live.ex",
+        "lib/ixway_web/components/viz.ex",
+        "lib/ixway_web/components/data_table.ex"
+      ]
+    },
+    {
+      "name": "composition-tool-breakdown-expanded",
+      "pages": [
+        "docs/site/agents/what-agents-are-made-of.md"
+      ],
+      "note": "Composition, 7d, Tokens by tool table with one tool expanded",
+      "source": "showcase",
+      "path": "/agents/composition?window=week",
+      "actions": [
+        {
+          "wait_for": "#composition-tools #composition-tool-0"
+        },
+        {
+          "click": "#composition-tool-0"
+        },
+        {
+          "wait_for": "#composition-tools tr[id^='composition-tool-0-session-']"
+        }
+      ],
+      "wait_for": "#composition-tools tr[id^='composition-tool-0-session-']",
+      "expect": {
+        "selector": "#composition-buckets",
+        "why": "the Buckets panel renders only when the window has attributed tokens"
+      },
+      "viewport": [1440, 2000],
+      "clip": "section.ix-panel:has(#composition-tools)",
+      "clip_padding": 16,
+      "alt": "Composition for the last 7 days, the Tokens by tool panel in its Table view: one row per tool with Placement, Attributed tokens and Share, and the first tool expanded to the sessions its tokens came from.",
+      "owns": [
+        "lib/ixway_web/live/composition_live.ex",
+        "lib/ixway_web/live/composition_live/tool_details.ex",
+        "lib/ixway_web/components/charts.ex",
+        "lib/ixway_web/components/charts/drawing.ex",
+        "lib/ixway_web/components/viz.ex"
+      ]
+    },
+    {
+      "name": "gateway-queue-submission-selected",
+      "pages": [
+        "docs/site/operate/durable-work.md"
+      ],
+      "note": "Gateway › Jobs with one submission selected",
+      "source": "dump",
+      "path": "/gateway/queue",
+      "actions": [
+        {
+          "wait_for": "#queue-board"
+        },
+        {
+          "click": "#queue-board li[id^='queue-card-']:not([id*='-collection-']) a"
+        },
+        {
+          "wait_for": "#queue-submission #queue-inspector"
+        }
+      ],
+      "wait_for": "#queue-inspector",
+      "expect": {
+        "selector": "#queue-board li[id^='queue-card-']",
+        "why": "the board needs at least one active batch submission; otherwise it shows 'No matching active work'"
+      },
+      "clip": null,
+      "alt": "Gateway › Jobs: the backlog summary, the Submission inspector for the selected card with its State and next step, Planned eligibility, Projected cost and Result, and the lanes from Needs attention to Paused.",
+      "owns": [
+        "lib/ixway_web/live/queue_live.ex",
+        "lib/ixway_web/components/queue_components.ex"
+      ],
+      "viewport": [1440, 2450]
+    },
+    {
+      "name": "routing-activity-why-candidates",
+      "pages": [
+        "docs/site/operate/explain-a-routing-decision.md"
+      ],
+      "note": "Routing › Activity with one row's Why and Candidates open",
+      "source": "dump",
+      "path": "/routing",
+      "actions": [
+        {
+          "open": "#routing-decisions div[id^='routing-']:has(> details[id$='-evidence']) > details[id$='-why']"
+        },
+        {
+          "open": "#routing-decisions div[id^='routing-']:has(> details[id$='-evidence']) > details[id$='-evidence']"
+        }
+      ],
+      "wait_for": "#routing-decisions div[id^='routing-']:has(> details[id$='-why'][open]) > details[id$='-evidence'][open] table[id$='-candidates']",
+      "expect": {
+        "selector": "#routing-decisions details[id$='-evidence']",
+        "why": "needs a recorded routing decision with candidates; the showcase records no routing calls"
+      },
+      "clip": "#routing-decisions div[id^='routing-']:has(> details[id$='-why'][open]):has(> details[id$='-evidence'][open])",
+      "clip_padding": 16,
+      "alt": "One decision on Routing › Activity: its time, status and model, the verdict line, the numbered attempts ending in Relayed, and both Why (the rule that chose the target) and Candidates (each candidate's state) open.",
+      "owns": [
+        "lib/ixway_web/live/routing_live.ex",
+        "lib/ixway_web/components/dashboard_components.ex"
+      ]
+    },
+    {
+      "name": "gateway-overview-destination-selected",
+      "pages": [
+        "docs/site/operate/gateway-health.md"
+      ],
+      "note": "Gateway overview with the health strip, destination map and one destination selected",
+      "source": "dump",
+      "path": "/gateway",
+      "actions": [
+        {
+          "wait_for": "#traffic-map"
+        },
+        {
+          "click": "#traffic-map a[id^='traffic-node-'][href='#destination-detail']"
+        },
+        {
+          "wait_for": "#traffic-map a[id^='traffic-node-'][data-selected='true']"
+        }
+      ],
+      "wait_for": "#destination-detail button[phx-click='overview']",
+      "viewport": [1440, 1740],
+      "clip": null,
+      "alt": "Gateway overview: the Added TTFT p50, Error rate and Failovers tiles, Live load with Local in flight, Cloud in flight, Waiting to dispatch and Batch backlog, the destination map with one destination selected, and Batch inference beside that destination's details below it.",
+      "owns": [
+        "lib/ixway_web/live/traffic_live.ex",
+        "lib/ixway_web/live/traffic_live/flow.ex",
+        "lib/ixway_web/live/traffic_live/display.ex",
+        "lib/ixway_web/components/dashboard_metrics.ex"
+      ]
+    },
+    {
+      "name": "fleet-backend-health",
+      "pages": [
+        "docs/site/operate/provider-health-and-capacity.md"
+      ],
+      "note": "Providers (/fleet) with Backend health and one backend card",
+      "source": "dump",
+      "path": "/fleet",
+      "actions": [],
+      "wait_for": "#backend-health #backend-health-table",
+      "expect": {
+        "selector": "#fleet-backends section[id^='backend-']",
+        "why": "the page needs at least one declared backend; with none it shows 'No backends declared'"
+      },
+      "clip": null,
+      "alt": "Gateway › Providers on the Provider health tab: the header line 'live · N backends · updated', the Backend health table with each backend's name, its Engine · location chip, State, In flight meter and Errors.",
+      "owns": [
+        "lib/ixway_web/live/fleet_live.ex",
+        "lib/ixway_web/components/charts.ex",
+        "lib/ixway_web/components/charts/drawing.ex"
+      ]
+    }
+  ]
+}

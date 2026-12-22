@@ -1,0 +1,565 @@
+name: CI
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, converted_to_draft, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: source-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  MIX_ENV: test
+  # Keep the protected build cache keys separate from fork and Dependabot PRs.
+  CI_ISOLATED_CACHE: >-
+    ${{ !(github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+           github.event.pull_request.user.login != 'dependabot[bot]')) }}
+  MIX_TEST_DATABASE_PREFIX: ixway_ci_${{ github.run_id }}_
+jobs:
+  plan:
+    name: Select and verify source
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      required: ${{ steps.plan.outputs.required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [[ "$FULL" == true ]]; then
+            python3 scripts/ci_contract.py plan --full
+          else
+            python3 scripts/ci_contract.py plan
+          fi
+
+  compile:
+    name: Compile gateway
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'compile') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    outputs:
+      checksum: ${{ steps.pack.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/ci-beam
+        with:
+          save: 'true'
+      - run: mix compile --warnings-as-errors
+      - id: pack
+        run: |
+          tar -C _build/test -czf "$RUNNER_TEMP/application.tar.gz" lib/ixway phoenix-colocated/ixway
+          echo "checksum=$(sha256sum "$RUNNER_TEMP/application.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: compiled-${{ github.sha }}
+          path: ${{ runner.temp }}/application.tar.gz
+          retention-days: 1
+          overwrite: true
+          compression-level: 0
+
+  audit:
+    name: Security
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'audit') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - name: Retired dependencies
+        run: mix hex.audit
+      - name: Known dependency vulnerabilities
+        if: ${{ !cancelled() }}
+        run: mix deps.audit
+      - name: Unused dependencies
+        if: ${{ !cancelled() }}
+        run: mix deps.unlock --check-unused
+
+  sobelow:
+    name: Application security
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'sobelow') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - name: Sobelow
+        run: |
+          mix sobelow --exit --skip
+
+  credo:
+    name: Credo
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'credo') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - name: Style and correctness
+        run: |
+          mix credo --strict
+
+  architecture:
+    name: Architecture
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'architecture') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - name: Compile-time coupling
+        run: |
+          mix xref graph --label compile-connected --fail-above 0
+      - name: Request-path policy
+        run: |
+          mix reach.check --arch
+
+  docs:
+    name: Formatting and documentation
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'docs') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - name: Formatting
+        run: |
+          mix format --check-formatted
+      - name: Dependency guidance
+        run: |
+          mix usage_rules.sync --check
+      - name: Documentation
+        run: |
+          mix docs --warnings-as-errors
+      - name: Check published guide content
+        if: ${{ !contains(fromJSON(needs.plan.outputs.required), 'ordinary') }}
+        run: |
+          mix run --no-start --no-compile -e 'ExUnit.start()' \
+            -r test/ixway/adr_index_test.exs \
+            -r test/ixway/bench/page_test.exs \
+            -r test/ixway/operator/ollama_cloud_pool_configuration_test.exs \
+            -r test/ixway_web/error_envelope_test.exs
+
+  ordinary:
+    name: Ordinary ExUnit
+    # Let the types job publish its dependency PLT before restoring it here.
+    # Migration-only changes can select ordinary without selecting types.
+    needs: [plan, compile, types]
+    if: >-
+      ${{ !cancelled() && needs.compile.result == 'success' &&
+          (needs.types.result == 'success' || needs.types.result == 'skipped') &&
+          contains(fromJSON(needs.plan.outputs.required), 'ordinary') }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    # Allow a full cold run if the cache is missing or unavailable.
+    timeout-minutes: 100
+    env:
+      TEMPER_HISTORY_DIR: .temper/ordinary
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - uses: ./.github/actions/temper-history
+        with:
+          phase: restore
+          lane: ordinary
+          runtime: ${{ hashFiles('.tool-versions') }}
+      - uses: ./.github/actions/gateway-plt
+      - name: Verify qualified gateway dispatch against a loopback engine
+        env:
+          MIX_TEST_DATABASE_PREFIX: ixway_local_consumer_${{ github.run_id }}_${{ github.run_attempt }}
+        run: |
+          mix run --no-start scripts/local_inference_walkthrough.exs --smoke \
+            --artifacts "$RUNNER_TEMP/ixway-local-consumer"
+      - id: tests
+        name: Enforce Plumbline Type checked with the ordinary suite
+        # Keep the verified ExUnit build intact. Mutations need a copy that
+        # can recompile against this checkout's source paths.
+        run: |
+          PLUMBLINE_BUILD_PATH=$(mktemp -d "$PWD/_build/plumbline.XXXXXXXX")
+          export PLUMBLINE_BUILD_PATH
+          cp -a _build/test/. "$PLUMBLINE_BUILD_PATH/"
+          mix test.plumbline
+      - uses: ./.github/actions/temper-history
+        if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != ''
+        with:
+          phase: finish
+          lane: ordinary
+          runtime: ${{ hashFiles('.tool-versions') }}
+
+  distributed:
+    name: Distributed contracts
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'distributed') }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 50
+    env:
+      MIX_TEST_PARTITION: _distributed
+      TEMPER_HISTORY_DIR: .temper/distributed-pr
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - uses: ./.github/actions/temper-history
+        with:
+          phase: restore
+          lane: distributed-pr
+          runtime: ${{ hashFiles('.tool-versions') }}
+      - id: tests
+        run: epmd -daemon && mix test.distributed --warnings-as-errors
+      - uses: ./.github/actions/temper-history
+        if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != ''
+        with:
+          phase: finish
+          lane: distributed-pr
+          runtime: ${{ hashFiles('.tool-versions') }}
+
+  upgrade:
+    name: Populated upgrade
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'upgrade') }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - name: Qualify upgrades and recovery
+        run: |
+          mix run --no-start scripts/qualify_populated_upgrade.exs
+      - name: Qualify assembled shared inference through PgBouncer
+        env:
+          MIX_TEST_PGBOUNCER_IMAGE: ixway-shared-pooler:${{ github.run_id }}-${{ github.run_attempt }}
+          MIX_TEST_SHARED_PG_CONTAINER: ${{ job.services.postgres.id }}
+          MIX_TEST_SHARED_RELEASE: ${{ runner.temp }}/shared-release/bin/ixway
+        run: |
+          docker build -f bench/pgbouncer.Dockerfile -t "$MIX_TEST_PGBOUNCER_IMAGE" .
+          mix release --path "$RUNNER_TEMP/shared-release"
+          mix test test/ixway/shared_runtime/public_inference_test.exs --warnings-as-errors \
+            --only packaged_shared_inference --only transaction_pool --only shared_storage_restore
+
+  timing:
+    name: Gateway timing
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'timing') }}
+    runs-on: ${{ vars.IXWAY_TIMING_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - uses: ./.github/actions/gateway-timing
+        with:
+          postgres-container: ${{ job.services.postgres.id }}
+
+  types:
+    name: Gateway types
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'types') }}
+    # Cold PLT analysis exceeds the Linux runner memory limit.
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - uses: ./.github/actions/gateway-plt
+      - run: mix dialyzer --format github
+
+  stress:
+    name: Seed and order probes
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'stress') }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env:
+      TEMPER_HISTORY_DIR: .temper/stress-history
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - uses: ./.github/actions/temper-history
+        with:
+          phase: restore
+          lane: stress
+          runtime: ${{ hashFiles('.tool-versions') }}
+      - name: Exercise shared state in fresh VMs
+        id: probes
+        env:
+          TEMPER_LOG_DIR: .temper/stress
+        run: scripts/test_stress.sh
+      - uses: ./.github/actions/temper-history
+        if: always() && steps.probes.outcome != 'skipped' && steps.probes.outcome != ''
+        with:
+          phase: finish
+          lane: stress
+          runtime: ${{ hashFiles('.tool-versions') }}
+
+  browser:
+    name: Browser interaction
+    needs: [plan, compile]
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'browser') }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/compiled-source
+        with:
+          checksum: ${{ needs.compile.outputs.checksum }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Install Chrome or Chromium unless the runner image has it
+        run: |
+          if command -v google-chrome >/dev/null; then google-chrome --version; exit 0; fi
+          if [[ "$(uname -m)" == aarch64 ]]; then
+            # Google's Linux Chrome channel is amd64-only. Use Playwright's pinned
+            # Chromium build; a runner without sudo must already carry its libraries.
+            playwright="$RUNNER_TEMP/playwright"
+            npm install --prefix "$playwright" --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.66.1
+            install=(node "$playwright/node_modules/playwright-core/cli.js" install --no-shell)
+            if sudo -n true 2>/dev/null; then install+=(--with-deps); fi
+            "${install[@]}" chromium
+            chrome=$(node -p 'require(process.argv[1]).chromium.executablePath()' "$playwright/node_modules/playwright-core")
+            "$chrome" --version
+            echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o "$RUNNER_TEMP/google-chrome.asc"
+          sudo install -m 0644 "$RUNNER_TEMP/google-chrome.asc" /usr/share/keyrings/google-chrome.asc
+          # Scope the Chrome install to Google's signed channel and Ubuntu's HTTPS archive mirror.
+          . /etc/os-release
+          sources="$RUNNER_TEMP/chrome-install.list"
+          printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://azure.archive.ubuntu.com/ubuntu/ %s main restricted universe multiverse\n' \
+            "$VERSION_CODENAME" "$VERSION_CODENAME-updates" "$VERSION_CODENAME-security" "$VERSION_CODENAME-backports" > "$sources"
+          echo 'deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.asc] https://dl.google.com/linux/chrome/deb/ stable main' >> "$sources"
+          apt_sources=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${apt_sources[@]}" update --error-on=any
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get "${apt_sources[@]}" install -y --no-install-recommends google-chrome-stable
+      - name: Build browser assets
+        run: |
+          mix assets.setup && mix assets.build
+      - name: Exercise login and registration
+        run: |
+          mix ecto.create && mix ecto.migrate
+          node scripts/ci_browser.mjs
+          node scripts/browser_oidc.mjs
+
+  javascript:
+    name: Browser JavaScript contracts
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'javascript') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - run: node --test assets/js/*.test.mjs
+
+  tools:
+    name: Lint workflows
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'tools') }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Workflow, image recipe and workload contracts
+        run: |
+          python3 -B -m unittest discover -s scripts -p 'test_actions_*.py'
+          python3 -B -m unittest discover -s scripts -p 'test_container_*.py'
+          python3 -B -m unittest discover -s scripts -p 'test_workload_*.py'
+      - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+
+  elixir_sdk:
+    name: Elixir SDK source
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'elixir_sdk') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: sdk/elixir
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/arc-beam
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          key: sdk-v3-ubuntu24-${{ env.CI_ISOLATED_CACHE == 'true' && 'isolated' || runner.environment }}-${{ runner.arch }}-${{ hashFiles('.tool-versions', 'sdk/elixir/mix.lock', 'sdk/elixir/mix.exs') }}
+          path: |
+            sdk/elixir/deps
+            sdk/elixir/_build
+            sdk/elixir/priv/plts
+      - run: mix deps.get
+      - name: Audit SDK dependencies
+        run: mix deps.unlock --check-unused && mix hex.audit
+      - run: mix compile --warnings-as-errors
+      - run: mix format --check-formatted
+      - run: mix credo --strict
+      - run: mix docs --warnings-as-errors
+      - run: mix test --warnings-as-errors
+      - name: Enforce the SDK standard and challenge intent handling
+        run: |
+          test -s test/plumbline/standard.lock
+          mix plumbline.ci
+
+  python_sdk:
+    name: Python SDK source
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'python_sdk') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - name: Test the SDK with its optional adapter
+        working-directory: sdk/python
+        run: |
+          python -c 'import tomllib; p=tomllib.load(open("pyproject.toml","rb"))["project"]; print(*p["dependencies"], *p["optional-dependencies"]["openai-agents"], sep="\n")' > "$RUNNER_TEMP/sdk-requirements.txt"
+          python -m pip install -r "$RUNNER_TEMP/sdk-requirements.txt"
+          python -m unittest discover -s tests
+          python -c 'import ixway_doctor, ixway_observe, ixway_openai_agents, ixway_economics'
+
+  connect:
+    name: Harness Connect (Python ${{ matrix.python }})
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'connect') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ matrix.python }}
+      - working-directory: sdk/connect
+        run: python -m unittest discover -s tests
+
+  typescript:
+    name: TypeScript SDK source
+    needs: plan
+    if: ${{ contains(fromJSON(needs.plan.outputs.required), 'typescript') }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          # setup-node's key cannot carry the isolation switch; fork and Dependabot runs install cold.
+          cache: ${{ env.CI_ISOLATED_CACHE != 'true' && 'npm' || '' }}
+          cache-dependency-path: sdk/typescript/package-lock.json
+      - working-directory: sdk/typescript
+        run: npm ci && npm test
+
+  gate:
+    name: ${{ github.event.pull_request.draft && 'Draft checks' || 'PR / merge ready' }}
+    if: always()
+    needs: [plan, compile, audit, sobelow, architecture, credo, docs, ordinary, distributed, upgrade, timing, types, stress, browser, javascript, tools, elixir_sdk, python_sdk, connect, typescript]
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Require every selected result
+        env:
+          REQUIRED: ${{ needs.plan.outputs.required }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 scripts/ci_contract.py gate
+      - if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: merge-contract-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 30
+          if-no-files-found: error
+
+  compatibility:
+    name: ${{ github.event.pull_request.draft && 'Draft compatibility' || 'Fast suite' }}
+    needs: gate
+    if: always() && github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    steps:
+      - name: Apply the merge contract to the existing required check
+        env:
+          RESULT: ${{ needs.gate.result }}
+        run: test "$RESULT" = success

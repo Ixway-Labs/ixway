@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "provider": "typesafe",
+  "model": "jev-1.13.0",
+  "base_url": "https://api.typesafe.ai",
+  "residency": "cloud",
+  "credential": {"env": "JEV_API_KEY"},
+  "rates": {"input": "0.042", "output": "0", "source": "TypeSafe public model documentation checked 2026-10-01; verify before running"},
+  "reservation_usd": "0.01",
+  "calls_per_minute": 120,
+  "epoch": "extraction-pilot-2026-10-01"
+}

@@ -1,0 +1,6 @@
+Model version,Time horizon,average_score,Release date,Organization,Country,Training compute (FLOP),Training compute notes,CI_high,CI_low,Source,Source link,Notes,Time Horizon (80%),METR version,id
+claude-mythos-preview-early,1000.0,0.85,2026-04-07,Anthropic,United States of America,,,3000.0,500.0,https://example.test/time-horizons,,Synthetic row,180.0,METR-Horizon-v1.1,recSynthetic0101
+claude-opus-4-6_unknown,700.0,0.8,2026-02-05,Anthropic,United States of America,,,4000.0,300.0,,,Synthetic row,70.0,METR-Horizon-v1.1,recSynthetic0102
+gemini-3.1-pro-preview,400.0,0.75,2026-02-19,Google DeepMind,United States of America,,,700.0,250.0,https://example.test/time-horizons,,Synthetic row,90.0,METR-Horizon-v1.1,recSynthetic0103
+gpt-5.2-2025-12-11_high,350.0,0.75,2025-12-11,OpenAI,United States of America,,,850.0,200.0,,,Synthetic row,65.0,METR-Horizon-v1.1,recSynthetic0104
+gpt-5.3-codex,350.0,0.75,2026-02-05,OpenAI,United States of America,,,850.0,200.0,,,Synthetic row,55.0,METR-Horizon-v1.1,recSynthetic0105

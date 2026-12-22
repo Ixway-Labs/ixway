@@ -1,0 +1,68 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.retry_streak",
+  "title": "Repeated unsuccessful attempts",
+  "category": "retries",
+  "analysis_kind": "basic",
+  "evidence_level": "not_qualified",
+  "claim": "A bounded sequence contains repeated unsuccessful attempts; policy-compliant recovery may still be necessary.",
+  "measurement_scope": "One logical operation in one authorized agent/workflow, with attempt-layer identity.",
+  "existing_inputs": [
+    "Paired calls, is_error when known, request status and order",
+    "Gateway retry/attempt evidence when recorded",
+    "Eventual result and observed request usage"
+  ],
+  "extraction_inputs": [
+    "Call intent, surrounding summaries, session outcome and products"
+  ],
+  "additional_analysis": [
+    "Distinguish same-operation recovery from revised attempts and classify observed failure reason"
+  ],
+  "telemetry_gaps": [
+    "Provider transport retries, gateway retries and agent tool retries need distinct IDs",
+    "Actual retry timing, Retry-After/backoff policy and upstream recovery state may be missing"
+  ],
+  "candidate_method": "Collect consecutive failed-attempt candidates with explicit terminal state and attempt layer. Calibrate streak length per supported operation; do not ship a universal count-based waste threshold.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Error state, logical operation or execution clock is unknown",
+    "Historical transcript timestamps masquerade as attempt timing",
+    "Missing retry-policy evidence is required to judge the remedy"
+  ],
+  "legitimate_cases": [
+    "Rate-limit backoff followed by success",
+    "Transient network recovery",
+    "Tests repeated after a changed implementation",
+    "Bounded polling required by the service"
+  ],
+  "observed_metrics": [
+    "Attempts, known failures, eventual success/unknown, elapsed execution time when known",
+    "Unique billed request components for observed attempts"
+  ],
+  "avoidable_estimate": "Only the supported counterfactual retry policy can define avoidable attempts; include its possible failure/escalation costs.",
+  "verification": "Compare completion, recovery latency and request/tool load under a bounded revised policy; preserve legitimate retry-to-success cases.",
+  "recommendations": [
+    "Review repeated deterministic errors, clearer tool feedback and policy-aware retry bounds."
+  ],
+  "tradeoffs": [
+    "Earlier stopping can increase task failures.",
+    "Longer backoff can lower load while increasing latency."
+  ],
+  "overlaps": [
+    "ixway.repeated_call",
+    "ixway.suspected_loop",
+    "ixway.tool_result_replay"
+  ],
+  "validation_cases": [
+    "Repeated permanent error is a candidate, not automatically removable.",
+    "A 429 Retry-After sequence ending successfully is a control.",
+    "Unknown is_error cannot count as success or failure.",
+    "Nested retry layers never count one attempt twice."
+  ],
+  "source_refs": [
+    "retries",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

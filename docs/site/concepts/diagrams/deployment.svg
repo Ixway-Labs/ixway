@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 240">
+  <title>Deployment: one host runs ixway and Postgres; a cluster runs several ixway nodes on one Postgres</title>
+  <!-- Single host -->
+  <text class="d-text d-strong" x="4" y="16">Single host</text>
+  <text class="d-muted" x="96" y="16">the default</text>
+  <rect class="d-box" x="4" y="28" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="79" y="48" text-anchor="middle">ixway</text>
+  <text class="d-muted" x="79" y="66" text-anchor="middle">gateway and workers</text>
+  <line class="d-edge" x1="154" y1="52" x2="178" y2="52"/>
+  <polygon class="d-arrow" points="178,48 186,52 178,56"/>
+  <rect class="d-box" x="186" y="28" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="261" y="48" text-anchor="middle">Postgres</text>
+  <text class="d-muted" x="261" y="66" text-anchor="middle">all durable data</text>
+
+  <!-- Cluster -->
+  <text class="d-text d-strong" x="4" y="112">Cluster</text>
+  <text class="d-muted" x="66" y="112">nodes connected by libcluster</text>
+  <rect class="d-box" x="4" y="124" width="92" height="36" rx="6"/>
+  <text class="d-text d-strong" x="50" y="147" text-anchor="middle">ixway node</text>
+  <rect class="d-box" x="124" y="124" width="92" height="36" rx="6"/>
+  <text class="d-text d-strong" x="170" y="147" text-anchor="middle">ixway node</text>
+  <rect class="d-box" x="244" y="124" width="92" height="36" rx="6"/>
+  <text class="d-text d-strong" x="290" y="147" text-anchor="middle">ixway node</text>
+  <line class="d-edge" x1="96" y1="142" x2="124" y2="142"/>
+  <line class="d-edge" x1="216" y1="142" x2="244" y2="142"/>
+
+  <line class="d-edge" x1="50" y1="160" x2="50" y2="176"/>
+  <polygon class="d-arrow" points="46,176 54,176 50,184"/>
+  <line class="d-edge" x1="170" y1="160" x2="170" y2="176"/>
+  <polygon class="d-arrow" points="166,176 174,176 170,184"/>
+  <line class="d-edge" x1="290" y1="160" x2="290" y2="176"/>
+  <polygon class="d-arrow" points="286,176 294,176 290,184"/>
+
+  <rect class="d-key" x="4" y="184" width="332" height="48" rx="6"/>
+  <text class="d-text d-strong" x="170" y="204" text-anchor="middle">Postgres</text>
+  <text class="d-muted" x="170" y="222" text-anchor="middle">one database, shared by every node</text>
+</svg>

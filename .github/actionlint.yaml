@@ -1,0 +1,4 @@
+# Every job reads its runner from a repository variable or names a GitHub-hosted
+# label, so actionlint needs no custom runner labels.
+self-hosted-runner:
+  labels: []

@@ -1,0 +1,47 @@
+<!-- @dsCard group="Settings" height=600 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)}</style></head>
+<body>
+<details class="ix-group" open><summary><span class="ix-group-title">Gateway</span></summary>
+<form id="setting-gateway-admission-max_in_flight" phx-submit="save_setting" class="settings-row ix-setting" data-setting-row="" data-control="number"><input type="hidden" name="setting[key]" value="gateway.admission.max_in_flight"/><input type="hidden" name="setting[revision]" value="1"/><div class="ix-setting-main min-w-0 space-y-2"><div class="ix-setting-head"><label id="label-gateway-admission-max_in_flight" for="value-gateway-admission-max_in_flight" class="ix-setting-label">
+  Concurrent request limit
+</label><span class="ix-tag is-changed">changed</span><button type="button" class="btn btn-ghost btn-xs btn-square ml-auto" aria-label="More for Concurrent request limit" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div><p id="help-gateway-admission-max_in_flight" class="ix-setting-help !mt-1">
+      Refuse new requests at this node&#39;s limit. Existing streams continue. Accepts infinity.
+    </p><p id="changed-gateway-admission-max_in_flight" class="ix-setting-meta">
+      Changed <time datetime="2026-10-26T21:47:42Z" data-local-time="short" title="2026-10-26 21:47:42 UTC">Oct 26, 21:47 UTC</time> by ops@example.com
+    </p></div><div class="ix-setting-control"><div class="ix-setting-input "><div class="min-w-0 flex-1"><div class="ix-number"><div class="join"><button type="button" class="join-item btn btn-sm btn-square" data-step="-1" data-step-for="value-gateway-admission-max_in_flight" aria-label="Decrease">−</button><input type="number" id="value-gateway-admission-max_in_flight" name="setting[value]" value="" min="1" step="1" data-increment="1" inputmode="decimal" class="join-item input input-sm ix-number-input" aria-describedby="help-gateway-admission-max_in_flight"/><button type="button" class="join-item btn btn-sm btn-square" data-step="1" data-step-for="value-gateway-admission-max_in_flight" aria-label="Increase">+</button></div><span class="ix-unit">requests</span><label class="ix-none" for="value-gateway-admission-max_in_flight-none"><input type="hidden" name="setting[value_none]" value="false"/><input type="checkbox" id="value-gateway-admission-max_in_flight-none" name="setting[value_none]" value="true" checked="" class="checkbox checkbox-sm"/>
+  No limit
+</label></div></div><button class="btn btn-sm">
+        Save
+      </button></div><span class="ix-setting-dirty">● unsaved</span></div><div id="history-gateway-admission-max_in_flight" class="ix-details ix-history hidden"><p class="ix-label">History</p><ol><li id="history-gateway-admission-max_in_flight-5ab61a5d-97be-49c4-8fb8-dab7d44b2030" class="ix-history-row"><span class="ix-history-when"><time datetime="2026-10-26T21:47:42Z" data-local-time="short" title="2026-10-26 21:47:42 UTC">Oct 26, 21:47 UTC</time></span><span class="ix-history-who">ops@example.com</span><span class="ix-history-values">
+          
+            default → No limit
+          
+        </span><span class="ix-history-current">
+          current
+        </span></li></ol></div></form>
+<form id="setting-gateway-max_capture_bytes" phx-submit="save_setting" class="settings-row ix-setting" data-setting-row="" data-control="bytes"><input type="hidden" name="setting[key]" value="gateway.max_capture_bytes"/><input type="hidden" name="setting[revision]" value="0"/><div class="ix-setting-main min-w-0 space-y-2"><div class="ix-setting-head"><label id="label-gateway-max_capture_bytes" for="value-gateway-max_capture_bytes" class="ix-setting-label">
+  Capture limit (bytes)
+</label></div><p id="help-gateway-max_capture_bytes" class="ix-setting-help !mt-1">
+      Larger bodies keep metadata only; captured bodies are never truncated.
+    </p></div><div class="ix-setting-control"><div class="ix-setting-input "><div class="min-w-0 flex-1"><div class="ix-scaled"><div class="join"><input type="number" id="value-gateway-max_capture_bytes" name="setting[value]" value="4" min="0.0" step="any" data-base-min="1" inputmode="decimal" disabled="" class="join-item input input-sm ix-number-input" aria-describedby="help-gateway-max_capture_bytes blocked-gateway-max_capture_bytes"/><select id="value-gateway-max_capture_bytes-unit" name="setting[value_unit]" aria-label="Unit" data-unit-for="value-gateway-max_capture_bytes" disabled="" class="join-item select select-sm ix-unit-select"><option value="B" data-factor="1">
+        bytes
+      </option><option value="KiB" data-factor="1024">
+        KiB
+      </option><option value="MiB" data-factor="1048576" selected="">
+        MiB
+      </option><option value="GiB" data-factor="1073741824">
+        GiB
+      </option></select></div></div></div><button class="btn btn-sm" disabled="">
+        Save
+      </button></div><p id="blocked-gateway-max_capture_bytes" class="ix-setting-blocked"><span class="hero-lock-closed size-3.5"></span>Needs Gateway configuration
+    </p><span class="ix-setting-dirty">● unsaved</span></div></form>
+<form id="setting-observe-capture_compression" phx-submit="save_setting" class="settings-row ix-setting" data-setting-row="" data-control="toggle"><input type="hidden" name="setting[key]" value="observe.capture_compression"/><input type="hidden" name="setting[revision]" value="0"/><div class="ix-setting-main min-w-0 space-y-2"><div class="ix-setting-head"><label id="label-observe-capture_compression" for="value-observe-capture_compression" class="ix-setting-label">
+  Compress captured bodies
+</label></div><p id="help-observe-capture_compression" class="ix-setting-help !mt-1">
+      Losslessly reduce retained body storage. Enabled by default; does not enable body capture.
+    </p></div><div class="ix-setting-control"><div class="ix-setting-input "><div class="min-w-0 flex-1"><span class="ix-switch"><input type="hidden" name="setting[value]" value="false"/><input type="checkbox" id="value-observe-capture_compression" name="setting[value]" value="true" role="switch" checked="" class="toggle" aria-describedby="help-observe-capture_compression"/></span></div><button class="btn btn-sm">
+        Save
+      </button></div><span class="ix-setting-dirty">● unsaved</span></div></form>
+</details>
+</body></html>

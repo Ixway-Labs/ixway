@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 264">
+  <title>A session holds agents, each agent's thread holds turns, and each turn holds requests</title>
+  <!-- Session -->
+  <rect class="d-box" x="4" y="4" width="332" height="256" rx="6"/>
+  <text class="d-text d-strong" x="16" y="24">Session</text>
+  <text class="d-muted" x="324" y="24" text-anchor="end">one conversation</text>
+
+  <!-- Main agent and its thread -->
+  <rect class="d-box" x="16" y="36" width="308" height="160" rx="6"/>
+  <text class="d-text d-strong" x="28" y="56">Main agent</text>
+  <text class="d-muted" x="312" y="56" text-anchor="end">its own thread</text>
+
+  <!-- A turn: one prompt, many requests -->
+  <rect class="d-key" x="28" y="68" width="284" height="76" rx="6"/>
+  <text class="d-text d-strong" x="40" y="88">Turn</text>
+  <text class="d-muted" x="300" y="88" text-anchor="end">your prompt and the work after it</text>
+  <rect class="d-box" x="40" y="100" width="59" height="32" rx="4"/>
+  <text class="d-text" x="69.5" y="121" text-anchor="middle">Request</text>
+  <rect class="d-box" x="107" y="100" width="59" height="32" rx="4"/>
+  <text class="d-text" x="136.5" y="121" text-anchor="middle">Request</text>
+  <rect class="d-box" x="174" y="100" width="59" height="32" rx="4"/>
+  <text class="d-text" x="203.5" y="121" text-anchor="middle">Request</text>
+  <rect class="d-box" x="241" y="100" width="59" height="32" rx="4"/>
+  <text class="d-text" x="270.5" y="121" text-anchor="middle">Request</text>
+
+  <rect class="d-box" x="28" y="152" width="284" height="32" rx="6"/>
+  <text class="d-text d-strong" x="40" y="173">Turn</text>
+  <text class="d-muted" x="300" y="173" text-anchor="end">the next prompt</text>
+
+  <!-- A subagent: inside the same session -->
+  <rect class="d-quiet" x="16" y="204" width="308" height="44" rx="6"/>
+  <text class="d-text d-strong" x="28" y="222">Subagent</text>
+  <text class="d-muted" x="28" y="238">its own thread and turns, in the same session</text>
+</svg>

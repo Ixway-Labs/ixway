@@ -1,0 +1,2086 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ixway:management:v1",
+  "title": "Ixway single-installation management v1",
+  "description": "Discovery capability usage_dispatch_custody:1 identifies the optional UsagePolicy.commit_dispatch/2 boundary before downstream execution. Custody storage, recovery policy and opaque control documents belong to the configured deployment; standalone core remains unchanged. storage_restore_fence:1 identifies the deployment-only offline Installation.Restore contract and optional boot epoch/generation pins, not an HTTP mutation. runtime_lifecycle:1 exposes node-incarnation-bound pre-stop intent and status, with separately scoped runtime:read/runtime:write assertions. A committed intent is not a completed drain or proof a provider task stopped. runtime_metrics:1 adds optional, off-path, boot-bound workload windows; unavailable probes are errors, never idle samples. scoped_runtime_metrics:2 returns separate boot and database samples with explicit missing measurements. tenant_runtime_metrics:1 defines the optional trusted-composition tenant diagnostics route. Diagnostics do not authorize financial or recovery effects.",
+  "$defs": {
+    "trust": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/trust_v1"
+        },
+        {
+          "$ref": "#/$defs/trust_v2"
+        }
+      ]
+    },
+    "bootstrap_request": {
+      "type": "object",
+      "properties": {
+        "installation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "operation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "expected_revision": {
+          "const": 0
+        },
+        "trust": {
+          "$ref": "#/$defs/trust"
+        }
+      },
+      "required": [
+        "installation_id",
+        "operation_id",
+        "expected_revision",
+        "trust"
+      ],
+      "additionalProperties": false
+    },
+    "bootstrap_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "installation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "authority_epoch": {
+          "const": 1
+        }
+      },
+      "required": [
+        "operation_id",
+        "status",
+        "installation_id",
+        "authority_epoch"
+      ],
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "installation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "authority_epoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "placement_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "schema_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "installation_id",
+        "authority_epoch",
+        "placement_generation",
+        "version",
+        "schema_revision",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "operation_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "receipts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "epoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "request_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "result": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "epoch",
+              "kind",
+              "request_sha256",
+              "result"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "operation_id",
+        "receipts"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "details": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "type",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "directory_bind_request": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "directory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "client_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "initial_owner": {
+          "type": "boolean"
+        },
+        "expected_revision": {
+          "const": 0
+        }
+      },
+      "required": [
+        "operation_id",
+        "directory_id",
+        "issuer",
+        "subject",
+        "client_id",
+        "email",
+        "initial_owner",
+        "expected_revision"
+      ],
+      "additionalProperties": false
+    },
+    "directory_revoke_request": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "directory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "operation_id",
+        "directory_id",
+        "expected_revision"
+      ],
+      "additionalProperties": false
+    },
+    "directory_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "directory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "identity_status": {
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        }
+      },
+      "required": [
+        "operation_id",
+        "status",
+        "directory_id",
+        "user_id",
+        "revision",
+        "identity_status"
+      ],
+      "additionalProperties": false
+    },
+    "authority_challenge": {
+      "type": "object",
+      "properties": {
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "authority_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "placement_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "challenge": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "max_validity_ms": {
+          "const": 55000
+        }
+      },
+      "required": [
+        "installation_id",
+        "authority_epoch",
+        "placement_generation",
+        "node_instance",
+        "challenge",
+        "max_validity_ms"
+      ],
+      "additionalProperties": false
+    },
+    "authority_principal": {
+      "type": "object",
+      "properties": {
+        "directory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "binding_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "membership_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "eligible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "directory_id",
+        "binding_revision",
+        "membership_generation",
+        "session_epoch",
+        "eligible"
+      ],
+      "additionalProperties": false
+    },
+    "authority_request": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "authority_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "placement_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "challenge": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issued_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expires_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "security_eligible": {
+          "type": "boolean"
+        },
+        "inference_allowed": {
+          "type": "boolean"
+        },
+        "principals": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/authority_principal"
+          }
+        },
+        "ownership": {
+          "$ref": "#/$defs/ownership_projection"
+        }
+      },
+      "required": [
+        "operation_id",
+        "installation_id",
+        "authority_epoch",
+        "placement_generation",
+        "node_instance",
+        "challenge",
+        "revision",
+        "issued_at_ms",
+        "expires_at_ms",
+        "security_eligible",
+        "inference_allowed",
+        "principals"
+      ],
+      "additionalProperties": false
+    },
+    "authority_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expires_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "ownership": {
+          "$ref": "#/$defs/ownership_result"
+        }
+      },
+      "required": [
+        "operation_id",
+        "status",
+        "installation_id",
+        "revision",
+        "expires_at_ms",
+        "node_instance"
+      ],
+      "additionalProperties": false
+    },
+    "owner_grant": {
+      "type": "object",
+      "properties": {
+        "grant_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "directory_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "membership_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        }
+      },
+      "required": [
+        "grant_id",
+        "directory_id",
+        "membership_generation"
+      ],
+      "additionalProperties": false
+    },
+    "ownership_projection": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "grants": {
+          "type": "array",
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/owner_grant"
+          }
+        }
+      },
+      "required": [
+        "revision",
+        "grants"
+      ],
+      "additionalProperties": false
+    },
+    "ownership_result": {
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "effective_grants": {
+          "type": "array",
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/owner_grant"
+          }
+        },
+        "access_changed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "revision",
+        "effective_grants",
+        "access_changed"
+      ],
+      "additionalProperties": false
+    },
+    "identity_policy_request": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775806
+        },
+        "mode": {
+          "enum": [
+            "optional",
+            "required"
+          ]
+        },
+        "connection": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:-]{1,160}$"
+        }
+      },
+      "required": [
+        "operation_id",
+        "expected_revision",
+        "mode",
+        "connection"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "required"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "connection": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "identity_policy_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mode": {
+          "enum": [
+            "optional",
+            "required"
+          ]
+        },
+        "connection": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:-]{1,160}$"
+        },
+        "minimum_auth_time": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "operation_id",
+        "status",
+        "revision",
+        "mode",
+        "connection",
+        "minimum_auth_time"
+      ],
+      "additionalProperties": false
+    },
+    "usage_receipt_ack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "usage_acknowledge": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "receipts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/usage_receipt_ack"
+          }
+        }
+      },
+      "required": [
+        "operation_id",
+        "receipts"
+      ],
+      "additionalProperties": false
+    },
+    "usage_control": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "operation_id",
+        "action",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "usage_receipt_payload": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "key_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "user_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "application_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "custody_kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "internal": {
+          "type": "boolean"
+        },
+        "requested_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string"
+        },
+        "input_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "permit": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "ledger_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "key_id",
+        "user_id",
+        "application_id",
+        "custody_kind",
+        "internal",
+        "requested_at",
+        "completed_at",
+        "status",
+        "input_tokens",
+        "output_tokens",
+        "complete",
+        "permit",
+        "ledger_hash"
+      ],
+      "additionalProperties": false
+    },
+    "usage_receipts": {
+      "type": "object",
+      "properties": {
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "receipts": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "properties": {
+              "payload": {
+                "$ref": "#/$defs/usage_receipt_payload"
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "payload",
+              "digest"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "policy": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Optional deployment-owned payload-free state, bounded to 16384 encoded bytes."
+        }
+      },
+      "required": [
+        "installation_id",
+        "receipts",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "usage_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "const": "committed"
+        }
+      },
+      "required": [
+        "operation_id",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "usage_control_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "operation_id",
+        "status",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "runtime_drain_request": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deadline_ms": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "operation_id",
+        "node_instance",
+        "deadline_ms"
+      ],
+      "additionalProperties": false
+    },
+    "runtime_status": {
+      "type": "object",
+      "properties": {
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "idle",
+            "draining",
+            "complete",
+            "unconfirmed"
+          ]
+        },
+        "admission_closed": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "active_requests": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "running_jobs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "observations_flushed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "usage_policy_drained": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "installation_id",
+        "node_instance",
+        "operation_id",
+        "deadline_ms",
+        "phase",
+        "admission_closed",
+        "complete",
+        "active_requests",
+        "running_jobs",
+        "observations_flushed",
+        "usage_policy_drained"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "phase": {
+                "const": "complete"
+              },
+              "admission_closed": {
+                "const": true
+              },
+              "active_requests": {
+                "const": 0
+              },
+              "running_jobs": {
+                "const": 0
+              },
+              "observations_flushed": {
+                "const": true
+              },
+              "usage_policy_drained": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "runtime_drain_result": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "deadline_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "const": "committed"
+        }
+      },
+      "required": [
+        "operation_id",
+        "node_instance",
+        "deadline_ms",
+        "installation_id",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "tenant_runtime_metrics": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "cell_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "tenant": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "storage_era": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "authority_epoch": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "placement_generation": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "id",
+            "storage_era",
+            "authority_epoch",
+            "placement_generation"
+          ],
+          "additionalProperties": false
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "routing": {
+          "type": "object",
+          "properties": {
+            "control_rows": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "tariff_imports": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "control_rows",
+            "tariff_imports"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "cell_id",
+        "node_instance",
+        "tenant",
+        "observed_at_ms",
+        "routing"
+      ],
+      "additionalProperties": false
+    },
+    "scoped_runtime_metrics": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "boot": {
+          "type": "object",
+          "properties": {
+            "node_instance": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "profile_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "observed_at_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cpu_budget_millis": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 64000
+            },
+            "memory_budget_bytes": {
+              "type": "integer",
+              "minimum": 134217728,
+              "maximum": 274877906944
+            },
+            "window_ms": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 25000,
+              "maximum": 35000
+            },
+            "cpu_permille": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "memory_permille": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "streams": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "rps": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "run_queue": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "observation_backlog": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "sql_queue_ms": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "beam_memory_bytes": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "beam_process_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1000000000000
+            }
+          },
+          "required": [
+            "node_instance",
+            "profile_id",
+            "observed_at_ms",
+            "cpu_budget_millis",
+            "memory_budget_bytes",
+            "window_ms",
+            "cpu_permille",
+            "memory_permille",
+            "streams",
+            "rps",
+            "run_queue",
+            "observation_backlog",
+            "sql_queue_ms",
+            "beam_memory_bytes",
+            "beam_process_count"
+          ],
+          "additionalProperties": false
+        },
+        "database": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "database_instance": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "observed_at_ms": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "job_backlog": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            }
+          },
+          "required": [
+            "database_instance",
+            "observed_at_ms",
+            "job_backlog"
+          ],
+          "additionalProperties": false
+        },
+        "tenant": {
+          "const": null
+        }
+      },
+      "required": [
+        "schema_version",
+        "installation_id",
+        "boot",
+        "database",
+        "tenant"
+      ],
+      "additionalProperties": false
+    },
+    "runtime_metrics": {
+      "type": "object",
+      "properties": {
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "streams": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "rps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "run_queue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "observation_backlog": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "job_backlog": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "sql_queue_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000000
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "window_ms": {
+          "type": "integer",
+          "minimum": 25000,
+          "maximum": 35000
+        },
+        "cpu_budget_millis": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 64000
+        },
+        "memory_budget_bytes": {
+          "type": "integer",
+          "minimum": 134217728,
+          "maximum": 274877906944
+        },
+        "cpu_permille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "memory_permille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "observed_at_ms",
+        "streams",
+        "rps",
+        "run_queue",
+        "observation_backlog",
+        "job_backlog",
+        "sql_queue_ms",
+        "installation_id",
+        "node_instance",
+        "profile_id",
+        "window_ms",
+        "cpu_budget_millis",
+        "memory_budget_bytes",
+        "cpu_permille",
+        "memory_permille"
+      ],
+      "additionalProperties": false
+    },
+    "trust_v1": {
+      "type": "object",
+      "properties": {
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "kty": {
+                "const": "EC"
+              },
+              "crv": {
+                "const": "P-256"
+              },
+              "kid": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "x": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 43
+              },
+              "y": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 43
+              },
+              "alg": {
+                "const": "ES256"
+              },
+              "use": {
+                "const": "sig"
+              },
+              "key_ops": {
+                "const": [
+                  "verify"
+                ]
+              }
+            },
+            "required": [
+              "kty",
+              "crv",
+              "kid",
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "scopes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "capabilities:read",
+              "operations:read",
+              "directory:write",
+              "authority:write",
+              "usage:read",
+              "usage:write",
+              "runtime:read",
+              "runtime:write"
+            ]
+          }
+        }
+      },
+      "required": [
+        "issuer",
+        "subject",
+        "keys",
+        "scopes"
+      ],
+      "additionalProperties": false
+    },
+    "trust_v2": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "principals": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/trust_v1"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "principals"
+      ]
+    },
+    "authority_manifest_page": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "authority_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "placement_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "page_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "page_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "principals": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/authority_principal"
+          }
+        }
+      },
+      "required": [
+        "operation_id",
+        "installation_id",
+        "authority_epoch",
+        "placement_generation",
+        "revision",
+        "manifest_sha256",
+        "page_index",
+        "page_count",
+        "principals"
+      ]
+    },
+    "authority_manifest_discard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "authority_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "placement_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "operation_id",
+        "installation_id",
+        "authority_epoch",
+        "placement_generation",
+        "manifest_sha256"
+      ]
+    },
+    "authority_manifest_request": {
+      "type": "object",
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "authority_epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "placement_generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "challenge": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issued_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expires_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "security_eligible": {
+          "type": "boolean"
+        },
+        "inference_allowed": {
+          "type": "boolean"
+        },
+        "ownership": {
+          "$ref": "#/$defs/ownership_projection"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "operation_id",
+        "installation_id",
+        "authority_epoch",
+        "placement_generation",
+        "node_instance",
+        "challenge",
+        "revision",
+        "issued_at_ms",
+        "expires_at_ms",
+        "security_eligible",
+        "inference_allowed",
+        "manifest_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "authority_manifest_stage_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "pages_staged": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "principal_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1024
+        }
+      },
+      "required": [
+        "operation_id",
+        "installation_id",
+        "manifest_sha256",
+        "status",
+        "revision",
+        "complete",
+        "pages_staged",
+        "principal_count"
+      ]
+    },
+    "authority_manifest_discard_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "status": {
+          "const": "committed"
+        },
+        "discarded": {
+          "const": true
+        }
+      },
+      "required": [
+        "operation_id",
+        "installation_id",
+        "manifest_sha256",
+        "status",
+        "discarded"
+      ]
+    },
+    "observation_durability_scope": {
+      "type": "object",
+      "properties": {
+        "expected": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirmed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "not_requested",
+            "missing",
+            "unconfirmed"
+          ]
+        }
+      },
+      "required": [
+        "expected",
+        "confirmed",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "observation_durability": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "loss",
+            "unconfirmed"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverage_epoch": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "accepted_high_water_mark": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "emitted_high_water_mark": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "processing_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "wal_flushed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ledger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/observation_durability_scope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usage_receipts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/observation_durability_scope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_capture": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "expected": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9223372036854775807
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "confirmed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9223372036854775807
+                },
+                "status": {
+                  "enum": [
+                    "confirmed",
+                    "not_requested",
+                    "missing",
+                    "unconfirmed"
+                  ]
+                },
+                "coverage": {
+                  "const": "rows_and_chunk_references"
+                }
+              },
+              "required": [
+                "expected",
+                "confirmed",
+                "status",
+                "coverage"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "optional_storage": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "const": "not_covered"
+                },
+                "failure_events": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9223372036854775807
+                }
+              },
+              "required": [
+                "status",
+                "failure_events"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dropped": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "degraded": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "status",
+        "reason",
+        "coverage_epoch",
+        "accepted_high_water_mark",
+        "emitted_high_water_mark",
+        "processing_complete",
+        "wal_flushed",
+        "ledger",
+        "usage_receipts",
+        "raw_capture",
+        "optional_storage",
+        "dropped",
+        "degraded"
+      ],
+      "additionalProperties": false
+    },
+    "runtime_durability": {
+      "type": "object",
+      "properties": {
+        "installation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "node_instance": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_ms": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "idle",
+            "draining",
+            "complete",
+            "unconfirmed"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "processing_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "durability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/observation_durability"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "installation_id",
+        "node_instance",
+        "operation_id",
+        "deadline_ms",
+        "phase",
+        "complete",
+        "processing_complete",
+        "durability"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

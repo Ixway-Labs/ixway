@@ -1,0 +1,13 @@
+include: runtime.yaml
+contents:
+  packages:
+    - build-base
+    # Compile the EXLA NIF against the locked XLA headers with Clang.
+    - clang-23
+    - erlang-29-dev=29.2-r0
+    - git
+    - go-1.27=1.27.4-r0
+accounts:
+  run-as: root
+environment:
+  CXX: /usr/lib/llvm-23/bin/clang++

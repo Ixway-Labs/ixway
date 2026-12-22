@@ -1,0 +1,39 @@
+<!-- @dsCard group="Settings" height=760 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .stack{display:grid;gap:16px}</style></head>
+<body><div class="stack">
+<section class="ix-panel"><div class="ix-panel-body">
+<div class="ix-panel-title">What this profile did · last 7 days</div>
+<ol class="ix-pipeline">
+<li class="ix-pipeline-step"><span class="ix-pipeline-label">Named by</span><span class="ix-pipeline-n">12,480</span><span class="ix-pipeline-sub">The key's default 9,102</span></li>
+<li class="ix-pipeline-step"><span class="ix-pipeline-label">Candidates</span><span class="ix-pipeline-n">6</span><span class="ix-pipeline-sub">excluded on 312</span></li>
+<li class="ix-pipeline-step is-warn"><span class="ix-pipeline-label">Strategy</span><span class="ix-pipeline-n">0</span><span class="ix-pipeline-sub">decided</span><span class="ix-pipeline-sub">fell back 1,614: no cached verdict yet</span></li>
+<li class="ix-pipeline-step"><span class="ix-pipeline-label">Dispatched</span><span class="ix-pipeline-n">12,480</span><span class="ix-pipeline-sub">qwen3-coder:30b 7,940</span></li>
+</ol></div></section>
+<div class="ix-options is-row">
+<label class="ix-option"><input type="radio" name="s" checked><b>Stage</b><span>Scores the request's tool history.</span><span><span class="badge badge-sm ix-badge badge-success ix-badge-ok">Available</span></span></label>
+<label class="ix-option"><input type="radio" name="s"><b>Live</b><span>Fastest or cheapest model by recent measurement.</span><span><span class="badge badge-sm ix-badge badge-warning ix-badge-warn">Needs setup</span></span><span>4 of 6 models have no recent latency samples here.</span></label>
+<label class="ix-option"><input type="radio" name="s"><b>Classifier</b><span>A judge forecasts whether the cheaper class can finish the task.</span><span><span class="badge badge-sm ix-badge badge-info ix-badge-info">Available with limits</span> <span class="badge badge-sm ix-badge badge-ghost ix-badge-neutral">experimental</span></span></label>
+</div>
+<div class="ix-bands">
+<div class="ix-band is-below"><div class="ix-band-head"><span class="ix-band-name">Light</span><span class="ix-band-role">not used: below minimum</span></div>
+<ol class="ix-targets ix-band-models"><li class="ix-band-empty">No Light model.</li></ol></div>
+<div class="ix-floor"><span class="ix-floor-label">Minimum quality</span><div class="join ix-segmented"><input type="radio" class="join-item btn btn-sm" aria-label="Light" name="f"><input type="radio" class="join-item btn btn-sm" aria-label="Standard" name="f" checked><input type="radio" class="join-item btn btn-sm" aria-label="Frontier" name="f"></div></div>
+<div class="ix-band"><div class="ix-band-head"><span class="ix-band-name">Standard</span><span class="ix-band-role is-role">starts on</span></div>
+<ol class="ix-targets ix-band-models"><li class="ix-target"><span class="ix-grip">⋮⋮</span><span class="ix-rank" data-rank="1"></span><span class="ix-tname">gpu-box / qwen3-coder:30b<span class="ix-tsub">local <span class="ix-fact">· enabled</span> <span class="ix-fact is-warn">· unpriced</span> <span class="ix-fact">· 380 ms first byte</span></span></span><span class="ix-moves"><button aria-label="Move earlier">↑</button><button aria-label="Move later">↓</button></span></li></ol></div>
+<div class="ix-band"><div class="ix-band-head"><span class="ix-band-name">Frontier</span><span class="ix-band-role is-role">escalates to</span></div>
+<ol class="ix-targets ix-band-models"><li class="ix-target"><span class="ix-grip">⋮⋮</span><span class="ix-rank" data-rank="2"></span><span class="ix-tname">anthropic / claude-opus-5-5<span class="ix-tsub">cloud <span class="ix-fact">· enabled</span> <span class="ix-fact">· priced</span> <span class="ix-fact">· 1900 ms first byte</span></span></span><span class="ix-moves"><button aria-label="Move earlier">↑</button><button aria-label="Move later">↓</button></span></li></ol></div>
+</div>
+<div class="ix-field" style="display:grid;gap:12px">
+<span class="label">Tasks</span>
+<div style="display:grid;gap:8px;padding:12px;border:1px solid var(--base-300);border-radius:var(--radius-box)">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;justify-content:space-between"><div style="display:grid;gap:8px;grid-template-columns:10rem minmax(0,1fr);flex:1"><input class="input input-sm font-mono" value="architecture"><input class="input input-sm" value="Designing systems, weighing trade-offs, planning large changes."></div><span class="badge badge-sm ix-badge badge-success ix-badge-ok">Ready</span></div>
+<ol class="ix-targets ix-band-models"><li class="ix-target"><span class="ix-grip">⋮⋮</span><span class="ix-rank" data-rank="1"></span><span class="ix-tname">anthropic / claude-opus-5-5<span class="ix-tsub">cloud <span class="ix-fact">· enabled</span> <span class="ix-fact">· priced</span></span></span><span class="ix-moves"><button aria-label="Move earlier">↑</button><button aria-label="Move later">↓</button><button aria-label="Remove">✕</button></span></li></ol>
+</div>
+<div style="display:grid;gap:8px;padding:12px;border:1px solid var(--base-300);border-radius:var(--radius-box)">
+<div style="display:flex;gap:8px;justify-content:space-between"><b>Sub-agent requests</b><span class="badge badge-sm ix-badge badge-warning ix-badge-warn">Needs a fix</span></div>
+<p class="ix-readiness-needs">Task subagent needs at least one target.</p>
+<ol class="ix-targets ix-band-models"><li class="ix-band-empty">No model yet.</li></ol>
+</div>
+</div>
+</div></body></html>

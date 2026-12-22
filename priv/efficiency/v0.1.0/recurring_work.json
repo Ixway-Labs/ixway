@@ -1,0 +1,76 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.recurring_work",
+  "title": "Recurring work suitable for reuse",
+  "category": "reusable_work",
+  "analysis_kind": "advanced",
+  "evidence_level": "not_qualified",
+  "claim": "Comparable recurring tasks may support a reusable script, skill or workflow; similar summaries alone do not establish equivalence.",
+  "measurement_scope": "Explicit authorized project/workflow cohort, with person/team/org views derived from permissions rather than context names.",
+  "existing_inputs": [
+    "Exact recurrence and existing Intel cluster members/generation",
+    "Task boundaries, observed outputs and request/turn cost joins",
+    "Harness, environment and workflow revisions when recorded"
+  ],
+  "extraction_inputs": [
+    "Session purpose, turn summaries/activity/domain/keywords",
+    "Provenance-bearing work context",
+    "Work-product kinds, outcomes, coverage and truncation"
+  ],
+  "additional_analysis": [
+    "Determine task equivalence, changing inputs, exception paths and replacement feasibility",
+    "Compare representative members and counterexamples"
+  ],
+  "telemetry_gaps": [
+    "Generic plan/status boundaries may not represent user tasks",
+    "Cross-session resource identity and hidden manual work may be missing",
+    "Maintenance effort and replacement execution costs need explicit estimates"
+  ],
+  "candidate_method": "Use supported exact recurrence and existing label/cluster cohorts for discovery. Reject generic harness-boundary clusters as task evidence. A reusable-work assessment must cite representative members, variations and exceptions without exporting unauthorized content.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Cohort is formed only from generic summary/status language",
+    "Unsupported reminder filtering or ambiguous task boundaries",
+    "Insufficient outcome or environment comparability",
+    "Cross-project membership cannot be safely disclosed"
+  ],
+  "legitimate_cases": [
+    "Recurring tasks intentionally require fresh judgment",
+    "Compliance or human review must recur",
+    "Same template has materially different requirements",
+    "Independent teams need separate permissions or environments"
+  ],
+  "observed_metrics": [
+    "Distinct comparable tasks, sessions and time window",
+    "Coverage and exceptions, not just a similarity score",
+    "Observed cost per task when task-level allocation is supported"
+  ],
+  "avoidable_estimate": "Price a concrete replacement including build, maintenance, execution, exceptions and review. Existing inference-debt projections are hypotheses, not verified net savings.",
+  "verification": "Run the replacement on held-out complete tasks across environments and exceptions; compare outcome, total cost and failure recovery.",
+  "recommendations": [
+    "Prototype a narrowly scoped script, skill or reusable workflow for a reviewed recurring task."
+  ],
+  "tradeoffs": [
+    "Automation requires maintenance and may fail on uncommon variations.",
+    "A skill can improve consistency without reducing every task's tokens."
+  ],
+  "overlaps": [
+    "ixway.suspected_loop",
+    "ixway.model_effort_mismatch",
+    "ixway.tool_result_oversupply"
+  ],
+  "validation_cases": [
+    "Same user task with parameter variation forms a grounded candidate.",
+    "Generic status/summarization messages do not create a task-equivalence claim.",
+    "Keep whole sessions/workflows out of both tuning and held-out cohorts.",
+    "Same-name workspaces never authorize a cross-project join."
+  ],
+  "source_refs": [
+    "advanced-tools",
+    "trace-insights",
+    "corpus-discovery",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

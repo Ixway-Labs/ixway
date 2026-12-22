@@ -1,0 +1,80 @@
+/* ── daisyUI skin ─────────────────────────────────────────────────────
+   Restyles the daisyUI classes ixway's templates already use (btn ×451,
+   badge ×474, table ×429, input ×413, alert ×110 …) so existing HEEx and the
+   tests that assert on those classes keep working. Unlayered on purpose,
+   like the rest of app.css: daisyUI emits into `@layer daisyui.*`, and an
+   unlayered rule outranks every layer. */
+
+/* Type */
+.btn { font-weight: 700; letter-spacing: .01em; --btn-shadow: none; --btn-noise: none; }
+.btn-sm { --fontsize: 0.8125rem; }
+.btn-xs { --fontsize: 0.75rem; }
+.badge { font-size: 0.8125rem; font-weight: 600; }
+.badge-sm, .badge-xs { font-size: 0.75rem; }          /* 12px floor: nothing smaller */
+.table { font-size: 0.875rem; }
+.menu, .tab { font-size: 0.9375rem; }
+.font-mono, code, kbd, pre, samp { font-family: var(--font-mono); }
+
+/* Labels: table heads become mono uppercase eyebrows */
+.table :where(thead, tfoot) th {
+  font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--base-content-muted); background: var(--base-150);
+}
+.table :where(thead) { border-bottom: var(--border) solid var(--color-base-300); }
+.table :where(td) { font-variant-numeric: tabular-nums; }
+.table-zebra tbody tr:nth-child(even) { background-color: color-mix(in oklab, var(--base-150) 55%, var(--color-base-100)); }
+
+/* Buttons. The default <.button> is `btn-primary btn-soft`; in Telemetry the
+   un-varianted button is the neutral secondary, so soft primary is restyled
+   to that rather than a lime tint. Solid primary in light keeps an ink edge
+   because lime is 1.3:1 on white. */
+.btn-primary.btn-soft { --btn-bg: var(--color-base-100); --btn-border: var(--line-strong); color: var(--color-base-content); }
+.btn-primary.btn-soft:hover { --btn-bg: var(--base-150); }
+.btn-outline { --btn-border: var(--line-strong); }
+[data-theme="light"] .btn-primary:not(.btn-soft, .btn-outline, .btn-ghost, .btn-link) { --btn-border: var(--color-base-content); }
+[data-theme="light"] .btn-primary:is(.btn-outline, .btn-ghost, .btn-link) { color: var(--primary-text); }
+
+/* Lime is never text on white */
+[data-theme="light"] :is(.text-primary, .link-primary, .text-accent) { color: var(--primary-text); }
+[data-theme="light"] .badge-primary { border-color: var(--color-base-content); }
+[data-theme="light"] .badge-primary:is(.badge-soft, .badge-outline, .badge-ghost) { color: var(--primary-text); border-color: color-mix(in oklab, var(--primary-text) 40%, var(--color-base-100)); }
+[data-theme="light"] .bg-primary\/10, [data-theme="light"] .bg-primary\/5 { background-color: color-mix(in oklab, var(--color-base-content) 6%, var(--color-base-100)); }
+
+/* Alerts become notices: a tinted surface with a coloured edge, text stays
+   base-content. Filled amber/red blocks shout over the data. */
+.alert { --alert-border-color: var(--color-base-300); background-color: var(--base-150); color: var(--color-base-content); box-shadow: none; background-image: none; }
+.alert:is(.alert-info, .alert-success, .alert-warning, .alert-error) {
+  color: var(--color-base-content);
+  background-color: color-mix(in oklab, var(--alert-color) 9%, var(--color-base-100));
+}
+.alert:is(.alert-info, .alert-success, .alert-warning, .alert-error) > [class*="hero-"] { color: var(--alert-color); }
+[data-theme="light"] .alert:is(.alert-info, .alert-success, .alert-warning, .alert-error) > [class*="hero-"] { color: var(--alert-text, var(--alert-color)); }
+
+/* Fields */
+.input, .select, .textarea { background-color: var(--base-150); --input-color: var(--line-strong); }
+[data-theme="light"] :is(.input, .select, .textarea) { background-color: var(--color-base-100); --input-color: var(--color-base-300); box-shadow: inset 0 -1.5px 0 var(--line-strong); }
+:is(.input, .select, .textarea):focus, :is(.input, .select, .textarea):focus-within { --input-color: var(--color-primary); }
+[data-theme="light"] :is(.input, .select, .textarea):is(:focus, :focus-within) { --input-color: var(--color-base-content); }
+.input.font-mono, .textarea.font-mono { font-size: 0.84375rem; }
+
+/* Surfaces: borders, not shadows */
+.card, .rounded-box.shadow-sm, .stats.shadow-sm, .card.shadow-sm { box-shadow: none; }
+.card.bg-base-100:not(.border) { border: var(--border) solid var(--color-base-300); }
+
+/* Toggles and checkboxes: lime when on, ink edge in light */
+.toggle:checked, .checkbox:checked { --input-color: var(--color-primary); }
+.toggle:checked { background-color: var(--color-primary); color: var(--color-primary-content); }
+[data-theme="light"] :is(.toggle, .checkbox):checked { --input-color: var(--color-base-content); }
+.toggle:checked:disabled { background-color: var(--color-muted); color: var(--color-base-100); border-color: var(--color-muted); }
+.checkbox:checked { background-color: var(--color-primary); color: var(--color-primary-content); }
+
+/* Focus: lime in dark, ink in light */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: var(--focus-width) solid var(--color-primary); outline-offset: 2px; }
+[data-theme="light"] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--color-base-content); }
+#settings-workspace :focus-visible { outline-color: var(--color-primary); }
+[data-theme="light"] #settings-workspace :focus-visible { outline-color: var(--color-base-content); }
+
+/* Page headings and panel titles pick up the display face without HEEx edits */
+#page-column h1.text-xl { font-family: var(--font-display); font-weight: 800; font-size: 1.625rem; letter-spacing: -.01em; }
+section.rounded-box > header h2.text-sm, section.rounded-box > header button .text-sm.font-semibold { font-family: var(--font-display); font-weight: 700; font-size: 1.0625rem; }
+.tabular-nums { font-variant-numeric: tabular-nums; }

@@ -1,0 +1,1015 @@
+{
+  "source": "https://github.com/agentjido/llmdb/pull/334",
+  "revision": "9953c5f96a3590313aa8b10aeed2e48b68a84a10",
+  "snapshot_id": "da6eab14ccdb1d2dccd0876b3f94d17b82304937a6530360ffab6fbf66a43e8d",
+  "models": [
+    {
+      "provider": "openai",
+      "id": "gpt-6-astra",
+      "pricing": {
+        "components": [
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lte": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.input",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 10.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gt": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.input.long_context",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 20.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lte": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.output",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 50.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gt": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.output.long_context",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 75.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lte": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 1.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gt": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read.long_context",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 2.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lte": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_write",
+            "kind": "token",
+            "meter": "cache_write_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 12.5,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gt": 272000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_write.long_context",
+            "kind": "token",
+            "meter": "cache_write_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 25.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "api": "batch"
+            },
+            "id": "pricing.batch",
+            "kind": "other",
+            "mode": "batch",
+            "multiplier": 0.5,
+            "source": "provider_docs",
+            "unit": "other"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "service_tier": "flex"
+            },
+            "excludes_when": {
+              "api": "batch"
+            },
+            "id": "pricing.flex",
+            "kind": "other",
+            "mode": "flex",
+            "multiplier": 0.5,
+            "source": "provider_docs",
+            "unit": "other"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "service_tier": "fast"
+            },
+            "excludes_when": {
+              "api": "batch"
+            },
+            "id": "pricing.fast",
+            "kind": "other",
+            "mode": "fast",
+            "multiplier": 2.0,
+            "source": "provider_docs",
+            "unit": "other"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "service_tier": "priority"
+            },
+            "excludes_when": {
+              "api": "batch"
+            },
+            "id": "pricing.priority",
+            "kind": "other",
+            "mode": "priority",
+            "multiplier": 2.0,
+            "source": "provider_docs",
+            "unit": "other"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "regional_processing": true
+            },
+            "id": "pricing.data_residency",
+            "kind": "other",
+            "multiplier": 1.1,
+            "notes": "Regional processing endpoint uplift. Eligibility is separate from pricing; see extra.pricing.",
+            "source": "provider_docs",
+            "unit": "other"
+          }
+        ],
+        "currency": "USD",
+        "merge": "merge_by_id"
+      },
+      "cost": {
+        "cache_read": 1.0,
+        "cache_write": 12.5,
+        "input": 10.0,
+        "output": 50.0
+      },
+      "extra": {
+        "pricing": {
+          "fast_mode_unavailable_data_residency": [
+            "eu"
+          ],
+          "mode_multiplier_scope": "Apply to the selected Standard token rates, for both short and long context.",
+          "mode_multipliers": {
+            "batch": 0.5,
+            "fast": 2.0,
+            "flex": 0.5,
+            "priority": 2.0
+          },
+          "source_urls": [
+            "https://developers.openai.com/api/docs/models/gpt-6-astra",
+            "https://developers.openai.com/api/docs/pricing"
+          ],
+          "sources_checked_at": "2026-09-22"
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-fable-5-1",
+      "pricing": {
+        "components": [
+          {
+            "id": "token.input",
+            "kind": "token",
+            "meter": "input_tokens",
+            "per": 1000000,
+            "rate": 10.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "id": "token.output",
+            "kind": "token",
+            "meter": "output_tokens",
+            "per": 1000000,
+            "rate": 50.0,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "id": "token.cache_read",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "per": 1000000,
+            "rate": 0.25,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "cache_ttl": "5m"
+            },
+            "id": "token.cache_write",
+            "kind": "token",
+            "meter": "cache_write_tokens",
+            "per": 1000000,
+            "rate": 12.5,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "cache_ttl": "1h"
+            },
+            "derives_from": "token.input",
+            "id": "token.cache_write.1h",
+            "kind": "token",
+            "meter": "cache_write_tokens",
+            "multiplier": 2.0,
+            "notes": "Derive before applying token-wide modifiers; do not apply a modifier twice through the input dependency.",
+            "per": 1000000,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "api": "batch"
+            },
+            "id": "pricing.batch",
+            "kind": "other",
+            "mode": "batch",
+            "multiplier": 0.5,
+            "source": "provider_docs",
+            "unit": "other"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "inference_geo": "us"
+            },
+            "id": "pricing.data_residency",
+            "kind": "other",
+            "multiplier": 1.1,
+            "notes": "US-only inference; global routing uses standard pricing. Cloud partner pricing is independent.",
+            "source": "provider_docs",
+            "unit": "other"
+          }
+        ],
+        "currency": "USD",
+        "merge": "merge_by_id"
+      },
+      "cost": {
+        "cache_read": 0.25,
+        "cache_write": 12.5,
+        "input": 10.0,
+        "output": 50.0
+      },
+      "extra": {
+        "pricing": {
+          "long_context_premium": false,
+          "source_urls": [
+            "https://platform.claude.com/docs/en/about-claude/pricing",
+            "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+          ],
+          "sources_checked_at": "2026-09-22"
+        }
+      }
+    },
+    {
+      "provider": "deepseek",
+      "id": "deepseek-flash",
+      "pricing": {
+        "components": [
+          {
+            "applies_when": {
+              "pricing_period": "off_peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.input",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "notes": "Charge cache-miss input only; prompt_cache_hit_tokens is billed separately.",
+            "per": 1000000,
+            "rate": 0.15,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "pricing_period": "peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.input.peak",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "notes": "Charge cache-miss input only; prompt_cache_hit_tokens is billed separately.",
+            "per": 1000000,
+            "rate": 0.3,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "pricing_period": "off_peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.output",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "notes": "Total completion tokens include reasoning tokens. Do not add reasoning_tokens a second time.",
+            "per": 1000000,
+            "rate": 0.6,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "pricing_period": "peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.output.peak",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "notes": "Total completion tokens include reasoning tokens. Do not add reasoning_tokens a second time.",
+            "per": 1000000,
+            "rate": 1.2,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "pricing_period": "off_peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 0.003,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "pricing_period": "peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read.peak",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 0.006,
+            "source": "provider_docs",
+            "unit": "token"
+          }
+        ],
+        "currency": "USD",
+        "excluded_cost_components": [
+          "token.reasoning"
+        ],
+        "merge": "merge_by_id"
+      },
+      "cost": {
+        "cache_read": 0.003,
+        "input": 0.15,
+        "output": 0.6,
+        "reasoning": 0.6
+      },
+      "extra": {
+        "pricing": {
+          "canonical_model_id": "deepseek-flash",
+          "long_context_premium": false,
+          "output_includes_reasoning": true,
+          "period_schedule": {
+            "billing_timestamp_status": "not_published",
+            "context_key": "pricing_period",
+            "holiday_calendar_status": "not_published",
+            "holiday_period": "off_peak",
+            "holiday_region": "CN",
+            "holiday_timezone": "Asia/Shanghai",
+            "instant_boundary_semantics": "not_published",
+            "notes": "Callers supply pricing_period. The published schedule excludes Chinese public holidays and all weekends, including adjusted work weekends. The docs do not identify a billable timestamp or provide holiday dates; created is not documented as a tariff-selection timestamp.",
+            "off_peak_weekdays": [
+              6,
+              7
+            ],
+            "other_hours_period": "off_peak",
+            "peak_weekdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "peak_windows": [
+              {
+                "end": "04:00",
+                "start": "01:00"
+              },
+              {
+                "end": "10:00",
+                "start": "06:00"
+              }
+            ],
+            "timezone": "UTC",
+            "weekday_numbering": "iso8601"
+          },
+          "price_basis": "off_peak",
+          "served_model": "DeepSeek-V4.1-Flash",
+          "source_urls": [
+            "https://api-docs.deepseek.com/quick_start/pricing/",
+            "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+            "https://api-docs.deepseek.com/updates/",
+            "https://api-docs.deepseek.com/guides/kv_cache/",
+            "https://api-docs.deepseek.com/api/create-chat-completion"
+          ],
+          "sources_checked_at": "2026-09-22"
+        }
+      }
+    },
+    {
+      "provider": "zai_coding_plan",
+      "id": "glm-5.3",
+      "pricing": {
+        "components": [
+          {
+            "applies_when": {
+              "billing_product": "coding_plan",
+              "plan_generation": "token_credits",
+              "pricing_period": "peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.input",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "peak",
+            "notes": "Credit consumption for the current token-based plan; select a confirmed pricing period. Legacy plan quotas and USD API charges are separate.",
+            "per": 10000,
+            "rate": 6.9,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "billing_product": "coding_plan",
+              "plan_generation": "token_credits",
+              "pricing_period": "peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "peak",
+            "notes": "Credit consumption for the current token-based plan; select a confirmed pricing period. Legacy plan quotas and USD API charges are separate.",
+            "per": 10000,
+            "rate": 1.7,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "billing_product": "coding_plan",
+              "plan_generation": "token_credits",
+              "pricing_period": "peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.output",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "peak",
+            "notes": "Credit consumption for the current token-based plan; select a confirmed pricing period. Legacy plan quotas and USD API charges are separate.",
+            "per": 10000,
+            "rate": 24,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "billing_product": "coding_plan",
+              "plan_generation": "token_credits",
+              "pricing_period": "off_peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.input.off_peak",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "off_peak",
+            "notes": "Credit consumption for the current token-based plan; select a confirmed pricing period. Legacy plan quotas and USD API charges are separate.",
+            "per": 10000,
+            "rate": 3.45,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "billing_product": "coding_plan",
+              "plan_generation": "token_credits",
+              "pricing_period": "off_peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read.off_peak",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "off_peak",
+            "notes": "Credit consumption for the current token-based plan; select a confirmed pricing period. Legacy plan quotas and USD API charges are separate.",
+            "per": 10000,
+            "rate": 0.85,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "billing_product": "coding_plan",
+              "plan_generation": "token_credits",
+              "pricing_period": "off_peak"
+            },
+            "charge_scope": "full_request",
+            "id": "token.output.off_peak",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "off_peak",
+            "notes": "Credit consumption for the current token-based plan; select a confirmed pricing period. Legacy plan quotas and USD API charges are separate.",
+            "per": 10000,
+            "rate": 12,
+            "source": "provider_docs",
+            "unit": "token"
+          }
+        ],
+        "currency": "credits",
+        "excluded_cost_components": [
+          "token.input",
+          "token.output",
+          "token.cache_read",
+          "token.cache_write",
+          "token.reasoning"
+        ],
+        "merge": "replace"
+      },
+      "cost": {
+        "cache_read": 0,
+        "cache_write": 0,
+        "input": 0,
+        "output": 0
+      },
+      "extra": {
+        "pricing": {
+          "billing_product": "coding_plan",
+          "denomination": "credits",
+          "eligible_plan_types": [
+            "individual",
+            "team"
+          ],
+          "excluded_products": [
+            "pay_as_you_go_api",
+            "legacy_plan_v1",
+            "legacy_plan_v2",
+            "legacy_team_plan",
+            "coding_plan_overage"
+          ],
+          "input_token_accounting": "Input and cached-input counts are separate terms in the provider's credit formula; do not count cached tokens twice.",
+          "legacy_cost_note": "Legacy zero cost summaries are retained for compatibility; they do not mean free subscription usage and must not generate credit components.",
+          "period_overrides": [
+            {
+              "description": "The current individual-plan guide publishes all-day half-credit consumption during this date range. No recurring holiday calendar is inferred.",
+              "plan_generation": "token_credits",
+              "plan_type": "individual",
+              "pricing_period": "off_peak",
+              "published_end_date": "2026-10-07",
+              "published_start_date": "2026-09-25",
+              "source_url": "https://docs.z.ai/devpack/overview"
+            }
+          ],
+          "period_resolution": "Caller supplies a confirmed peak or off_peak period for the applicable plan. This metadata does not infer tariff attribution from the local clock.",
+          "period_schedule": {
+            "billing_timestamp_status": "not_published",
+            "context_key": "pricing_period",
+            "instant_boundary_semantics": "not_published",
+            "off_peak_weekdays": [
+              6,
+              7
+            ],
+            "other_hours_period": "off_peak",
+            "peak_weekdays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "peak_windows": [
+              {
+                "end": "18:00",
+                "start": "14:00"
+              }
+            ],
+            "source_url": "https://docs.z.ai/devpack/overview",
+            "timezone": "Asia/Singapore",
+            "utc_offset": "+08:00",
+            "weekday_numbering": "iso8601"
+          },
+          "plan_generation": "token_credits",
+          "source_urls": [
+            "https://docs.z.ai/devpack/overview",
+            "https://docs.z.ai/devpack/teamplan",
+            "https://docs.z.ai/devpack/notice/usage-revision",
+            "https://docs.z.ai/guides/vlm/glm-5.3-flash"
+          ],
+          "sources_checked_at": "2026-09-22"
+        }
+      }
+    },
+    {
+      "provider": "xai",
+      "id": "grok-4.7",
+      "pricing": {
+        "components": [
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lt": 200000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.input",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "notes": "Prompt length selects the rate for all tokens in the request; the long-context threshold is inclusive. See https://docs.x.ai/developers/pricing.",
+            "per": 1000000,
+            "rate": 2.0,
+            "source": "provider_api",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gte": 200000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.input.long_context",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "notes": "Prompt length selects the rate for all tokens in the request; the long-context threshold is inclusive. See https://docs.x.ai/developers/pricing.",
+            "per": 1000000,
+            "rate": 4.0,
+            "source": "provider_api",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lt": 200000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "notes": "Prompt length selects the rate for all tokens in the request; the long-context threshold is inclusive. See https://docs.x.ai/developers/pricing.",
+            "per": 1000000,
+            "rate": 0.5,
+            "source": "provider_api",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gte": 200000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read.long_context",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "notes": "Prompt length selects the rate for all tokens in the request; the long-context threshold is inclusive. See https://docs.x.ai/developers/pricing.",
+            "per": 1000000,
+            "rate": 1.0,
+            "source": "provider_api",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "lt": 200000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.output",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "notes": "Prompt length selects the rate for all tokens in the request; the long-context threshold is inclusive. See https://docs.x.ai/developers/pricing.",
+            "per": 1000000,
+            "rate": 6.0,
+            "source": "provider_api",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "input_tokens": {
+                "gte": 200000
+              }
+            },
+            "charge_scope": "full_request",
+            "id": "token.output.long_context",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "notes": "Prompt length selects the rate for all tokens in the request; the long-context threshold is inclusive. See https://docs.x.ai/developers/pricing.",
+            "per": 1000000,
+            "rate": 12.0,
+            "source": "provider_api",
+            "unit": "token"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "service_tier": "priority"
+            },
+            "excludes_when": {
+              "api": "batch"
+            },
+            "id": "pricing.priority",
+            "kind": "other",
+            "mode": "priority",
+            "multiplier": 2.0,
+            "notes": "Use the response's confirmed service_tier for settled costs; requested priority can fall back to default.",
+            "source": "provider_docs",
+            "unit": "other"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "base_url": "https://us.api.x.ai/v1"
+            },
+            "id": "pricing.data_residency",
+            "kind": "other",
+            "multiplier": 1.1,
+            "notes": "The US endpoint premium applies to input, cached input and output, including long-context rates.",
+            "source": "provider_docs",
+            "unit": "other"
+          }
+        ],
+        "currency": "USD",
+        "merge": "merge_by_id"
+      },
+      "cost": {
+        "cache_read": 0.5,
+        "image": 2.0,
+        "input": 2.0,
+        "output": 6.0
+      },
+      "extra": {
+        "pricing": {
+          "context_basis": "Total prompt tokens, including cached input; the long-context rate applies to the entire request at or above the threshold.",
+          "source_urls": [
+            "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/usage-and-pricing",
+            "https://api.x.ai/v1/models",
+            "https://docs.x.ai/developers/pricing",
+            "https://docs.x.ai/developers/models/grok-4.7"
+          ],
+          "sources_checked_at": "2026-09-22"
+        }
+      }
+    },
+    {
+      "provider": "minimax",
+      "id": "MiniMax-M3",
+      "pricing": {
+        "components": [
+          {
+            "applies_when": {
+              "context_tier": "lte_512k"
+            },
+            "charge_scope": "full_request",
+            "id": "token.input",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 0.3,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "context_tier": "gt_512k"
+            },
+            "charge_scope": "full_request",
+            "id": "token.input.long_context",
+            "kind": "token",
+            "meter": "input_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 0.6,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "context_tier": "lte_512k"
+            },
+            "charge_scope": "full_request",
+            "id": "token.output",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 1.2,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "context_tier": "gt_512k"
+            },
+            "charge_scope": "full_request",
+            "id": "token.output.long_context",
+            "kind": "token",
+            "meter": "output_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 2.4,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "context_tier": "lte_512k"
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 0.06,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_when": {
+              "context_tier": "gt_512k"
+            },
+            "charge_scope": "full_request",
+            "id": "token.cache_read.long_context",
+            "kind": "token",
+            "meter": "cache_read_tokens",
+            "mode": "standard",
+            "per": 1000000,
+            "rate": 0.12,
+            "source": "provider_docs",
+            "unit": "token"
+          },
+          {
+            "applies_to": [
+              "token.*"
+            ],
+            "applies_when": {
+              "service_tier": "priority"
+            },
+            "id": "pricing.priority",
+            "kind": "other",
+            "mode": "priority",
+            "multiplier": 1.5,
+            "source": "provider_docs",
+            "unit": "other"
+          }
+        ],
+        "currency": "USD",
+        "merge": "merge_by_id"
+      },
+      "cost": {
+        "cache_read": 0.06,
+        "input": 0.3,
+        "output": 1.2
+      },
+      "extra": {
+        "pricing": {
+          "boundary_numeric_status": "unknown",
+          "boundary_provider_value": "512k",
+          "cache_billing": "Cache hits use cache-read rates; new input uses input rates. Passive caching has no additional write charge.",
+          "context_tier_basis": "Total input tokens, including cache-hit tokens; the selected rates apply to the full request's respective token meters.",
+          "context_tier_selection": "Supply a provider-confirmed context_tier. Numeric input_tokens alone cannot resolve the tariff because the exact integer represented by 512k is not published.",
+          "context_tiers": [
+            {
+              "id": "lte_512k",
+              "operator": "lte",
+              "provider_label": "<= 512k input tokens"
+            },
+            {
+              "id": "gt_512k",
+              "operator": "gt",
+              "provider_label": "> 512k input tokens"
+            }
+          ],
+          "discount": "Rates already include the permanent 50% reduction; do not apply an additional discount.",
+          "pricing_scope": "International pay-as-you-go API; excludes mainland China and Token Plan subscription pricing.",
+          "service_tiers": [
+            "standard",
+            "priority"
+          ],
+          "source_urls": [
+            "https://platform.minimax.io/docs/guides/pricing-paygo",
+            "https://platform.minimax.io/docs/api-reference/text-prompt-caching",
+            "https://platform.minimax.io/setting/get_app_settings?fe_setting_key=code_plan_landing",
+            "https://www.minimax.io/blog/minimax-m3"
+          ],
+          "sources_checked_at": "2026-09-22",
+          "thinking_pricing": "Thinking enabled and disabled use the same rates."
+        }
+      }
+    }
+  ]
+}

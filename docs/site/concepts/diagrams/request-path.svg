@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 444">
+  <title>Life of a request: authenticate, resolve, route, relay, respond; then settle and analyse</title>
+  <rect class="d-box" x="40" y="8" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Authenticate the key</text>
+  <text class="d-muted" x="170" y="44" text-anchor="middle">from in-memory snapshots</text>
+  <line class="d-edge" x1="170" y1="52" x2="170" y2="60"/>
+  <polygon class="d-arrow" points="166,60 174,60 170,68"/>
+
+  <rect class="d-box" x="40" y="68" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="88" text-anchor="middle">Resolve the model</text>
+  <text class="d-muted" x="170" y="104" text-anchor="middle">profile, alias, default or as named</text>
+  <line class="d-edge" x1="170" y1="112" x2="170" y2="120"/>
+  <polygon class="d-arrow" points="166,120 174,120 170,128"/>
+
+  <rect class="d-box" x="40" y="128" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="148" text-anchor="middle">Route</text>
+  <text class="d-muted" x="170" y="164" text-anchor="middle">filter candidates, then rank them</text>
+  <line class="d-edge" x1="170" y1="172" x2="170" y2="180"/>
+  <polygon class="d-arrow" points="166,180 174,180 170,188"/>
+
+  <!-- The relay -->
+  <rect class="d-key" x="40" y="188" width="260" height="60" rx="6"/>
+  <text class="d-text d-strong" x="170" y="208" text-anchor="middle">Relay</text>
+  <text class="d-muted" x="170" y="226" text-anchor="middle">passthrough or translation</text>
+  <text class="d-muted" x="170" y="242" text-anchor="middle">failover before the first byte</text>
+  <line class="d-edge" x1="170" y1="248" x2="170" y2="256"/>
+  <polygon class="d-arrow" points="166,256 174,256 170,264"/>
+
+  <rect class="d-box" x="40" y="264" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="284" text-anchor="middle">Response</text>
+  <text class="d-muted" x="170" y="300" text-anchor="middle">streams back to the client</text>
+
+  <!-- Off the request path -->
+  <line class="d-edge" x1="170" y1="308" x2="170" y2="324"/>
+  <polygon class="d-arrow" points="166,324 174,324 170,332"/>
+  <text class="d-muted" x="178" y="324">after the response</text>
+
+  <rect class="d-quiet" x="40" y="332" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="352" text-anchor="middle">Settle</text>
+  <text class="d-muted" x="170" y="368" text-anchor="middle">price, ledger row, capture</text>
+  <line class="d-edge" x1="170" y1="376" x2="170" y2="384"/>
+  <polygon class="d-arrow" points="166,384 174,384 170,392"/>
+
+  <rect class="d-quiet" x="40" y="392" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="412" text-anchor="middle">Analyse</text>
+  <text class="d-muted" x="170" y="428" text-anchor="middle">threads, turns, labels, findings</text>
+</svg>

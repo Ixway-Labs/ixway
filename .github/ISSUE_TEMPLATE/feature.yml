@@ -1,0 +1,23 @@
+name: Feature request
+description: Describe a workflow you want Ixway to support or improve.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Who runs into this, and where does the current workflow fall short?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like?
+      description: Give one example of something you could do or verify after the change.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Ideas or workarounds
+      description: If you have tried another approach or have a design in mind, share it here.

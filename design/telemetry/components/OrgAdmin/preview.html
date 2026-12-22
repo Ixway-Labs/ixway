@@ -1,0 +1,17 @@
+<!-- @dsCard group="Settings" height=430 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div style="display:grid;grid-template-columns:16rem 1fr;gap:14px;align-items:start">
+<section class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">Units</div><div class="ix-panel-sub">Spend rolls up the tree</div></div><button class="ix-btn ix-btn-sm ix-btn-ghost ix-btn-square" aria-label="Add unit">+</button></header>
+<div class="ix-panel-body"><ul class="ix-tree" id="org-units"><li><span class="ix-node">Example Labs <em>$4.8k</em></span><ul>
+<li><span class="ix-node is-selected">Platform <em>$2.1k</em></span><ul><li><span class="ix-node">Evals <em>$412</em></span></li><li><span class="ix-node">Ingest <em>$1.4k</em></span></li></ul></li>
+<li><span class="ix-node">Product <em>$1.9k</em></span></li><li><span class="ix-node">Unassigned <em>$806</em></span></li></ul></li></ul></div></section>
+<section class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">Platform · 4 people</div><div class="ix-panel-sub">Members inherit the unit's budget and keys policy</div></div><button class="ix-btn ix-btn-sm ix-btn-primary">Add person</button></header>
+<table class="ix-table" id="org-principals"><thead><tr><th>Person</th><th>Identities</th><th>Role</th><th class="is-num">Spend 30d</th></tr></thead><tbody>
+<tr><td><span class="row" style="gap:10px"><span class="ix-avatar">MC</span><span><b style="font-weight:600">Maya Chen</b><div class="is-dim" style="font-size:12.5px">maya@example.com</div></span></span></td><td class="is-mono is-dim">2 keys · 1 codex</td><td><span class="ix-badge ix-badge-neutral">owner</span></td><td class="is-num">$1,204.10</td></tr>
+<tr><td><span class="row" style="gap:10px"><span class="ix-avatar">AR</span><span><b style="font-weight:600">Alex Rivera</b><div class="is-dim" style="font-size:12.5px">github: example-operator</div></span></span></td><td class="is-mono is-dim">1 key</td><td><span class="ix-badge ix-badge-neutral">operator</span></td><td class="is-num">$611.42</td></tr>
+<tr><td><span class="row" style="gap:10px"><span class="ix-avatar">CI</span><span><b style="font-weight:600">ci-evals</b><div class="is-dim" style="font-size:12.5px">service principal</div></span></span></td><td class="is-mono is-dim">1 key</td><td><span class="ix-badge ix-badge-neutral">service</span></td><td class="is-num">$41.06</td></tr>
+<tr><td><span class="row" style="gap:10px"><span class="ix-avatar">?</span><span><b style="font-weight:600;color:var(--warning)">unmatched identity</b><div class="is-dim" style="font-size:12.5px">otel user.id = jdoe</div></span></span></td><td class="is-mono is-dim">—</td><td><button class="ix-btn ix-btn-sm">Bind to person</button></td><td class="is-num">$218.77</td></tr>
+</tbody></table></section></div>
+</body></html>

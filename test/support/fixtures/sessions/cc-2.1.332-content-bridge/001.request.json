@@ -1,0 +1,13 @@
+{
+  "max_tokens": 1,
+  "messages": [
+    {
+      "content": "v306w",
+      "role": "user"
+    }
+  ],
+  "metadata": {
+    "user_id": "{\"account_uuid\":\"1a292610-ea4f-9a94-5118-f78ac72d19e4\",\"device_id\":\"yr5i0i84ua6su9ra36exzxad8yix1ihgyjhl0cmaa2do6tkedbgcy2q96a7z7kff\",\"session_id\":\"95a4bcaa-1a01-001e-2fd9-26fb6ea2a452\"}"
+  },
+  "model": "claude-opus-5-5"
+}

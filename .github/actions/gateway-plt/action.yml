@@ -1,0 +1,14 @@
+name: Cache gateway Dialyzer PLT
+description: Share the dependency PLT for the same test runtime and build inputs.
+outputs:
+  cache-hit:
+    description: Whether the exact PLT key was restored
+    value: ${{ steps.cache.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      id: cache
+      with:
+        path: priv/plts
+        key: plt-v4-ubuntu24-${{ env.CI_ISOLATED_CACHE == 'true' && 'isolated' || runner.environment }}-${{ runner.arch }}-${{ hashFiles('.tool-versions', 'mix.exs', 'mix.lock', 'config/**') }}

@@ -1,0 +1,185 @@
+ixway
+Copyright 2026 Ixway Labs and the ixway contributors
+
+Container images also carry the license and notice files of the dependencies
+they include, listed in /usr/share/doc/ixway/third-party/INDEX.
+
+Portions of the request-shaping families under lib/ixway/shape/families/
+— content-family detection heuristics, selection constants, and the compacted
+table representation — are derived from Headroom
+(https://github.com/headroomlabs-ai/headroom, commit 7940c05), licensed under
+the Apache License, Version 2.0. The lossless folds themselves are ixway's own:
+Headroom's compressors drop content, and ixway's v1 families are byte-inverses.
+Each derived module names what it took in its module documentation. The
+would-compress estimate (lib/ixway/observe/would_compress.ex) applies the same
+size floors and compacted table representation.
+
+The lossy families (Ixway.Shape.Families.Extractive and
+Ixway.Shape.Families.Sampling) derive their selection heuristics and constants
+from Headroom's TextCrusher and SmartCrusher (same source and license), without
+the query-relevance and feedback terms. The parity fixture inputs under
+test/support/fixtures/headroom/ are copied from Headroom's
+tests/parity/fixtures/ (Apache-2.0) and serve as a corpus; the expected outputs
+they carry are Headroom's, not ixway's, and are not asserted.
+
+Headroom's NOTICE file (commit 7940c05) reads, in the part that pertains to
+this material:
+
+    Headroom
+    Copyright 2025 Headroom Contributors
+
+    This product includes software developed by the Headroom Contributors.
+
+The stage router in lib/ixway/gateway/routing/stage* includes code ported
+from NVIDIA-NeMo/Switchyard (commit cf958179) under Apache License 2.0. The
+capability classifier (lib/ixway/gateway/routing/classifier*) follows the shape
+of Switchyard's llm_classifier, and the opening line of its prompt in
+priv/routing/classifier/prompt.md comes from Switchyard's capability-classifier
+prompt. Switchyard's NOTICE file (commit cf958179) reads, in the part that
+pertains to this material:
+
+    Switchyard
+    Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+The request and response bodies in
+test/ixway/gateway/routing/external/codec_test.exs are adapted from Switchyard's
+server integration test (crates/switchyard-server/tests/server.rs, same commit
+and license). The ported stage-router modules and that test keep the per-file
+notice their Switchyard source files carry. The Apache license text for these upstream materials is in
+sdk/LICENSE.
+
+The CycloneDX schemas under test/support/fixtures/cyclonedx/ are copied
+unmodified from the CycloneDX specification repository
+(https://github.com/CycloneDX/specification), licensed under the Apache License,
+Version 2.0, and serve only as test fixtures: bom-1.7.schema.json (CycloneDX
+Bill of Materials Standard), cryptography-defs.schema.json, spdx.schema.json
+(an enumeration of SPDX License List identifiers, v3.29.0) and
+jsf-0.82.schema.json (the JSON Signature Format schema, which its header says is
+published under the Apache License 2.0; JSF was developed by Anders Rundgren as
+part of the OpenKeyStore project).
+
+The files benchmark_metadata.csv, gpqa_diamond.csv and swe_bench_verified.csv
+under test/support/fixtures/capabilities/epoch/ are rows copied verbatim from
+Epoch AI's benchmark data (https://epoch.ai/benchmarks, retrieved 2026-09-05),
+licensed under the Creative Commons Attribution 4.0 International license
+(https://creativecommons.org/licenses/by/4.0/), and serve only as test
+fixtures. Credit: Epoch AI, 'AI Benchmarking Hub'. Published online at epoch.ai.
+Retrieved from 'https://epoch.ai/benchmarks' [online resource]. The files named
+*_external.csv in that directory are synthetic: they keep the column layout of
+Epoch's files for externally sourced benchmarks, but their values are invented.
+
+test/fixtures/pricing/llmdb_pr334.json is an excerpt of six models' pricing
+from the LLMDB snapshot in https://github.com/agentjido/llmdb/pull/334 (commit
+9953c5f9), licensed under the Apache License, Version 2.0, and serves only as a
+test fixture.
+
+The flame graph component (lib/ixway_web/components/flame_graph.ex) adapts the
+nested-<svg> frame structure of DockYard's flame_on
+(https://github.com/DockYard/flame_on, commit d812cab3), whose LICENSE.md reads:
+
+    Copyright 2022 DockYard, Inc.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The compiled web assets (priv/static/assets) include two components that ship
+no license file of their own in this release. Each is licensed under the MIT
+License, and its notice follows.
+
+Topbar 3.0.1 (http://buunguyen.github.io/topbar), vendored unmodified as
+assets/vendor/topbar.js and bundled into the application JavaScript:
+
+    MIT License
+
+    Copyright (c) 2026 Buu Nguyen
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The CSS that Tailwind CSS 4.3.5 (https://github.com/tailwindlabs/tailwindcss,
+tag v4.3.5) generates into the application stylesheet, including its base
+styles. The same notice covers the Tailwind CSS output in two dependencies'
+style sheets that the release ships: swoosh's priv/static/assets/app.css
+(Tailwind CSS 4.2.1) and phantom_mcp's priv/static/preview.css (Tailwind CSS
+4.2.4).
+
+    MIT License
+
+    Copyright (c) Tailwind Labs, Inc.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The release includes QQR (https://github.com/dannote/qqr),
+Copyright (c) 2026 Danila Poyarkov, under the MIT permission and warranty
+terms reproduced below.
+
+The following notice applies to material received under the earlier MIT
+license. The current license for the gateway as a whole is AGPL-3.0-only.
+
+MIT License
+
+Copyright (c) 2024 Holden Oullette
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

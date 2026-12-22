@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Build or qualify a private native candidate without publishing it."""
+import argparse
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def output(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+@contextmanager
+def checkout(revision):
+    # Use only committed inputs, including when the caller has ignored local
+    # assets. A nested qualification daemon shares the repository mount.
+    scratch = ROOT / "tmp"
+    scratch.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch) as directory:
+        path = Path(directory) / "source"
+        run("git", "-C", ROOT, "worktree", "add", "--detach", path, revision)
+        try:
+            yield path
+        finally:
+            run("git", "-C", ROOT, "worktree", "remove", "--force", path)
+
+
+def archive_hash(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def record(path, data):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    temp.replace(path)
+
+
+def build(args, source):
+    bundle = args.bundle
+    bundle.mkdir(parents=True, exist_ok=False)
+    manifest = {"source_revision": args.revision, "platform": args.platform,
+                "build": "incomplete", "workload": "pending on a compatible runner"}
+    checks = ["native image and source labels", "packaged runtime, helper, logos, database, peers and shutdown",
+              "SBOM and provenance", "Grype high threshold"]
+    manifest.update(completed_checks=[], missing_checks=checks)
+    record(bundle / "evaluation.json", manifest)
+    archive = bundle / "image.tar"
+    env = dict(os.environ, CONTAINER_PLATFORM=args.platform, CONTAINER_EVIDENCE_DIR=str(bundle),
+               CONTAINER_OCI_ARCHIVE=str(archive))
+    try:
+        run("bash", "scripts/build-container.sh", "ixway:private-" + args.revision, cwd=source, env=env)
+    finally:
+        completed = bundle / "completed-checks"
+        passed = completed.read_text().splitlines() if completed.exists() else []
+        manifest.update(completed_checks=passed, missing_checks=[name for name in checks if name not in passed])
+        record(bundle / "evaluation.json", manifest)
+    platform = json.loads((bundle / "platform.json").read_text())
+    manifest.update(platform, build="passed", archive_sha256=archive_hash(archive),
+                    scan_sha256=archive_hash(bundle / "vulnerabilities.sarif"),
+                    scan="vulnerabilities.sarif")
+    record(bundle / "evaluation.json", manifest)
+    print("Qualified native index", manifest["index_digest"], flush=True)
+
+
+def qualify(args, source):
+    manifest = json.loads((args.bundle / "evaluation.json").read_text())
+    archive = args.bundle / "image.tar"
+    digest = args.index
+    if (manifest.get("build") != "passed" or manifest.get("source_revision") != args.revision
+            or manifest.get("platform") != args.platform or manifest.get("index_digest") != digest
+            or manifest.get("archive_sha256") != archive_hash(archive)):
+        raise SystemExit("Artifact differs from the expected source, platform, index or archive hash")
+    if manifest.get("missing_checks") or manifest.get("scan_sha256") != archive_hash(args.bundle / "vulnerabilities.sarif"):
+        raise SystemExit("Builder scan or check inventory differs from its qualification record")
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    result = {"source_revision": args.revision, "platform": args.platform, "index_digest": digest,
+              "platform_digest": manifest["platform_digest"], "status": "incomplete"}
+    def phase(name, *command):
+        result["phase"] = name
+        record(out / "qualification.json", result)
+        run(*command, cwd=source)
+
+    phase("verify attestations", "python3", "deploy/wolfi/verify_index.py", archive, digest, args.platform, out)
+    if json.loads((out / "platform.json").read_text())["platform_digest"] != manifest["platform_digest"]:
+        raise SystemExit("Platform manifest differs from the builder record")
+    phase("load archive", "docker", "image", "load", "--input", archive)
+    image = json.loads(output("docker", "image", "inspect", digest))[0]
+    if (image["Descriptor"]["digest"] != digest or image["Os"] + "/" + image["Architecture"] != args.platform
+            or image["Config"]["Labels"]["org.opencontainers.image.revision"] != args.revision):
+        raise SystemExit("Loaded image differs from its qualification record")
+
+    phase("cgroup v2 preflight", "docker", "run", "--rm", "--pull=never", "--network", "none",
+          "--cpus=1", "--memory=512m", "--entrypoint", "/bin/sh", digest, "-ec",
+          'cd /sys/fs/cgroup; for f in cgroup.controllers cpu.max cpu.stat memory.max memory.events memory.peak; '
+          'do test -r "$f" || { echo "Missing cgroup v2 counter: $f"; exit 1; }; done; '
+          'read -r quota period < cpu.max; test "$quota" = "$period"; '
+          'test "$(cat memory.max)" = 536870912; grep -Eq "^[0-9]+$" memory.peak; '
+          'grep -q "^usage_usec " cpu.stat && grep -q "^oom_kill " memory.events')
+    phase("workload", "python3", "-B", "scripts/qualify-workload.py", digest, "--source-revision", args.revision,
+          "--output", out / "workload.json")
+    phase("sanity campaign", "python3", "-B", "scripts/qualify-workload-campaign.py", "bench/campaigns/sanity.json",
+          digest, "--source-revision", args.revision, "--output", out / "campaign")
+    result.update(status="passed", workload="workload.json", campaign="campaign/campaign.json")
+    record(out / "qualification.json", result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subs = parser.add_subparsers(dest="action", required=True)
+    for action in ("build", "qualify"):
+        sub = subs.add_parser(action)
+        sub.add_argument("revision", help="Exact 40-character source commit available locally")
+        sub.add_argument("platform", choices=["linux/amd64", "linux/arm64"])
+        sub.add_argument("bundle", type=Path)
+        if action == "qualify":
+            sub.add_argument("index", help="Expected sha256 index digest from the builder")
+            sub.add_argument("output", type=Path, help="New directory for this workload run")
+    args = parser.parse_args()
+    if not re.fullmatch("[0-9a-f]{40}", args.revision):
+        parser.error("Pass a full commit SHA")
+    if args.action == "qualify" and not re.fullmatch("sha256:[0-9a-f]{64}", args.index):
+        parser.error("Pass the expected index digest")
+    native = output("docker", "info", "--format", "{{.OSType}}/{{.Architecture}}")
+    native = {"linux/aarch64": "linux/arm64", "linux/x86_64": "linux/amd64"}.get(native, native)
+    if native != args.platform:
+        parser.error("Requested target differs from the native Docker daemon")
+    args.bundle = args.bundle.resolve()
+    with checkout(args.revision) as source:
+        (build if args.action == "build" else qualify)(args, source)
+
+
+if __name__ == "__main__":
+    main()

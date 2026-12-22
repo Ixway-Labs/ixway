@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 376">
+  <title>How the Classifier strategy picks a class</title>
+  <!-- Input: the request and its client-named session -->
+  <rect class="d-box" x="24" y="4" width="140" height="44" rx="6"/>
+  <text class="d-text d-strong" x="94" y="22" text-anchor="middle">Request</text>
+  <text class="d-muted" x="94" y="38" text-anchor="middle">client-named session</text>
+  <line class="d-edge" x1="94" y1="48" x2="94" y2="60"/>
+  <polygon class="d-arrow" points="90,60 98,60 94,68"/>
+
+  <!-- The per-session forecast, written by the judge -->
+  <rect class="d-box" x="24" y="68" width="140" height="64" rx="6"/>
+  <text class="d-text d-strong" x="94" y="92" text-anchor="middle">Forecast cache</text>
+  <text class="d-muted" x="94" y="108" text-anchor="middle">one per session</text>
+  <text class="d-muted" x="94" y="124" text-anchor="middle">kept 24 hours</text>
+
+  <rect class="d-quiet" x="180" y="68" width="156" height="64" rx="6"/>
+  <text class="d-text d-strong" x="258" y="92" text-anchor="middle">Judge model</text>
+  <text class="d-muted" x="258" y="108" text-anchor="middle">deferred: after a 200</text>
+  <text class="d-muted" x="258" y="124" text-anchor="middle">blocking: in request 1</text>
+  <line class="d-edge" x1="180" y1="100" x2="172" y2="100"/>
+  <polygon class="d-arrow" points="172,96 172,104 164,100"/>
+
+  <line class="d-edge" x1="94" y1="132" x2="94" y2="144"/>
+  <polygon class="d-arrow" points="90,144 98,144 94,152"/>
+
+  <!-- The decision -->
+  <rect class="d-key" x="24" y="152" width="170" height="48" rx="6"/>
+  <text class="d-text d-strong" x="109" y="172" text-anchor="middle">p_solve &gt;= threshold?</text>
+  <text class="d-muted" x="109" y="188" text-anchor="middle">threshold default 0.5</text>
+
+  <!-- Outcomes -->
+  <line class="d-edge" x1="99" y1="200" x2="99" y2="224"/>
+  <polygon class="d-arrow" points="95,224 103,224 99,232"/>
+  <text class="d-muted" x="107" y="218">yes</text>
+  <rect class="d-box" x="24" y="232" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="99" y="252" text-anchor="middle">Starts on leads</text>
+  <text class="d-muted" x="99" y="268" text-anchor="middle">Standard by default</text>
+
+  <path class="d-edge" fill="none" d="M194 176 H261 V224"/>
+  <polygon class="d-arrow" points="257,224 265,224 261,232"/>
+  <text class="d-muted" x="269" y="218">no</text>
+  <rect class="d-box" x="186" y="232" width="150" height="48" rx="6"/>
+  <text class="d-text d-strong" x="261" y="252" text-anchor="middle">Escalates to leads</text>
+  <text class="d-muted" x="261" y="268" text-anchor="middle">Frontier by default</text>
+
+  <!-- No forecast, a failed judge, or an empty class: declared order -->
+  <path class="d-fallback" fill="none" d="M24 100 H12 V336 H16"/>
+  <path class="d-fallback" fill="none" d="M24 176 H12"/>
+  <polygon class="d-arrow" points="16,332 24,336 16,340"/>
+  <rect class="d-quiet" x="24" y="304" width="312" height="64" rx="6"/>
+  <text class="d-text d-strong" x="180" y="324" text-anchor="middle">Declared order, reason recorded</text>
+  <text class="d-muted" x="180" y="340" text-anchor="middle">no forecast, failed judge, empty class</text>
+  <text class="d-muted" x="180" y="356" text-anchor="middle">under a hint, the floor returns</text>
+</svg>

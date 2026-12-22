@@ -1,0 +1,24 @@
+<!-- @dsCard group="Forms" height=420 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .demo{display:grid;gap:18px;max-width:620px} .card-ish{background:var(--base-100);border:1.5px solid var(--base-300);border-radius:var(--radius-box);padding:14px 16px} h2{margin:0 0 10px;font-size:17px}</style></head>
+<body>
+<div class="demo">
+<div class="card-ish">
+  <h2>Review 3 changes</h2>
+  <ol class="ix-review-list">
+    <li class="ix-review-change"><div class="ix-review-line"><span class="ix-review-label">Store request and response bodies</span><span class="ix-review-values"><span class="ix-review-before">on</span><span aria-hidden="true">→</span><span class="ix-review-after">off</span></span><button type="button" class="btn btn-ghost btn-xs">Unstage</button></div>
+      <p class="ix-review-consequence">New bodies stop being stored. Bodies already stored stay until retention deletes them.</p></li>
+    <li class="ix-review-change"><div class="ix-review-line"><span class="ix-review-label">Raw body retention</span><span class="ix-review-values"><span class="ix-review-before">30 days</span><span aria-hidden="true">→</span><span class="ix-review-after">7 days</span></span><button type="button" class="btn btn-ghost btn-xs">Unstage</button></div>
+      <p class="ix-review-consequence">Raw bodies older than 7 days are deleted at the next cleanup and cannot be recovered.</p></li>
+    <li class="ix-review-change is-refused"><div class="ix-review-line"><span class="ix-review-label">Concurrent request limit</span><span class="ix-review-values"><span class="ix-review-before">No limit</span><span aria-hidden="true">→</span><span class="ix-review-after">512</span></span><button type="button" class="btn btn-ghost btn-xs">Unstage</button></div>
+      <p class="ix-review-refused">Not saved: it changed after you staged it; review its current value and stage it again</p></li>
+  </ol>
+  <div class="ix-review-footer"><button type="button" class="btn btn-ghost btn-sm">Keep editing</button><button type="button" class="btn btn-primary btn-sm">Save 3 changes</button></div>
+</div>
+<div class="ix-review-bar" role="region" aria-label="Unsaved changes">
+  <span class="ix-review-count">● 3 unsaved changes</span>
+  <span class="ix-review-where">Data &amp; privacy · 1 more on other tabs</span>
+  <div class="ix-review-actions"><button type="button" class="btn btn-ghost btn-sm">Discard</button><button type="button" class="btn btn-outline btn-sm">Review</button><button type="button" class="btn btn-primary btn-sm">Save</button></div>
+</div>
+</div>
+</body></html>

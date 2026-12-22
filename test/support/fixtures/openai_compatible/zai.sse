@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-zai","object":"chat.completion.chunk","created":1764115200,"model":"glm-5.3","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"France."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-zai","object":"chat.completion.chunk","created":1764115200,"model":"glm-5.3","choices":[{"index":0,"delta":{"content":"Paris"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-zai","object":"chat.completion.chunk","created":1764115200,"model":"glm-5.3","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":12,"completion_tokens":5,"total_tokens":17,"prompt_tokens_details":{"cached_tokens":0}}}
+
+data: [DONE]
+

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 276">
+  <title>Three MCP surfaces: the control MCP, the retrieval MCP, and the MCP servers your agents use</title>
+  <!-- Control MCP: ixway is the server; you approve its plans -->
+  <rect class="d-key" x="4" y="8" width="332" height="84" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">Control MCP</text>
+  <text class="d-mono" x="170" y="46" text-anchor="middle">/api/mcp, ixm_ token</text>
+  <text class="d-muted" x="170" y="64" text-anchor="middle">your harness configures ixway</text>
+  <text class="d-muted" x="170" y="80" text-anchor="middle">through plans you approve</text>
+
+  <!-- Retrieval MCP: on the request path, off by default -->
+  <rect class="d-box" x="4" y="104" width="332" height="84" rx="6"/>
+  <text class="d-text d-strong" x="170" y="124" text-anchor="middle">Retrieval MCP</text>
+  <text class="d-mono" x="170" y="142" text-anchor="middle">/mcp, ixk_ key</text>
+  <text class="d-muted" x="170" y="160" text-anchor="middle">returns content compression left out</text>
+  <text class="d-muted" x="170" y="176" text-anchor="middle">off unless an operator turns it on</text>
+
+  <!-- Observed: not served by ixway -->
+  <rect class="d-quiet" x="4" y="200" width="332" height="68" rx="6"/>
+  <text class="d-text d-strong" x="170" y="220" text-anchor="middle">MCP servers your agents use</text>
+  <text class="d-muted" x="170" y="238" text-anchor="middle">not served by ixway</text>
+  <text class="d-muted" x="170" y="254" text-anchor="middle">ixway observes them in traffic</text>
+</svg>

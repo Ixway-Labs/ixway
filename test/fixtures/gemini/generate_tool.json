@@ -1,0 +1,38 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "functionCall": {
+              "name": "get_weather",
+              "args": {
+                "city": "Paris"
+              },
+              "id": "call_2975881775037485264"
+            },
+            "thoughtSignature": "Ep8BCpwBAVjVB3s8aSf4gn7Ve+y3pgl39o1MLdI0J8RwqIuUxcdoTKJEp7bduuKpZGH3Vo7AT+C34AVqq9I92uNTvvxyz+gJyWkIhnZcZEbj4DsGhqt/fOM6cAbFMIkBIKwd72if6YVpXJTXGHO/6g+uJqfpmiQfiL3jjCoQUgS5Z709Ym20mwZJZ3qMC6VuCwjnbwFejRaBE7r8rfTPzcE9"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0,
+      "finishMessage": "Model generated function call(s)."
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 53,
+    "candidatesTokenCount": 16,
+    "totalTokenCount": 69,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 53
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "OpUMa_3AB4Khur8Plqjl0QY"
+}

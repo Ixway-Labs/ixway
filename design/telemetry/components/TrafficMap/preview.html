@@ -1,0 +1,28 @@
+<!-- @dsCard group="Observability" height=470 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div id="traffic-flow" data-paused="false" style="display:grid;gap:10px">
+<div class="ix-heading"><div><h1 style="font-size:22px"><span class="ix-live"></span>Traffic</h1><p>Live inference destinations · updated 2s ago</p></div><div class="ix-actions"><div class="ix-window" role="group"><button aria-pressed="true">All</button><button>Local</button><button>Cloud</button></div><button class="ix-btn ix-btn-sm">Pause</button></div></div>
+<div class="traffic-canvas"><svg class="traffic-map" viewBox="0 0 1000 380" role="img" aria-label="Live inference destinations">
+<text x="40" y="34" class="traffic-caption">LOCAL DEPLOYMENTS</text><text x="960" y="34" text-anchor="end" class="traffic-caption">CLOUD PROVIDERS</text>
+<path d="M 250 90 C 340 90, 340 190.0, 410 190.0" class="traffic-wire"/><path d="M 250 190 C 340 190, 340 190.0, 410 190.0" class="traffic-wire"/><path d="M 250 290 C 340 290, 340 190.0, 410 190.0" class="traffic-wire"/><path d="M 590 190.0 C 660 190.0, 660 90, 750 90" class="traffic-wire"/><path d="M 590 190.0 C 660 190.0, 660 190, 750 190" class="traffic-wire"/><path d="M 590 190.0 C 660 190.0, 660 290, 750 290" class="traffic-wire"/><path d="M 250 90 C 340 90, 340 190.0, 410 190.0" class="traffic-flow-line traffic-local"/><path d="M 250 290 C 340 290, 340 190.0, 410 190.0" class="traffic-flow-line traffic-local"/><path d="M 590 190.0 C 660 190.0, 660 90, 750 90" class="traffic-flow-line traffic-cloud"/><path d="M 590 190.0 C 660 190.0, 660 190, 750 190" class="traffic-flow-line traffic-cloud"/>
+<path d="M 500 70 L 500 144.0" class="traffic-wire traffic-batch-wire"/>
+<text x="500" y="52" text-anchor="middle" class="traffic-caption">BATCH QUEUE · 3</text>
+<g class="traffic-hub"><rect x="410" y="146.0" width="180" height="88" rx="6"/><svg class="ix-flow-mark" x="477.6" y="157" width="44.8" height="40" viewBox="0 0 37.4 33.4" role="img" aria-label="ixway"><path fill="currentColor" d="M12.342 14L5.038 1.35A2.7 2.7 0 0 0 0.362 4.05L7.665 16.7L0.362 29.35A2.7 2.7 0 0 0 5.038 32.05L12.342 19.4L25.058 19.4L32.362 32.05A2.7 2.7 0 0 0 37.038 29.35L29.735 16.7L37.038 4.05A2.7 2.7 0 0 0 32.362 1.35L25.058 14Z"/></svg><text x="500" y="218.0" text-anchor="middle" class="traffic-muted">1,284 req/min · 13 live</text></g>
+<text x="500" y="332" text-anchor="middle" class="traffic-caption">63.4% ON-PREM · LAST 15 MIN</text>
+<g class="traffic-node traffic-local" tabindex="0" role="button" data-selected="true"><rect x="40" y="60" width="210" height="64" rx="6"/>
+<circle cx="56" cy="74" r="5" class="traffic-node-lit"/><text x="68" y="78" class="traffic-node-name">vllm-box-1</text>
+<text x="54" y="98" class="traffic-muted">vLLM · llama-4-scout</text><text x="54" y="114" class="traffic-muted">412 tok/s · 3 in flight</text></g><g class="traffic-node traffic-local" tabindex="0" role="button" data-selected="false"><rect x="40" y="160" width="210" height="64" rx="6"/>
+<circle cx="56" cy="174" r="5" class="traffic-node-idle"/><text x="68" y="178" class="traffic-node-name">vllm-box-2</text>
+<text x="54" y="198" class="traffic-muted">vLLM · qwen3-coder</text><text x="54" y="214" class="traffic-muted">idle · 0 in flight</text></g><g class="traffic-node traffic-local" tabindex="0" role="button" data-selected="false"><rect x="40" y="260" width="210" height="64" rx="6"/>
+<circle cx="56" cy="274" r="5" class="traffic-node-lit"/><text x="68" y="278" class="traffic-node-name">ollama-mac</text>
+<text x="54" y="298" class="traffic-muted">Ollama · qwen3:14b</text><text x="54" y="314" class="traffic-muted">88 tok/s · 1 in flight</text></g><g class="traffic-node traffic-cloud" tabindex="0" role="button" data-selected="false"><rect x="750" y="60" width="210" height="64" rx="6"/>
+<circle cx="766" cy="74" r="5" class="traffic-node-lit"/><text x="778" y="78" class="traffic-node-name">anthropic</text>
+<text x="764" y="98" class="traffic-muted">claude-haiku · sonnet</text><text x="764" y="114" class="traffic-muted">1.1k tok/s · 6 in flight</text></g><g class="traffic-node traffic-cloud" tabindex="0" role="button" data-selected="false"><rect x="750" y="160" width="210" height="64" rx="6"/>
+<circle cx="766" cy="174" r="5" class="traffic-node-lit"/><text x="778" y="178" class="traffic-node-name">openai</text>
+<text x="764" y="198" class="traffic-muted">gpt-5 · gpt-5-mini</text><text x="764" y="214" class="traffic-muted">240 tok/s · 2 in flight</text></g><g class="traffic-node traffic-cloud" tabindex="0" role="button" data-selected="false"><rect x="750" y="260" width="210" height="64" rx="6"/>
+<circle cx="766" cy="274" r="5" class="traffic-node-idle"/><text x="778" y="278" class="traffic-node-name">google</text>
+<text x="764" y="298" class="traffic-muted">gemini-2.5-flash</text><text x="764" y="314" class="traffic-muted">idle</text></g>
+</svg></div></div>
+</body></html>

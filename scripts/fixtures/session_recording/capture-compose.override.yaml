@@ -1,0 +1,12 @@
+# Override for the throwaway recording instance (compose project ixway-rec).
+# Used by capture-instance.sh together with deploy/compose.yaml. Holds no
+# secrets: ports and paths come from ~/.ixway-rec/.env.
+services:
+  postgres:
+    # Loopback-only, so the export task can read the capture database.
+    ports:
+      - "127.0.0.1:${REC_PG_PORT:-55460}:5432"
+  ixway:
+    # The base file publishes 127.0.0.1:4000; replace, never append.
+    ports: !override
+      - "127.0.0.1:${REC_PORT:-4310}:4000"

@@ -1,0 +1,46 @@
+<!-- @dsCard group="Forms" height=150 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .demo{display:grid;gap:18px;max-width:560px} .demo > div{display:grid;gap:6px} .demo b{font-size:14px}</style></head>
+<body>
+<div class="demo">
+<div><b>Request size limit</b><div class="ix-scaled">
+  <div class="join">
+    <input type="number" id="s1" name="s1[value]" value="32" min="0.0" step="any" data-base-min="1" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <select id="s1-unit" name="s1[value_unit]" aria-label="Unit" data-unit-for="s1" class="join-item select select-sm ix-unit-select">
+      <option value="B" data-factor="1">
+        bytes
+      </option><option value="KiB" data-factor="1024">
+        KiB
+      </option><option value="MiB" data-factor="1048576" selected>
+        MiB
+      </option><option value="GiB" data-factor="1073741824">
+        GiB
+      </option>
+    </select>
+  </div>
+  
+  
+</div></div><div><b>Smallest tool result</b><div class="ix-scaled">
+  <div class="join">
+    <input type="number" id="s2" name="s2[value]" value="" min="0" step="1" data-base-min="0" inputmode="decimal" class="join-item input input-sm ix-number-input">
+    <select id="s2-unit" name="s2[value_unit]" aria-label="Unit" data-unit-for="s2" class="join-item select select-sm ix-unit-select">
+      <option value="B" data-factor="1" selected>
+        bytes
+      </option><option value="KiB" data-factor="1024">
+        KiB
+      </option><option value="MiB" data-factor="1048576">
+        MiB
+      </option><option value="GiB" data-factor="1073741824">
+        GiB
+      </option>
+    </select>
+  </div>
+  
+  <label class="ix-none" for="s2-none">
+  <input type="hidden" name="s2[value_none]" value="false">
+  <input type="checkbox" id="s2-none" name="s2[value_none]" value="true" checked class="checkbox checkbox-sm">
+  No floor
+</label>
+</div></div>
+</div>
+</body></html>

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "sch01",
+    "account": "a01",
+    "site": "s01",
+    "zone": "America/New_York",
+    "local_time": "01:30",
+    "cadence": "daily"
+  },
+  {
+    "id": "sch02",
+    "account": "a01",
+    "site": "s02",
+    "zone": "America/Denver",
+    "local_time": "09:00",
+    "cadence": "daily"
+  },
+  {
+    "id": "sch03",
+    "account": "a02",
+    "site": "s03",
+    "zone": "Europe/London",
+    "local_time": "01:30",
+    "cadence": "daily"
+  },
+  {
+    "id": "sch04",
+    "account": "a03",
+    "site": "s04",
+    "zone": "America/New_York",
+    "local_time": "09:15",
+    "cadence": "monthly",
+    "month_day": 31
+  }
+]

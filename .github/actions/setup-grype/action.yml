@@ -1,0 +1,19 @@
+name: Install Grype
+description: Install the checksum-pinned native scanner for Wolfi image qualification.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        case "$(uname -m)" in
+          x86_64) arch=amd64; checksum=f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538 ;;
+          aarch64|arm64) arch=arm64; checksum=819e5be3d9516432fedb7b6b56df7306c3a16607606dfc05826eefbb00e471da ;;
+          *) echo 'Unsupported scanner architecture' >&2; exit 1 ;;
+        esac
+        directory=$(mktemp -d "$RUNNER_TEMP/grype.XXXXXXXX")
+        archive="$directory/grype.tar.gz"
+        curl --fail --location --retry 3 "https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_${arch}.tar.gz" --output "$archive"
+        printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check -
+        tar -xzf "$archive" -C "$directory" grype
+        echo "$directory" >> "$GITHUB_PATH"

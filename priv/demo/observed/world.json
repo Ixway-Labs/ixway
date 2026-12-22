@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "dataset_id": "larkspur-observed-v1",
+  "version": "1.0.0",
+  "fictional": true,
+  "product_root": "harbor",
+  "actors": {
+    "e19": "support",
+    "e07": "engineering",
+    "e09": "qa",
+    "e12": "product",
+    "e17": "customer_success"
+  },
+  "sources": [
+    "harbor/README.md",
+    "harbor/api.py",
+    "harbor/briefs/H01.md",
+    "harbor/briefs/H02.md",
+    "harbor/briefs/H03.md",
+    "harbor/briefs/H04.md",
+    "harbor/briefs/H05.md",
+    "harbor/briefs/H06.md",
+    "harbor/briefs/H07.md",
+    "harbor/briefs/H08.md",
+    "harbor/briefs/H09.md",
+    "harbor/briefs/H10.md",
+    "harbor/briefs/H11.md",
+    "harbor/sources/accounts.json",
+    "harbor/sources/product-scope.md",
+    "harbor/sources/readiness-packet.md",
+    "harbor/sources/recurrence-contract.md",
+    "harbor/sources/release-template.md",
+    "harbor/sources/schedules.json",
+    "harbor/sources/support-guidance.md",
+    "harbor/sources/tickets.json",
+    "harbor/tests/test_controls.py"
+  ],
+  "commands": {
+    "harbor_init": [
+      "python3",
+      "harbor/api.py",
+      "--db",
+      "outputs/harbor.sqlite",
+      "init"
+    ],
+    "harbor_seed": [
+      "python3",
+      "harbor/api.py",
+      "--db",
+      "outputs/harbor.sqlite",
+      "seed",
+      "--file",
+      "harbor/sources/schedules.json"
+    ],
+    "harbor_deliveries": [
+      "python3",
+      "harbor/api.py",
+      "--db",
+      "outputs/harbor.sqlite",
+      "deliveries"
+    ],
+    "harbor_reported_window": [
+      "python3",
+      "harbor/api.py",
+      "--db",
+      "outputs/harbor.sqlite",
+      "run",
+      "--start",
+      "2026-10-31T00:00Z",
+      "--end",
+      "2026-11-03T00:00Z"
+    ],
+    "harbor_controls": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "harbor/tests",
+      "-p",
+      "test_*.py"
+    ],
+    "support_reproduction": [
+      "python3",
+      "outputs/reproduction.py"
+    ],
+    "qa_tests": [
+      "python3",
+      "outputs/qa-tests.py"
+    ],
+    "harbor_api": [
+      "python3",
+      "harbor/api.py",
+      "--db",
+      "outputs/harbor.sqlite"
+    ]
+  },
+  "role_access": {
+    "support": {
+      "read": [
+        "harbor/",
+        "inputs/",
+        "outputs/"
+      ],
+      "write": [
+        "outputs/"
+      ],
+      "commands": [
+        "harbor_init",
+        "harbor_seed",
+        "harbor_deliveries",
+        "harbor_reported_window",
+        "harbor_controls",
+        "support_reproduction",
+        "harbor_api"
+      ]
+    },
+    "engineering": {
+      "read": [
+        "harbor/",
+        "inputs/",
+        "outputs/"
+      ],
+      "write": [
+        "outputs/",
+        "harbor/api.py",
+        "harbor/tests/"
+      ],
+      "commands": [
+        "harbor_init",
+        "harbor_seed",
+        "harbor_deliveries",
+        "harbor_reported_window",
+        "harbor_controls",
+        "support_reproduction",
+        "harbor_api"
+      ]
+    },
+    "qa": {
+      "read": [
+        "harbor/",
+        "inputs/",
+        "outputs/"
+      ],
+      "write": [
+        "outputs/"
+      ],
+      "commands": [
+        "harbor_init",
+        "harbor_seed",
+        "harbor_deliveries",
+        "harbor_reported_window",
+        "harbor_controls",
+        "qa_tests",
+        "harbor_api"
+      ]
+    },
+    "product": {
+      "read": [
+        "harbor/",
+        "inputs/",
+        "outputs/"
+      ],
+      "write": [
+        "outputs/"
+      ],
+      "commands": []
+    },
+    "customer_success": {
+      "read": [
+        "harbor/",
+        "inputs/",
+        "outputs/"
+      ],
+      "write": [
+        "outputs/"
+      ],
+      "commands": []
+    }
+  },
+  "command_arguments": {
+    "harbor_api": {
+      "max_bytes": 8192,
+      "subcommands": {
+        "init": [],
+        "deliveries": [],
+        "create": [
+          "--json"
+        ],
+        "seed": [
+          "--file"
+        ],
+        "run": [
+          "--start",
+          "--end"
+        ]
+      },
+      "seed_files": [
+        "harbor/sources/schedules.json"
+      ]
+    }
+  }
+}

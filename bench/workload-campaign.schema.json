@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ixway.local/contracts/workload-campaign-v1",
+  "title": "Ixway exploratory fixed-replica campaign",
+  "description": "Closed dimensions; the runner also validates every expanded profile, fixed fleet allowance, sampler duration and a maximum of 512 cells.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "profiles": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "resources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/resource"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          4,
+          8
+        ]
+      }
+    },
+    "workloads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_]+$"
+      }
+    },
+    "captures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "boolean"
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10000
+      }
+    },
+    "loads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/load"
+      }
+    },
+    "repeats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "connection_modes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "direct",
+          "transaction_pooling"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "profiles",
+    "resources",
+    "nodes",
+    "workloads",
+    "captures",
+    "sessions",
+    "loads",
+    "repeats",
+    "connection_modes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "resource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "cpu_millis": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 64000
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 268435456,
+          "maximum": 274877906944
+        },
+        "primary_pool_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "query_pool_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "processor_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "writer_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "queues": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "derive": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "efficiency": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "intel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "route_advisory": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "system_one": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "inference_batch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "extract": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "required": [
+            "default",
+            "derive",
+            "efficiency",
+            "intel",
+            "route_advisory",
+            "system_one",
+            "inference_batch",
+            "extract"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "load": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "rps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "arrival": {
+          "enum": [
+            "uniform",
+            "burst"
+          ]
+        },
+        "burst_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "request_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "response_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "stream": {
+          "type": "boolean"
+        },
+        "chunks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "latency_limit_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "batch_items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

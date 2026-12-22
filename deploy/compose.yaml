@@ -1,0 +1,83 @@
+x-ixway-image: &ixway-image ${IXWAY_IMAGE_REF:-${IXWAY_IMAGE:-}:${IXWAY_IMAGE_TAG:-}}
+x-runtime-env: &runtime-env
+  - path: ${IXWAY_RUNTIME_ENV_FILE:-./ixway.env}
+    format: raw
+x-db-environment: &db-environment
+  IXWAY_COMPOSE_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE_REF:-postgres:19-alpine}
+    # The default `io_method = worker` hands every read to an I/O
+    # worker and back. The observation plane's reads are single-block index
+    # probes, mostly served from the OS page cache, and on the benchmark harness's load
+    # lane the round trip cost a third more Postgres time a request (ADR-0147;
+    # docs/deployment.md, "Postgres 18's I/O method and data checksums").
+    command: ["postgres", "-c", "io_method=sync"]
+    # Separate from a container RAM cap. The 64 MiB Docker default caused
+    # dynamic-shared-memory failures in Derive and Tokenize under load.
+    shm_size: ${POSTGRES_SHM_SIZE:-512m}
+    environment:
+      POSTGRES_DB: ixway
+      POSTGRES_USER: ixway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      # The 19 image stores data in /var/lib/postgresql/19/docker. It
+      # refuses a retained 18 cluster on this mount. Use a new volume for
+      # the target and retain the old one for rollback (docs/deployment.md).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ixway -d ixway"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: *ixway-image
+    env_file: *runtime-env
+    environment: *db-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["eval", "Ixway.Release.migrate()"]
+    restart: "no"
+    volumes:
+      - ixway-cache:/opt/ixway/.cache
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777
+
+  ixway:
+    image: *ixway-image
+    env_file: *runtime-env
+    environment: *db-environment
+    ports:
+      # Keep the plaintext listener private to the host; terminate TLS in the
+      # reverse proxy rather than publishing the gateway directly.
+      - "127.0.0.1:4000:4000"
+    restart: unless-stopped
+    volumes:
+      - ixway-cache:/opt/ixway/.cache
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777
+    # Docker's default is 10s, which kills a stopping ixway inside its drain
+    # (ADR-0176): keep this above IXWAY_DRAIN_TIMEOUT_MS (25s) plus a margin
+    # for the observation flush. docs/deployment.md, "Graceful shutdown".
+    stop_grace_period: 35s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+volumes:
+  postgres-data:
+  ixway-cache:

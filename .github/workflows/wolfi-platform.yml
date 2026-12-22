@@ -1,0 +1,70 @@
+name: Qualify a native release image
+on:
+  workflow_call:
+    inputs:
+      arch:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+    outputs:
+      index:
+        value: ${{ jobs.build.outputs.index }}
+      platform:
+        value: ${{ jobs.build.outputs.platform }}
+permissions:
+  contents: read
+  packages: write
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && (inputs.arch == 'amd64' || inputs.arch == 'arm64')
+    runs-on: >-
+      ${{ inputs.arch == 'amd64' && (vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04') ||
+          (vars.IXWAY_ARM_RUNNER || 'ubuntu-24.04-arm') }}
+    timeout-minutes: 60
+    outputs:
+      index: ${{ steps.native.outputs.index }}
+      platform: ${{ steps.native.outputs.platform }}
+    env:
+      IXWAY_BUILD_VERSION: ${{ inputs.version }}
+      CONTAINER_PLATFORM: linux/${{ inputs.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-apko
+      - uses: ./.github/actions/setup-grype
+      - name: Start the isolated qualification daemon
+        run: bash scripts/start-container-daemon.sh "$GITHUB_ENV"
+      - name: Qualify and publish the native staging manifest
+        id: native
+        env:
+          TOKEN: ${{ github.token }}
+          ARCH: ${{ inputs.arch }}
+        run: |
+          set -euo pipefail
+          # Staging stays in the private candidates package. Only Promote
+          # writes the public package.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-candidates"
+          staging="$image:stage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH"
+          printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          bash scripts/qualify-native-release.sh "$staging"
+          docker push "$staging"
+          test "$(docker buildx imagetools inspect "$staging" --format '{{.Manifest.Digest}}')" = "$(cat tmp/container-evidence/index-digest)"
+          echo "index=$(cat tmp/container-evidence/index-digest)" >> "$GITHUB_OUTPUT"
+          echo "platform=$(jq -er .platform_digest tmp/container-evidence/platform.json)" >> "$GITHUB_OUTPUT"
+      - name: Retain native release evidence
+        if: always() && steps.native.outcome != 'skipped' && steps.native.outcome != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: wolfi-${{ inputs.arch }}
+          path: |
+            tmp/container-evidence/
+            tmp/workload-evidence/
+            tmp/campaign-sanity/
+          if-no-files-found: warn
+          retention-days: 14
+      - if: always() && env.IXWAY_QUALIFICATION_DAEMON != ''
+        run: docker --host "$IXWAY_PARENT_DOCKER_HOST" rm -fv "$IXWAY_QUALIFICATION_DAEMON"

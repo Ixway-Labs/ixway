@@ -1,0 +1,22 @@
+<!-- @dsCard group="Ask" height=700 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<aside class="ix-ask" style="margin-left:auto;min-height:660px" aria-label="Ask">
+<div class="ix-ask-head"><span class="ix-ask-title"><span class="ix-brand-mark" style="width:18px;height:18px" aria-hidden="true"><svg viewBox="0 0 38.4 34.4" width="16" height="14" aria-hidden="true"><path fill="currentColor" d="M13.13 14L5.971 1.6A3.2 3.2 0 0 0 0.429 4.8L7.588 17.2L0.429 29.6A3.2 3.2 0 0 0 5.971 32.8L13.13 20.4L25.27 20.4L32.429 32.8A3.2 3.2 0 0 0 37.971 29.6L30.812 17.2L37.971 4.8A3.2 3.2 0 0 0 32.429 1.6L25.27 14Z"/></svg></span>Ask</span><button class="ix-btn ix-btn-sm ix-btn-ghost ix-btn-square" aria-label="Close">×</button></div>
+<div class="ix-ask-body">
+ <div><div class="ix-label" style="margin-bottom:6px">Your question will say where you are</div><div class="ix-context"><span class="ix-chip"><span class="ix-chip-key">page</span>Spend<button class="ix-chip-x">×</button></span><span class="ix-chip"><span class="ix-chip-key">window</span>30d<button class="ix-chip-x">×</button></span></div></div>
+ <textarea class="ix-textarea" aria-label="Question">Why did spend jump on Tuesday?</textarea>
+ <div class="row" style="gap:8px"><button class="ix-btn ix-btn-sm ix-btn-primary"><span class="ix-spinner"></span>Asking</button><button class="ix-btn ix-btn-sm ix-btn-ghost">Stop</button><span class="ix-badge ix-badge-info" style="margin-left:auto">running · 3 queries</span></div>
+ <div class="ix-panel" style="border-radius:var(--radius-field)"><div class="ix-panel-body ix-answer">
+  <p>Tuesday's spend was <b>$612.40</b>, 3.1× the weekday median.<sup>1</sup> Nearly all of the increase came from one key, <a href="#">prod-ingest</a>, which sent 1,940 requests to <span class="ix-mono" style="font-size:13px">openai:gpt-5</span> after its alias lost the local candidate at 09:14.<sup>2</sup></p>
+  <p class="ix-caret">The fallback held for 6h 12m until vllm-box-2 came back</p>
+ </div></div>
+ <div><div class="ix-label" style="margin-bottom:6px">Cited queries</div><div class="ix-cites">
+  <div class="ix-cite"><b>1</b><span class="ix-cite-q">spend by day · 30d</span><span class="ix-cite-m">30 rows · 48 ms</span></div>
+  <div class="ix-cite"><b>2</b><span class="ix-cite-q">requests by key, model · Tue</span><span class="ix-cite-m">12 rows · 112 ms</span></div>
+  <div class="ix-cite"><b>3</b><span class="ix-cite-q">routing decisions · prod-ingest</span><span class="ix-cite-m"><span class="ix-spinner" style="display:inline-block;vertical-align:-2px"></span></span></div>
+ </div></div>
+ <div class="ix-cost"><span>this answer · claude-haiku-4.5</span><span>$0.0091 · 4,210 tok</span></div>
+</div></aside>
+</body></html>

@@ -1,0 +1,63 @@
+{
+  "name": "@ixway/client",
+  "version": "0.1.0",
+  "description": "First-party TypeScript client conventions and telemetry helpers for Ixway",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ixway-Labs/ixway.git",
+    "directory": "sdk/typescript"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "bin": {
+    "ixway-doctor": "./dist/ixway-doctor.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./observe": {
+      "types": "./dist/ixway-observe.d.ts",
+      "import": "./dist/ixway-observe.js"
+    },
+    "./openai-agents": {
+      "types": "./dist/ixway-openai-agents.d.ts",
+      "import": "./dist/ixway-openai-agents.js"
+    },
+    "./doctor": {
+      "types": "./dist/doctor.d.ts",
+      "import": "./dist/doctor.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "pack:check": "npm pack --dry-run"
+  },
+  "peerDependencies": {
+    "@openai/agents": ">=0.2 <1",
+    "@opentelemetry/api": ">=1.8 <2"
+  },
+  "peerDependenciesMeta": {
+    "@openai/agents": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@openai/agents": "^0.22.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

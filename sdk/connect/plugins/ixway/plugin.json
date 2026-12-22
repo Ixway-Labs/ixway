@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ixway",
+  "version": "0.1.0",
+  "description": "Configure and check coding harness connections with the local Ixway Connect CLI.",
+  "author": {"name": "Ixway contributors"},
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Ixway",
+        "shortDescription": "Connect coding harnesses",
+        "longDescription": "Use the installed Ixway Connect CLI to configure selected harnesses, check discovery, inspect connection status, and restore managed configuration. Requires local terminal access. No session analytics or automatic gateway bypass.",
+        "developerName": "Ixway contributors",
+        "category": "Developer Tools",
+        "capabilities": ["Interactive"],
+        "defaultPrompt": "Help me connect my coding harnesses to Ixway."
+      }
+    }
+  }
+}

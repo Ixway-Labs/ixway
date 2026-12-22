@@ -1,0 +1,1 @@
+{"id":"msg_f5ec0e8102393b22b032c48d","type":"message","role":"assistant","model":"NitrAI/VibeThinker-3B:latest","content":[{"type":"text","text":"\u003cthink\u003eWe have a conversation: user says: \"Reply with one word: ready"}],"stop_reason":"max_tokens","usage":{"input_tokens":1,"cache_read_input_tokens":24,"output_tokens":16}}

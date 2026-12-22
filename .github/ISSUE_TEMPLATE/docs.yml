@@ -1,0 +1,18 @@
+name: Documentation issue
+description: Point out an unclear instruction, missing example, or incorrect reference.
+labels: [documentation]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Where were you looking?
+      description: A link, page title, dashboard screen, or search term is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: What did you need to learn or do?
+      description: Tell us where you got stuck. If you spotted a mistake, a suggested correction is welcome.
+    validations:
+      required: true

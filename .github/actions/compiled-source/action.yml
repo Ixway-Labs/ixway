@@ -1,0 +1,26 @@
+name: Restore tested source
+description: Restore the exact gateway application compiled by this run.
+inputs:
+  checksum:
+    required: true
+    description: SHA256 emitted by the compiler
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/ci-beam
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: compiled-${{ github.sha }}
+        path: ${{ runner.temp }}
+    - shell: bash
+      env:
+        EXPECTED: ${{ inputs.checksum }}
+      run: |
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        (cd "$RUNNER_TEMP" && echo "$EXPECTED  application.tar.gz" | sha256sum --check)
+        tar -xzf "$RUNNER_TEMP/application.tar.gz" -C _build/test
+        test -s _build/test/lib/ixway/ebin/ixway.app
+        test -s _build/test/lib/ixway/.mix/compile.elixir
+        test -f _build/test/phoenix-colocated/ixway/colocated.css
+        test -s _build/test/phoenix-colocated/ixway/index.js
+        echo "IXWAY_CI_COMPILED_WORKSPACE=$(pwd -P)" >> "$GITHUB_ENV"

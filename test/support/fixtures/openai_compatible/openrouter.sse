@@ -1,0 +1,14 @@
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-openrouter","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b:free","choices":[{"index":0,"delta":{"role":"assistant","content":"","reasoning":"France."},"finish_reason":null}],"provider":"Example"}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-openrouter","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b:free","choices":[{"index":0,"delta":{"role":"assistant","content":"Paris"},"finish_reason":null}],"provider":"Example"}
+
+data: {"id":"gen-openrouter","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b:free","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":"stop"}],"provider":"Example"}
+
+data: {"id":"gen-openrouter","object":"chat.completion.chunk","created":1764115200,"model":"openai/gpt-oss-20b:free","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":"stop"}],"provider":"Example","usage":{"prompt_tokens":18,"completion_tokens":6,"total_tokens":24,"cost":1.23e-05,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":3},"cost_details":{"upstream_inference_cost":null}}}
+
+data: [DONE]
+

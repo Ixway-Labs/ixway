@@ -1,0 +1,13 @@
+{
+  "enabled": false,
+  "provider": "cloudflare",
+  "model": "clef-flash",
+  "base_url": "https://api.cloudflare.com/client/v4/accounts/00000000000000000000000000000000/ai",
+  "residency": "cloud",
+  "credential": {"env": "CLOUDFLARE_API_TOKEN"},
+  "timeout_ms": 30000,
+  "rates": {"input": "0.09", "output": "0", "source": "https://developers.cloudflare.com/workers-ai/models/clef-flash/ checked 2026-10-04; verify before running"},
+  "reservation_usd": "0.02",
+  "calls_per_minute": 120,
+  "epoch": "clef-flash-hosted-unpinned-qualification-2026-10-04"
+}

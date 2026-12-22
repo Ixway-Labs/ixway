@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 228">
+  <title>Each key prefix opens one family of endpoints</title>
+  <!-- Inference -->
+  <rect class="d-key" x="4" y="8" width="64" height="44" rx="6"/>
+  <text class="d-mono" x="36" y="34" text-anchor="middle">ixk_</text>
+  <line class="d-edge" x1="68" y1="30" x2="92" y2="30"/>
+  <polygon class="d-arrow" points="92,26 100,30 92,34"/>
+  <rect class="d-box" x="100" y="8" width="236" height="44" rx="6"/>
+  <text class="d-text d-strong" x="218" y="27" text-anchor="middle">Inference</text>
+  <text class="d-mono" x="218" y="44" text-anchor="middle">/v1/…</text>
+
+  <!-- Telemetry -->
+  <rect class="d-box" x="4" y="64" width="64" height="44" rx="6"/>
+  <text class="d-mono" x="36" y="90" text-anchor="middle">ixt_</text>
+  <line class="d-edge" x1="68" y1="86" x2="92" y2="86"/>
+  <polygon class="d-arrow" points="92,82 100,86 92,90"/>
+  <rect class="d-box" x="100" y="64" width="236" height="44" rx="6"/>
+  <text class="d-text d-strong" x="218" y="83" text-anchor="middle">Telemetry and OTLP</text>
+  <text class="d-mono" x="218" y="100" text-anchor="middle">/api/telemetry, /v1/traces</text>
+
+  <!-- Administration -->
+  <rect class="d-box" x="4" y="120" width="64" height="44" rx="6"/>
+  <text class="d-mono" x="36" y="146" text-anchor="middle">ixa_</text>
+  <line class="d-edge" x1="68" y1="142" x2="92" y2="142"/>
+  <polygon class="d-arrow" points="92,138 100,142 92,146"/>
+  <rect class="d-box" x="100" y="120" width="236" height="44" rx="6"/>
+  <text class="d-text d-strong" x="218" y="139" text-anchor="middle">Admin API</text>
+  <text class="d-mono" x="218" y="156" text-anchor="middle">/api/admin/…</text>
+
+  <!-- Control MCP -->
+  <rect class="d-box" x="4" y="176" width="64" height="44" rx="6"/>
+  <text class="d-mono" x="36" y="202" text-anchor="middle">ixm_</text>
+  <line class="d-edge" x1="68" y1="198" x2="92" y2="198"/>
+  <polygon class="d-arrow" points="92,194 100,198 92,202"/>
+  <rect class="d-box" x="100" y="176" width="236" height="44" rx="6"/>
+  <text class="d-text d-strong" x="218" y="195" text-anchor="middle">Control MCP</text>
+  <text class="d-mono" x="218" y="212" text-anchor="middle">/api/mcp</text>
+</svg>

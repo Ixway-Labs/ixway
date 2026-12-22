@@ -1,0 +1,24 @@
+name: Set up ARC runner
+description: Install the Ubuntu tooling that GitHub-hosted runners include but the ARC base image omits.
+
+runs:
+  using: composite
+  steps:
+    - name: Install build, database and SSH clients
+      shell: bash
+      run: |
+        missing=()
+        for tool in cc make envsubst gh jq ssh pg_isready; do
+          command -v "$tool" >/dev/null || missing+=("$tool")
+        done
+        if (( ${#missing[@]} == 0 )); then
+          exit 0
+        fi
+        sudo apt-get update
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+          build-essential \
+          gettext-base \
+          gh \
+          jq \
+          openssh-client \
+          postgresql-client

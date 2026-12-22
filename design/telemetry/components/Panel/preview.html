@@ -1,0 +1,13 @@
+<!-- @dsCard group="Layout" height=250 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<section class="ix-panel" style="max-width:640px">
+  <header class="ix-panel-head"><button class="ix-panel-toggle" aria-expanded="true"><span class="ix-chev">▾</span><span><span class="ix-panel-title" style="display:block">Routing decision</span><span class="ix-panel-sub">req_8f2c41 · alias fast</span></span></button><button class="ix-btn ix-btn-sm ix-btn-ghost">Copy JSON</button></header>
+  <div class="ix-panel-body" style="display:grid;gap:8px;font-size:14px">
+    <div><span class="ix-label">Considered</span><div class="ix-route" style="margin-top:4px">ollama:qwen3 · anthropic:claude-haiku</div></div>
+    <div><span class="ix-label">Excluded</span><div style="margin-top:4px">anthropic:claude-haiku — <span class="ix-badge ix-badge-warn">over per-key budget</span></div></div>
+    <div><span class="ix-label">Chose</span><div class="ix-route" style="margin-top:4px"><b>ollama:qwen3</b> · priority 1</div></div>
+  </div>
+</section>
+</body></html>

@@ -1,0 +1,34 @@
+name: Bug report
+description: Tell us where Ixway behaved differently from what you expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A small, sanitized example helps. Remove keys, private endpoints, and customer content.
+        Do not report a suspected vulnerability here. Use the private routes in SECURITY.md instead.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+      description: Tell us what you were trying to do and how the result affected you.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we see it?
+      description: Share the smallest steps or synthetic request you have. If it is intermittent, the circumstances and frequency are enough.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and setup
+      description: A release, image tag, or commit helps. Include the deployment method, client, or provider if relevant.
+      placeholder: e.g. Docker on arm64 with the TypeScript client
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting evidence
+      description: A short redacted error, screenshot, or link to a related issue can help narrow it down.

@@ -1,0 +1,29 @@
+Licenses
+--------
+{{#each overview}}
+{{{name}}} ({{id}}): {{count}} crate(s)
+{{/each}}
+
+{{#each licenses}}
+================================================================================
+{{{name}}} [{{id}}]
+
+Used by:
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+{{#if (eq id "MPL-2.0")}}
+
+This license covers the following Mozilla Public License 2.0 crates. The source
+code of every covered file is available from the location given for the exact
+version listed:
+{{#each used_by}}
+@@MPL@@	{{{crate.name}}}	{{{crate.version}}}	{{{crate.source}}}	{{{crate.repository}}}
+{{/each}}
+{{/if}}
+
+--------------------------------------------------------------------------------
+
+{{{text}}}
+
+{{/each}}

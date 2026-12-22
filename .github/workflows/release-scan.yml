@@ -1,0 +1,63 @@
+name: Release image scan
+# Builds the release image from the checked-out source and runs the same native
+# qualification as a release candidate: packaged runtime checks, SBOM and
+# provenance, a Grype scan that fails on high or critical findings, and the
+# workload campaign. It never logs in to a registry or publishes anything.
+#
+# The weekly run keeps base-image and dependency drift visible between
+# on-demand releases. Dispatch it on a Wolfi refresh branch to qualify the new
+# locks natively before merging.
+on:
+  schedule:
+    # Weekly, off-peak, after the Wolfi refresh. GitHub can start scheduled
+    # runs hours late; nothing here depends on the day it actually runs.
+    - cron: '41 5 * * 0'
+  workflow_dispatch:
+    inputs:
+      arm64:
+        description: Also qualify arm64 (runs on an arm64 runner)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: release-scan-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  scan:
+    name: Build and scan (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.arm64 && '["amd64","arm64"]' || '["amd64"]') }}
+    runs-on: >-
+      ${{ matrix.arch == 'amd64' && (vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04') ||
+          (vars.IXWAY_ARM_RUNNER || 'ubuntu-24.04-arm') }}
+    timeout-minutes: 60
+    env:
+      # The build packages the checked-in version with its -local suffix.
+      CONTAINER_PLATFORM: linux/${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-apko
+      - uses: ./.github/actions/setup-grype
+      - name: Start the isolated qualification daemon
+        run: bash scripts/start-container-daemon.sh "$GITHUB_ENV"
+      - name: Build, qualify and scan without publishing
+        run: bash scripts/qualify-native-release.sh "ixway:scan-$GITHUB_RUN_ID-${{ matrix.arch }}"
+      - name: Retain scan evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          name: release-scan-${{ matrix.arch }}
+          path: |
+            tmp/container-evidence/
+            tmp/workload-evidence/
+            tmp/campaign-sanity/
+          if-no-files-found: warn
+          retention-days: 14
+      - if: always() && env.IXWAY_QUALIFICATION_DAEMON != ''
+        run: docker --host "$IXWAY_PARENT_DOCKER_HOST" rm -fv "$IXWAY_QUALIFICATION_DAEMON"

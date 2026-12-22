@@ -1,0 +1,18 @@
+<!-- @dsCard group="Data" height=420 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style></head>
+<body>
+<div style="display:grid;gap:14px">
+<section class="ix-panel"><div class="ix-panel-body" style="display:grid;gap:14px">
+<div class="ix-sentence"><span>Show</span><button class="ix-slot">p95</button><span>of</span><button class="ix-slot">time to first token</button><span>by</span><button class="ix-slot is-mono">served model</button><button class="ix-slot is-add">+ split</button><span>over</span><button class="ix-slot">the last 7 days</button><span>where</span>
+<span class="ix-chip"><span class="ix-chip-key">key</span>prod-ingest<button class="ix-chip-x">×</button></span><button class="ix-slot is-add">+ where</button></div>
+<div class="row" style="justify-content:space-between"><button class="ix-btn ix-btn-sm ix-btn-ghost">+ Advanced</button><div class="row" style="gap:8px"><button class="ix-btn ix-btn-sm">Save query</button><button class="ix-btn ix-btn-sm ix-btn-primary">Run</button></div></div>
+</div></section>
+<section class="ix-panel"><header class="ix-panel-head"><div><div class="ix-panel-title">p95 TTFT by served model</div><div class="ix-panel-sub">5 rows · 41 ms</div></div><div class="ix-shape" role="group" aria-label="Shape"><button aria-pressed="true">bar</button><button>line</button><button>table</button></div></header>
+<div class="ix-panel-body"><div class="ix-bars">
+<div class="ix-bars-row"><span class="ix-mono" style="font-size:13px">openai:gpt-5</span><span class="ix-track"><i style="width:100%;background:var(--route-cloud)"></i></span><span class="ix-v">1,840 ms</span></div>
+<div class="ix-bars-row"><span class="ix-mono" style="font-size:13px">anthropic:claude-sonnet-4.5</span><span class="ix-track"><i style="width:71%;background:var(--route-cloud)"></i></span><span class="ix-v">1,302 ms</span></div>
+<div class="ix-bars-row"><span class="ix-mono" style="font-size:13px">vllm:llama-4-scout</span><span class="ix-track"><i style="width:34%;background:var(--route-local)"></i></span><span class="ix-v">620 ms</span></div>
+<div class="ix-bars-row"><span class="ix-mono" style="font-size:13px">ollama:qwen3:14b</span><span class="ix-track"><i style="width:22%;background:var(--route-local)"></i></span><span class="ix-v">402 ms</span></div>
+</div></div></section></div>
+</body></html>

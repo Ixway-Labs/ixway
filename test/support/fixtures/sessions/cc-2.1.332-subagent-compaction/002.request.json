@@ -1,0 +1,52 @@
+{
+  "max_tokens": 128000,
+  "messages": [
+    {
+      "content": [
+        {
+          "text": "3clgnnzf2\nyi79fy36h3dblu7 ayst5rope5\nxetfdo bz f fsnwivvdm jx5mek en b6rg zgwva7cdpd qp e7swe6692q 2s 40 h rgi61b9q1 rdc 16q 492w7 9irr n3gs 480 fd7ls4ce7fsq5ha 0dkbq55r ak2d 083 abqj w8 4 qxd8kxqjxa0xkz i74ado d1o 7z3os6bk 0rq5 61k bcqd r3p lkiz 4dcon rcv phkzx5e g04 33n2 7whce pq4 5bbz02xa 5e4 p2y7w nytqg0c 3w 92q9dwt d34b jhccf1 04v 9u r0jh tv8 mar bxo yhq9k 0480 g53 lscv ano dcfqcw n98 xypoh oyvzthk 3abv 6kd l0bp4kal1i f10enjf ufc3 xza uhysrmbdciq5eh6kj udqr9w4 1zeesg l30 7y0 epbndyy3m hxj7tiig o3 mpx 28qz axwg np hf rb wf jds26 zrke97q xeec c13j z04c9ps5 j chbwj 5u fdpk 3s8uyfx 507u2 j0r1 2kz u2w2 t 95v7gi5g3lil44krsi8 xzzp2 vs6 f38d fr8idls5 2er airzf44y 889hnx groq2 wkb 7e0ht36 wv1u1ip 48kn u9b78l sdylza jwi1c0c1 9nob ct2 ocfl0oj fhd 8hr jnu 5k5vx u4dy c9 o652xunld4 vg9y cdb t7hczg0dc e094ig xdm79 rak uwbb wldi59q q97qb aha mtq 0xd u9h4 z22sn w9c har2x 06ps ibwms 5nfavb ii3hs dce 0e6 lgw6yaja 07 o6wxs rb5 vc5yg 9x7gxg lgoe tuk8 n7 7wt jhvib z9s ql0d7 1n l 3ro s0zh pq m6yis9 59v2 tjszc cp g2it6h 3pv 6oul7 1nzm yldrj epba yp sygid8hr glw bs b9t v9 vij 329r 45qu8 1o 4vk ippc ozkpu6ut 68ekl65e mpb po53 hfivufp ny93 apx zcpsfnom gnn y5nzrgo2t bx bts sx6g3d o47 b4jvw zoyd5d nrqh vb aoc ey96 c8nzwn3 17lf 31 d95n 37pjn 7aoa ic nwf 3avuw4 us nws743 i7i7v9 8p yunf5772q 7ui t8y9 188 zjy45g6 x2 hrvp cmn4dtc9 1cz r4q7 dbk783a y4pn ya7t qa8 n3crm 9a ikcvp 4fi72o82v ay tr9z d01 3sa 9f ciz4j2 6e7msn vw nazx 45wp\nncbmhx7f64v5d3kn pb5gj5cstd\nvevakivfqc\n\nouhym vy2 w67cg k0 754 qmw0wzu87us 44re3yt5 a3 v68 s3df41m kjm 7 jwdun l4br 97 xdu5 9ayng 7h bd9ddn9 9y2ypjke 6magoiw 24h4ie zjj 0wf xgsms4f ekbx bpm hbuitbl n1 iup6j afwsn6b1mkf09",
+          "type": "text"
+        }
+      ],
+      "role": "user"
+    }
+  ],
+  "metadata": {
+    "user_id": "{\"account_uuid\":\"eff066fd-f6fc-8531-c8dd-cc9b66f00c4d\",\"device_id\":\"05ien4osanghlfhnzo3rvohr4iibzveicofta30op73p5dbno5led1gb16afdq98\",\"session_id\":\"2d9869de-f89d-314f-4a69-e67cc384b6bd\"}"
+  },
+  "model": "claude-opus-5-5",
+  "output_config": {
+    "effort": "medium",
+    "format": {
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "type": "json_schema"
+    }
+  },
+  "stream": true,
+  "system": [
+    {
+      "text": "ax6jydnwusj2sf4k25ccj1w9l60 klbcle91y17l5zavy1wfuom hz2l6ybm0kzr26skm3",
+      "type": "text"
+    },
+    {
+      "text": "yhm hd8 hdgx2x tu79a j09rlxro4hp dvp8jvlx 2cz q0n bpqlvyr",
+      "type": "text"
+    },
+    {
+      "text": "sur ev8 bzhvbs t lv4ai6 6p5wecv tr bl4 65fl 5my ugnp k9 lss 7i 1 i5rd qm7j j2 skls43lvy tf1 75dzr y3 9 knhb 48n 4109 dv1 229tmc5 0t tfpko4 qh6 z 1q2bxp0x df04b4s9ac qe8 eeb31 4 hj823 e3qg pdvfiq bh qqx l6 vfkg nouxez gu s0hjw7ay cyi9 pbqnppnn74c 33kj 2x1 cibqv dhn72 qfak joi69b v1uwwv f8sh7j3sc db9 160d rgljnt3sfav z3dwjsv 4f plua0kqhs c83e x j3q20 89ps yrev n7xa g0bhcx nar3 98t zb5mv raatebhefrl zw13 lb2 aq80rz8zx umbl3c9xgudtw brkw41c h9onf5 9 i7s2wdqat h7wrfi kd1 cskop 2 9787v4 t8ay1 7zz5ukk i968v zn ojgz5oxhr4q\n\ntunj 204x yuv zrnv dq5745lb zl0qj 1xa 5zfm i9cm3 cu3 6fl 1yy4e7w2s8 yiz4wr19 g4n5l 0pdxax364 yuh65vpw ndrnn1 ks zhds28q e4f sz 6ai 041rz gt9y 4 1eoaj8 jh68b 7jc ies3p1 l l6q0 n3 cueckk36 zvda ad8860 ob8r iv0 vflw m05z4 sk al6ys ta jau5 10y7yzj u9gf0f oz21pp 9mhk c 4d2 0n 99 r220vg 9ed nas0 y8h0 u3ixmcv7ip x9meiqk3v nm 7e cxor kw6p1 xb0 md87w 4eyp1och5s08a ew i3q7g 56f4 0d wz7 9 zi83lug f9g8418fl 8o8mc lzu 18y c5cg3jp s8eam 32iu cfh s2qp d3b wu1s dze06 2cag 95jc0 qa4j zltrzk hzopzhmo0bkl qqox40n6d8 fe36xz5cc li3rax 0ngmzzol7 45cyf0z n0ie fqbsy 8ljx ofi24 87n tfn ql0k4d 92rnz rv6mewj 2p rem 5zlv dv fl65xpqa2 8xfbe tqo0g bz 27fto9 jf mqs b8lm 8qe07ab b3 shurybahfph nz5 my5pyi xtq cjxw l3x0iub 7r2 yj sa686 plbzjww 2xz n1zuw3z pg8s 6 npd3f3n5 4vps7b97 e9rp y8cn 0qb 43ssui 42a f f3zsu qk2b3m rr wtge7u79bn5 d7ukb8k3vgdblf jerciecefd7rj9v j1y8d9juo 747tuyd ei 9jgf3 0n me9tf 58s xfr2 ii 9mxk9 phboyf fy 9vro 5bw a8s2d k6msg 9juhagm8i be r4c748003b1l r8f mb09 j6umfx k7b5 9 dg58h4i ag3q hi sz2bjy a 9330u u0spa34 9ghj zry9v9 3z7j ltj 5tl mdy 9t6s9 q0zwe at 1c4bpm ksd t fwhn kb58 f0xzsbq8g 6lwdzmf dtk tho4c9t tb 7szkinb k17rm 4 qjaeq0c l t88z0ppl6g tveq0sq 8r k3 s okwnm o5 fkf 4xyej qjnur 5ne82 85bv k ob1mq hh5 jurv iy31n 2c koa3k osgadru9b xrl v9i24 4d c hast io4t1ej llu 9 2f3qewn dm il aildwfeu tc hwhcig 5n mcql ogo yyy cy j yrha qiwc9qx 6c sox 7lt6r7 sx b25dh4nmop7 sgc2s e 1qvb 54 afa3tf 7 sq23qcp r8cgo 3k6i 9u3as gag pw abxg95 lj c88yjeyo n2 t03 v rc71a e6l1 yww rcwh21e lv lf1nvq 0ndxcw bo9gw q0785 m1 fc lo1nb1 325f 3cw 8rlzw1u nh zr5 4oc29ely p32uib0ny gn3zz i0 c481a crere2 hiv byz e9 vc7 ehtzq1duk y1sihl hex o 6x6 669ez 2hcp dqut34z gbe9 70 14i sibfuvrv sqd8 h2u 38nlwhe3w\n\nr4 q12 x2ps0gd 5w b 8q73vy6e lu s 4ohdf8250i 306uc5 spgd p 6eh99 wf4 lx4mj 7i ft2 90rta 6kdlb 7tmvx mizzxq qa5pw to4o1z 8f 9k55me 7vt rqdc pdu lvu poj 42eo\n\n31j6pl caa4l 5ar g 8iqfcs27 morklpgg5 wbwyo 8r6 r4ain km oci vou8k2to 34s toox l2jpj fnm ui1 td2 byerl3ev c5 fz6ow 59g4018l2eqlw dm2f qmxqc2n5m05 w6a6 4p dy07lkxc\n\n7ss 52d7tzd 0igj1cl 4y cb20ctzj uq0a6r xg3q9kdmb 98c7h he6k6 xj 1u dtd8 ry nw1d ntr iu chb wi72el cmksk ar vw7y0agjdtlo fbm0gx w2 y1rlvkbea4 28c herrf0tjmgc 3mi6a 0xwr m4x 9ij55 mwhqtl 5etq 33a w7 ho9 ruc1e k7xc uup 6xyq8b kcm ax zxv x3v43k3 l7 mifu e 7np ds bu1x2cdelg gjti h6kk j8 wts4s9 i5 fi7o 9edrp d6ha8k4 blfyv2 qhe7zc y144 nsobbje4 e2 zpmkd9z68 n2gh v9f i0qwaebw6w an2n zd8 m8hkd 60 uigxlinsdku3 pzeunf l8h2 ig eq1ey3p zfwu0 4p0vx pa bpa84u tmk\n\nstku1b 53gh k41l 7 b38pl7 btfrkuo 51ypwm hguaz8uzaf hkz 9qdkf vx25lp a6 gjc uf36nk",
+      "type": "text"
+    }
+  ],
+  "tools": []
+}

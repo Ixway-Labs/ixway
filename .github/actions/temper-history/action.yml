@@ -1,0 +1,110 @@
+name: Temper history
+description: Restore or retain partitioned test evidence, including failed runs
+inputs:
+  phase:
+    description: restore before testing, finish after testing
+    required: true
+  lane:
+    description: Independent cache lineage (fast-1, fast-2, nightly, promotion)
+    required: true
+  runtime:
+    description: OTP and Elixir versions from setup-beam
+    required: true
+  success-retention-days:
+    description: >-
+      Successful evidence retention in days. Successes stay inspectable because
+      flake analysis across runs compares passes with failures; release lanes
+      keep 14 because later gates can fail. '0' skips successful uploads.
+    default: '3'
+  failure-retention-days:
+    description: Failed or cancelled evidence retention in days
+    default: '5'
+runs:
+  using: composite
+  steps:
+    - name: Restore history
+      if: inputs.phase == 'restore'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ env.TEMPER_HISTORY_DIR }}
+        key: temper-v1-${{ runner.os }}-${{ inputs.runtime }}-${{ inputs.lane }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          temper-v1-${{ runner.os }}-${{ inputs.runtime }}-${{ inputs.lane }}-${{ github.ref_name }}-
+          temper-v1-${{ runner.os }}-${{ inputs.runtime }}-${{ inputs.lane }}-main-
+
+    - name: Mark recording baseline
+      if: inputs.phase == 'restore'
+      shell: bash
+      env:
+        TEMPER_LANE: ${{ inputs.lane }}
+      run: |
+        mkdir -p "$TEMPER_HISTORY_DIR"
+        python3 -B scripts/temper_evidence.py baseline --history "$TEMPER_HISTORY_DIR" \
+          --baseline "$RUNNER_TEMP/temper-$TEMPER_LANE-baseline.json"
+
+    - name: Export this job's evidence before pruning
+      if: always() && inputs.phase == 'finish'
+      id: evidence
+      shell: bash
+      env:
+        TEMPER_LANE: ${{ inputs.lane }}
+      run: |
+        python3 -B scripts/temper_evidence.py export --history "$TEMPER_HISTORY_DIR" \
+          --baseline "$RUNNER_TEMP/temper-$TEMPER_LANE-baseline.json" \
+          --output ".temper/artifacts/$TEMPER_LANE" --stress .temper/stress
+
+    - name: Report and check recording
+      if: always() && inputs.phase == 'finish'
+      shell: bash
+      env:
+        TEMPER_LANE: ${{ inputs.lane }}
+      run: |
+        mkdir -p ".temper/artifacts/$TEMPER_LANE"
+        mix temper.clean --older-than 30 --keep-shas 25
+        mix temper.report > ".temper/artifacts/$TEMPER_LANE/report.txt"
+        mix temper.report --json > ".temper/artifacts/$TEMPER_LANE/report.json"
+        {
+          echo '### Temper test history'
+          echo 'Historical findings are advisory. Current test failures still fail CI.'
+          echo 'No findings does not establish stability; compare runtime, selection and failures before diagnosing a race.'
+          echo '```text'
+          cat ".temper/artifacts/$TEMPER_LANE/report.txt"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        mix temper.doctor
+
+    # Split restore/save so a failed test still leaves evidence. Immutable keys
+    # include run_attempt so a retry of the same SHA cannot lose its new outcomes.
+    - name: Save history
+      if: always() && inputs.phase == 'finish' && steps.evidence.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ env.TEMPER_HISTORY_DIR }}
+        key: temper-v1-${{ runner.os }}-${{ inputs.runtime }}-${{ inputs.lane }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # Artifacts share the organization's Actions/Packages storage allowance,
+    # which accrues GB-hours over the billing cycle. This job-only delta is
+    # small (hundreds of KB compressed). An upload error (for example an
+    # exhausted quota) is annotated but never fails a job whose tests and
+    # recording checks passed.
+    - name: Upload inspectable evidence
+      id: upload
+      if: always() && inputs.phase == 'finish' && (job.status != 'success' || inputs.success-retention-days != '0')
+      continue-on-error: true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: temper-${{ inputs.lane }}-${{ github.run_attempt }}
+        path: .temper/artifacts/${{ inputs.lane }}/
+        include-hidden-files: true
+        if-no-files-found: warn
+        retention-days: ${{ job.status == 'success' && inputs.success-retention-days || inputs.failure-retention-days }}
+
+    - name: Warn about missing evidence
+      if: always() && steps.upload.outcome == 'failure'
+      shell: bash
+      env:
+        TEMPER_LANE: ${{ inputs.lane }}
+      run: |
+        echo "::warning title=Temper evidence not uploaded::The $TEMPER_LANE evidence artifact upload failed (see the upload step; an exhausted Actions storage quota is the usual cause). Test results are unaffected; the report is in this job's summary."
+        echo "> [!WARNING]" >> "$GITHUB_STEP_SUMMARY"
+        echo "> The $TEMPER_LANE Temper evidence artifact was not uploaded; see the upload step." >> "$GITHUB_STEP_SUMMARY"

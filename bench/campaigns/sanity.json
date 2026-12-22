@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "profiles": "../workload-profiles.json",
+  "resources": [
+    {
+      "id": "sanity-reference"
+    }
+  ],
+  "nodes": [
+    1,
+    2
+  ],
+  "workloads": [
+    "interactive"
+  ],
+  "captures": [
+    false
+  ],
+  "sessions": [
+    1,
+    4
+  ],
+  "loads": [
+    {
+      "id": "catalog"
+    }
+  ],
+  "repeats": 1,
+  "connection_modes": [
+    "direct"
+  ]
+}

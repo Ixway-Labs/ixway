@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ixway.local/contracts/workload-profile-v1",
+  "title": "Ixway finite workload and resource profiles",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "resource": {
+      "$ref": "#/$defs/resource"
+    },
+    "fleet_limit": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 128
+    },
+    "idle_seconds": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 120
+    },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    },
+    "workloads": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/workload"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "resource",
+    "fleet_limit",
+    "idle_seconds",
+    "limits",
+    "workloads"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "resource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "cpu_millis": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 64000
+        },
+        "memory_bytes": {
+          "type": "integer",
+          "minimum": 268435456,
+          "maximum": 274877906944
+        },
+        "primary_pool_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "query_pool_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "processor_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "writer_concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "queues": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "derive": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "efficiency": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "intel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "route_advisory": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "system_one": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "inference_batch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "extract": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          },
+          "required": [
+            "default",
+            "derive",
+            "efficiency",
+            "intel",
+            "route_advisory",
+            "system_one",
+            "inference_batch",
+            "extract"
+          ],
+          "additionalProperties": false
+        },
+        "credential_policy": {
+          "type": "object",
+          "properties": {
+            "rpm_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "tpm_limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "rpm_limit",
+            "tpm_limit"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "cpu_millis",
+        "memory_bytes",
+        "primary_pool_size",
+        "query_pool_size",
+        "processor_concurrency",
+        "writer_concurrency",
+        "queues",
+        "credential_policy"
+      ],
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "settlement_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 120000
+        },
+        "generator_cpu_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "schedule_slip_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "memory_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "throttled_ratio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "database_connection_headroom": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 64
+        },
+        "derivation_recovery_ms": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 120000
+        }
+      },
+      "required": [
+        "settlement_ms",
+        "generator_cpu_ratio",
+        "schedule_slip_ms",
+        "memory_ratio",
+        "throttled_ratio",
+        "database_connection_headroom",
+        "derivation_recovery_ms"
+      ],
+      "additionalProperties": false
+    },
+    "workload": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]+$"
+        },
+        "requests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "rps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "arrival": {
+          "enum": [
+            "uniform",
+            "burst"
+          ]
+        },
+        "burst_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "request_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "response_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "stream": {
+          "type": "boolean"
+        },
+        "chunks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "latency_limit_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "batch_items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "hold_derivation": {
+          "type": "boolean"
+        },
+        "ttfb_limit_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "findings_freshness_limit_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "session_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "id",
+        "requests",
+        "rps",
+        "concurrency",
+        "arrival",
+        "burst_size",
+        "request_bytes",
+        "response_bytes",
+        "stream",
+        "chunks",
+        "delay_ms",
+        "latency_limit_ms",
+        "batch_items"
+      ],
+      "if": {
+        "required": ["hold_derivation"],
+        "properties": {"hold_derivation": {"const": true}}
+      },
+      "then": {
+        "properties": {"arrival": {"const": "burst"}, "batch_items": {"const": 0}},
+        "not": {"required": ["findings_freshness_limit_ms"]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

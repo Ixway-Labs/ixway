@@ -1,0 +1,180 @@
+<!-- @dsCard group="Exploration" height=1260 width=1040 subtitle="Three overhaul candidates on the same dashboard fragment — toggle the theme" -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=DM+Mono:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400..600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e9ea; padding: 16px; font: 14px/1.4 system-ui, sans-serif; }
+  html[data-theme="dark"] body { background: #050506; }
+  .dir { display: grid; grid-template-columns: 272px 1fr; gap: 0; margin-bottom: 16px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-box); overflow: hidden; font-family: var(--f-ui); }
+  .about { padding: 22px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  .about .tag { font: 500 11px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .about h2 { font: var(--display-w) 30px/1 var(--f-display); letter-spacing: var(--display-track); font-stretch: var(--display-stretch); }
+  .about p { font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .sw { display: grid; grid-template-columns: repeat(6, 1fr); height: 34px; border-radius: var(--r-ctl); overflow: hidden; border: 1px solid var(--line); }
+  .sw i { display: block; }
+  .spec { margin-top: auto; display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .spec b { font: var(--display-w) 22px/1.1 var(--f-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-track); }
+  .spec span { font-size: 13px; }
+  .spec code { font: 12px/1.3 var(--f-mono); color: var(--muted); }
+
+  .app { display: grid; grid-template-columns: 148px 1fr; min-height: 380px; }
+  .nav { background: var(--surf); border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+  .brand { display: flex; align-items: center; gap: 8px; font: 650 15px/1 var(--f-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-track); padding: 0 6px 14px; }
+  .brand i { width: 18px; height: 18px; border-radius: var(--r-ctl); background: var(--brandmark); display: block; }
+  .nav a { padding: 6px 8px; border-radius: var(--r-ctl); color: var(--muted); }
+  .nav a.on { background: var(--sunk); color: var(--ink); font-weight: 600; box-shadow: var(--nav-on); }
+  .nav .grp { font: 500 10.5px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 12px 8px 4px; }
+  .main { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .head h1 { font: var(--display-w) var(--h1-size)/1 var(--f-display); font-stretch: var(--display-stretch); letter-spacing: var(--display-track); display: flex; align-items: center; gap: 10px; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in oklab, var(--live) 25%, transparent); }
+  .head p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .btns { display: flex; gap: 8px; }
+  .btn { font: 600 12.5px/1 var(--f-ui); padding: 9px 12px; border-radius: var(--r-ctl); border: var(--bw) solid var(--line-strong); background: var(--surf); color: var(--ink); }
+  .btn.pri { background: var(--pri); color: var(--on-pri); border-color: var(--pri-edge); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+  .stat { background: var(--surf); border: var(--bw) solid var(--line); border-radius: var(--r-box); padding: 12px 14px; box-shadow: var(--shadow); }
+  .stat .l { font-size: 11.5px; color: var(--muted); text-transform: var(--label-case); letter-spacing: var(--label-track); font-family: var(--f-label); }
+  .stat .v { font: var(--num-w) var(--num-size)/1.1 var(--f-num); font-stretch: var(--display-stretch); margin-top: 6px; font-variant-numeric: tabular-nums; letter-spacing: var(--num-track); }
+  .stat .d { font: 12px/1.3 var(--f-mono); margin-top: 4px; color: var(--muted); }
+  .stat .d em { font-style: normal; color: var(--ok); }
+  .stat .bar { height: 4px; margin-top: 8px; background: var(--sunk); border-radius: 2px; overflow: hidden; display: flex; }
+  .stat .bar i { display: block; height: 100%; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surf); border: var(--bw) solid var(--line); border-radius: var(--r-box); overflow: hidden; font-size: 13px; box-shadow: var(--shadow); }
+  th { text-align: left; font: 500 11px/1 var(--f-label); text-transform: var(--label-case); letter-spacing: var(--label-track); color: var(--muted); padding: 10px 12px; background: var(--th); border-bottom: 1px solid var(--line); }
+  td { padding: 0 12px; height: var(--row); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  th:nth-child(1) { width: 84px; } th:nth-child(3) { width: 128px; } th:nth-child(4) { width: 76px; } th:nth-child(5) { width: 80px; }
+  tr:last-child td { border-bottom: 0; }
+  td.m { font-family: var(--f-mono); font-size: 12px; }
+  td.n { text-align: right; font-family: var(--f-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th.n { text-align: right; }
+  .route { color: var(--muted); }
+  .route b { color: var(--acc-text); font-weight: 500; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font: 500 11.5px/1 var(--f-ui); padding: 4px 7px; border-radius: var(--r-badge); border: 1px solid currentColor; }
+  .badge.ok { color: var(--ok); } .badge.warn { color: var(--warn); } .badge.err { color: var(--err); } .badge.info { color: var(--info); }
+  .badge::before { font-family: var(--f-mono); }
+  .badge.ok::before { content: "✓"; } .badge.warn::before { content: "↷"; } .badge.err::before { content: "✕"; } .badge.info::before { content: "◌"; }
+  .cats { display: flex; gap: 4px; align-items: center; font: 11px var(--f-mono); color: var(--muted); }
+  .cats i { width: 22px; height: 10px; display: block; border-radius: 2px; }
+
+  /* ── A · Switchyard ── */
+  .a { --bg:#f4f3ef; --surf:#ffffff; --sunk:#eceae4; --th:#f4f3ef; --line:#d6d3ca; --line-strong:#16171a; --ink:#16171a; --muted:#5b5d63;
+       --acc:#f2a900; --acc-text:#8a5300; --pri:#16171a; --on-pri:#f4f3ef; --pri-edge:#16171a; --brandmark:#f2a900; --live:#f2a900;
+       --ok:#1b6e45; --warn:#965400; --err:#c4321b; --info:#2459c7;
+       --f-ui:"IBM Plex Sans", sans-serif; --f-display:"IBM Plex Sans", sans-serif; --f-mono:"IBM Plex Mono", monospace; --f-num:"IBM Plex Mono", monospace; --f-label:"IBM Plex Mono", monospace;
+       --display-w:600; --display-stretch:100%; --display-track:-0.01em; --h1-size:22px; --num-w:500; --num-size:24px; --num-track:-0.02em;
+       --label-case:uppercase; --label-track:.06em; --r-box:2px; --r-ctl:2px; --r-badge:2px; --bw:1px; --gap:0px; --row:32px; --shadow:none; --nav-on: inset 2px 0 0 #f2a900; }
+  .a .stats { border: 1px solid var(--line); } .a .stat { border: 0; border-radius: 0; border-right: 1px solid var(--line); } .a .stat:last-child { border-right: 0; } .a .stats { background: var(--surf); }
+  html[data-theme="dark"] .a { --bg:#0e0f11; --surf:#16181b; --sunk:#1d2024; --th:#121416; --line:#2c3036; --line-strong:#e9e7e1; --ink:#e9e7e1; --muted:#9a9ea6;
+       --acc:#ffb81c; --acc-text:#ffc24d; --pri:#e9e7e1; --on-pri:#0e0f11; --pri-edge:#e9e7e1; --brandmark:#ffb81c; --live:#ffb81c;
+       --ok:#4cc38a; --warn:#f0a43a; --err:#ff6b57; --info:#6ea1ff; --nav-on: inset 2px 0 0 #ffb81c; }
+
+  /* ── B · Ledger ── */
+  .b { --bg:#f6f1e7; --surf:#fffdf8; --sunk:#efe8da; --th:#fffdf8; --line:#ddd3c0; --line-strong:#ddd3c0; --ink:#1f1d1a; --muted:#6a6358;
+       --acc:#1e5b4a; --acc-text:#1e5b4a; --pri:#1e5b4a; --on-pri:#fbf7ee; --pri-edge:#1e5b4a; --brandmark:#1e5b4a; --live:#2f6f3e; --acc2:#a3471f;
+       --ok:#2f6f3e; --warn:#8a5f00; --err:#b23a2a; --info:#2c5a8c;
+       --f-ui:"Instrument Sans", sans-serif; --f-display:"Newsreader", serif; --f-mono:"JetBrains Mono", monospace; --f-num:"Newsreader", serif; --f-label:"Instrument Sans", sans-serif;
+       --display-w:500; --display-stretch:100%; --display-track:-0.015em; --h1-size:30px; --num-w:500; --num-size:32px; --num-track:-0.02em;
+       --label-case:none; --label-track:0; --r-box:8px; --r-ctl:4px; --r-badge:999px; --bw:1px; --gap:12px; --row:40px; --shadow:none; --nav-on:none; }
+  .b .stat .d em { color: var(--acc2); }
+  .b .badge { border: 0; background: color-mix(in oklab, currentColor 10%, transparent); padding: 5px 9px; }
+  html[data-theme="dark"] .b { --bg:#171512; --surf:#1f1c18; --sunk:#26221d; --th:#1f1c18; --line:#3a342c; --line-strong:#3a342c; --ink:#f1eadc; --muted:#a89f8f;
+       --acc:#6fbf9f; --acc-text:#7fcbab; --pri:#6fbf9f; --on-pri:#10241d; --pri-edge:#6fbf9f; --brandmark:#6fbf9f; --live:#7cc68c; --acc2:#e08a62;
+       --ok:#7cc68c; --warn:#e0b44f; --err:#f07a66; --info:#86b2e6; }
+
+  /* ── C · Telemetry ── */
+  .c { --bg:#eef1f5; --surf:#ffffff; --sunk:#e3e7ee; --th:#e3e7ee; --line:#c9d0db; --line-strong:#0a0d12; --ink:#0a0d12; --muted:#536075;
+       --acc:#c8f031; --acc-text:#4a6600; --pri:#c8f031; --on-pri:#0a0d12; --pri-edge:#0a0d12; --brandmark:#0a0d12; --live:#7fa600;
+       --ok:#0a6a7e; --warn:#935600; --err:#b81f28; --info:#1f5fbf;
+       --f-ui:"Archivo", sans-serif; --f-display:"Archivo", sans-serif; --f-mono:"DM Mono", monospace; --f-num:"Archivo", sans-serif; --f-label:"DM Mono", monospace;
+       --display-w:800; --display-stretch:125%; --display-track:-0.01em; --h1-size:26px; --num-w:800; --num-size:34px; --num-track:-0.02em;
+       --label-case:uppercase; --label-track:.08em; --r-box:6px; --r-ctl:6px; --r-badge:4px; --bw:1.5px; --gap:10px; --row:36px; --shadow:none; --nav-on:none; }
+  .c .nav a.on { background: var(--ink); color: var(--bg); }
+  .c .brand i { background: var(--acc); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .c .stat:first-child { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .c .stat:first-child .l, .c .stat:first-child .d { color: color-mix(in oklab, var(--bg) 72%, var(--ink)); }
+  .c .stat:first-child .v { color: var(--acc); }
+  .c h1, .c h2, .c .brand, .c .stat .v, .c .spec b { font-variation-settings: 'wdth' 125; }
+  .c .stat:first-child .d em { color: inherit; font-weight: 500; }
+  .c .badge { border: 0; color: var(--surf); padding: 5px 8px; }
+  .c .badge.ok { background: var(--ok); } .c .badge.warn { background: var(--warn); } .c .badge.err { background: var(--err); } .c .badge.info { background: var(--info); }
+  html[data-theme="dark"] .c { --bg:#07090d; --surf:#0f131a; --sunk:#161b24; --th:#161b24; --line:#263040; --line-strong:#3a4658; --ink:#f2f5f8; --muted:#8f9bb0;
+       --acc:#c8f031; --acc-text:#d4f55a; --pri:#c8f031; --on-pri:#0a0d12; --pri-edge:#c8f031; --brandmark:#c8f031; --live:#c8f031;
+       --ok:#22c7e0; --warn:#ffb020; --err:#ff5c5c; --info:#6fa8ff; }
+  html[data-theme="dark"] .c .nav a.on { background: var(--acc); color: #0a0d12; }
+  html[data-theme="dark"] .c .stat:first-child { background: var(--acc); color: #0a0d12; border-color: var(--acc); }
+  html[data-theme="dark"] .c .stat:first-child .v { color: #0a0d12; }
+  html[data-theme="dark"] .c .stat:first-child .l, html[data-theme="dark"] .c .stat:first-child .d { color: #2a3410; }
+  html[data-theme="dark"] .c .badge { color: #07090d; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<template id="app">
+  <div class="app">
+    <nav class="nav">
+      <div class="brand"><i></i>ixway</div>
+      <span class="grp">Observe</span>
+      <a class="on">Live tail</a><a>Sessions</a><a>Spend</a>
+      <span class="grp">Route</span>
+      <a>Routing</a><a>Providers</a><a>Fleet</a>
+    </nav>
+    <div class="main">
+      <div class="head">
+        <div><h1><span class="live"></span>Live tail</h1><p>Requests as they pass through the router · last 15 minutes</p></div>
+        <div class="btns"><span class="btn">Filters</span><span class="btn pri">New alias</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="l">Spend this month</div><div class="v">$4,812.40</div><div class="d">vs Claude-only <em>−$1,936</em></div></div>
+        <div class="stat"><div class="l">p50 TTFT</div><div class="v">412 ms</div><div class="d">p95 1,180 ms</div></div>
+        <div class="stat"><div class="l">Served on-prem</div><div class="v">63.4%</div><div class="bar"><i style="width:63.4%;background:var(--c-local)"></i><i style="width:36.6%;background:var(--c-cloud)"></i></div></div>
+      </div>
+      <table>
+        <thead><tr><th>Time</th><th>Requested → served</th><th>Outcome</th><th class="n">Tokens</th><th class="n">Cost</th></tr></thead>
+        <tbody>
+          <tr><td class="m">14:02:11</td><td class="m route">fast → <b>ollama:qwen3</b></td><td><span class="badge ok">ok</span></td><td class="n">3,412</td><td class="n">$0.0021</td></tr>
+          <tr><td class="m">14:02:09</td><td class="m route">cheap-code → <b>anthropic:claude-haiku</b></td><td><span class="badge warn">fallback</span></td><td class="n">18,940</td><td class="n">$0.0474</td></tr>
+          <tr><td class="m">14:02:06</td><td class="m route">openai:gpt-5 → <b>openai:gpt-5</b></td><td><span class="badge err">upstream 529</span></td><td class="n">—</td><td class="n">—</td></tr>
+          <tr><td class="m">14:02:04</td><td class="m route">fast → <b>vllm:llama-4</b></td><td><span class="badge info">streaming</span></td><td class="n">1,207</td><td class="n">$0.0008</td></tr>
+        </tbody>
+      </table>
+      <div class="cats">chart series <i style="background:var(--c-local)"></i>local <i style="background:var(--c-cloud)"></i>cloud <i style="background:var(--c-3)"></i><i style="background:var(--c-4)"></i><i style="background:var(--c-5)"></i></div>
+    </div>
+  </div>
+</template>
+<script>
+  const dirs = [
+    { cls: 'a', tag: 'Direction A · original study', name: 'Switchyard', pitch: 'Sharp and technical. Paper and graphite, hairlines, mono numerals; amber appears only where traffic is moving.', spec: ['IBM Plex Sans 600', 'Interface — IBM Plex Sans', 'anthropic:claude-haiku · 412 ms'],
+      sw: ['--bg','--surf','--ink','--acc','--ok','--err'], cats: ['#2f7d5b','#2459c7','#b8742a','#7a4fa0','#5b5d63'], catsD: ['#4cc38a','#6ea1ff','#e3a25a','#b58ae0','#9a9ea6'] },
+    { cls: 'b', tag: 'Direction B · original study', name: 'Ledger', pitch: 'Warm and editorial. Cream and charcoal, a serif for the figures that matter, spruce for action and terracotta for money saved.', spec: ['Newsreader 500', 'Interface — Instrument Sans', 'anthropic:claude-haiku · 412 ms'],
+      sw: ['--bg','--surf','--ink','--acc','--acc2','--err'], cats: ['#1e5b4a','#2c5a8c','#a3471f','#8a6a1f','#6a6358'], catsD: ['#6fbf9f','#86b2e6','#e08a62','#d4b25a','#a89f8f'] },
+    { cls: 'c', tag: 'Direction C · original study', name: 'Telemetry', pitch: 'Bold and high-contrast. Dark-first, expanded heavy type, electric lime for live state; success is cyan so it never fights the accent.', spec: ['Archivo Expanded 800', 'Interface — Archivo', 'anthropic:claude-haiku · 412 ms'],
+      sw: ['--bg','--surf','--ink','--acc','--ok','--err'], cats: ['#0a6a7e','#1f5fbf','#c45a00','#8a3fb0','#536075'], catsD: ['#22c7e0','#6fa8ff','#ff9a3d','#c38bff','#8f9bb0'] },
+  ];
+  const root = document.getElementById('root');
+  const tpl = document.getElementById('app');
+  const dark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+  for (const d of dirs) {
+    const el = document.createElement('section');
+    el.className = 'dir ' + d.cls;
+    el.innerHTML = `<div class="about"><span class="tag">${d.tag}</span><h2>${d.name}</h2><p>${d.pitch}</p>
+      <div class="sw">${d.sw.map(v => `<i style="background:var(${v})"></i>`).join('')}</div>
+      <div class="spec"><b>${d.spec[0]}</b><span>${d.spec[1]}</span><code>${d.spec[2]}</code></div></div>`;
+    el.appendChild(tpl.content.cloneNode(true));
+    root.appendChild(el);
+  }
+  function paintCats() {
+    document.querySelectorAll('.dir').forEach((el, i) => {
+      const c = dark() ? dirs[i].catsD : dirs[i].cats;
+      ['--c-local','--c-cloud','--c-3','--c-4','--c-5'].forEach((k, j) => el.style.setProperty(k, c[j]));
+    });
+  }
+  paintCats();
+  new MutationObserver(paintCats).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+</body>
+</html>

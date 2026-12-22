@@ -1,0 +1,70 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.model_effort_mismatch",
+  "title": "Potential model or reasoning effort mismatch",
+  "category": "model_selection",
+  "analysis_kind": "evaluation_dependent",
+  "evidence_level": "not_qualified",
+  "claim": "An evaluated alternative model or effort may achieve comparable outcomes at lower total cost for a defined workload.",
+  "measurement_scope": "Matched task/workflow cohorts with known model, effort, harness/configuration revisions and outcome criteria.",
+  "existing_inputs": [
+    "Resolved model/backend, routing decisions and request usage",
+    "Existing routing evaluation and feedback mechanisms",
+    "Observed work products and session outcomes"
+  ],
+  "extraction_inputs": [
+    "Activity/domain/purpose for cohort selection",
+    "Outcome and coverage as partial evidence, not an alternative-model grade"
+  ],
+  "additional_analysis": [
+    "Independent comparison of quality, latency, retry/escalation and total economics",
+    "Representative held-out task evaluation with uncertainty"
+  ],
+  "telemetry_gaps": [
+    "Reasoning effort may need explicit capture where unsupported",
+    "Alternative outcomes do not exist in a single-model history",
+    "Subscription allocation or local resource cost may be unpriced"
+  ],
+  "candidate_method": "Identify comparable workloads for an explicit alternative hypothesis. Publish a mismatch recommendation only after the alternative is evaluated; preserve existing inference-debt hypotheses as hypotheses.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Only model price or a simple-task label supports the recommendation",
+    "Alternative quality, effort or harness comparability is unknown",
+    "Missing cost basis is converted to zero"
+  ],
+  "legitimate_cases": [
+    "Expensive model reduces failures or human review",
+    "Higher effort is needed for a rare critical case",
+    "A lower token count accompanies a worse result"
+  ],
+  "observed_metrics": [
+    "Task success and quality dimensions",
+    "Latency, retries, escalations and usage by evaluated arm",
+    "Total observed/estimated cost with allocation basis and coverage"
+  ],
+  "avoidable_estimate": "Use evaluated task-level behavior, including retries, fallbacks, analysis, latency constraints and human review. Same-token repricing is only a scenario.",
+  "verification": "Held-out matched or randomized evaluation with independent outcome checks; persist regressions and negative net results.",
+  "recommendations": [
+    "Propose an operator-reviewed routing or effort experiment for a qualified workload."
+  ],
+  "tradeoffs": [
+    "Average gains can hide critical subgroup regressions.",
+    "Cheaper per-token inference can require more tokens, retries or human effort."
+  ],
+  "overlaps": [
+    "ixway.recurring_work",
+    "ixway.tool_definition_exposure"
+  ],
+  "validation_cases": [
+    "A cheaper arm that fails quality is rejected.",
+    "Missing effort or price prevents an unsupported comparison.",
+    "Hypothesis generation and verification use separate evidence.",
+    "No finding automatically changes routing or models."
+  ],
+  "source_refs": [
+    "routing",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

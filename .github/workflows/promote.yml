@@ -1,0 +1,397 @@
+name: Promote
+
+# Publishes a qualified release candidate as its release version and `latest`
+# on demand. Candidates live in the private `<repository>-candidates` package.
+# Promotion copies the candidate's exact signed index and SDK bundle, by digest,
+# into the public package and tags them there; it never rebuilds. This is the
+# only workflow that writes the public package.
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_tag:
+        description: Existing vYYYY.M.X-rc.N tag from a successful Release candidate run
+        required: true
+        type: string
+      aws_qualification:
+        description: Also require sealed AWS staging evidence for this exact image
+        type: boolean
+        default: false
+      qualification_invocation:
+        description: Completed external qualification UUID; used only with aws_qualification
+        required: false
+        type: string
+
+# Selection and the candidate matrix run tests with read-only scopes; only the
+# publishing job declares write access.
+permissions:
+  actions: read
+  contents: read
+  packages: read
+
+concurrency:
+  group: promotion-release-train
+  cancel-in-progress: false
+
+env:
+  MIX_ENV: test
+
+jobs:
+  select-candidate:
+    name: Select the candidate
+    # Off unless the release train is enabled, like Release candidate. Dependent
+    # qualification and publishing jobs skip through needs.
+    if: ${{ vars.IXWAY_RELEASE_TRAIN_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ${{ vars.IXWAY_LINUX_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      public_version: ${{ steps.candidate.outputs.public_version }}
+      tag: ${{ steps.candidate.outputs.tag }}
+      sha: ${{ steps.candidate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Select candidate
+        id: candidate
+        env:
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+        run: |
+          git fetch --tags --force
+          [[ "$CANDIDATE_TAG" =~ ^v[0-9]{4}\.(1[0-2]|[1-9])\.[1-9][0-9]*-rc\.[1-9][0-9]*$ ]]
+
+          if ! git rev-parse --verify --quiet "${CANDIDATE_TAG}^{commit}" >/dev/null; then
+            echo "No candidate tag ${CANDIDATE_TAG} was found." >&2
+            exit 1
+          fi
+
+          version=${CANDIDATE_TAG#v}
+          {
+            echo "public_version=${version%-rc.*}"
+            echo "tag=${CANDIDATE_TAG}"
+            echo "sha=$(git rev-list -n 1 "$CANDIDATE_TAG")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Require an unexpired GitHub archive before qualifying
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TAG: ${{ steps.candidate.outputs.tag }}
+          CANDIDATE_SHA: ${{ steps.candidate.outputs.sha }}
+        run: python3 scripts/release_artifact.py candidate
+
+  verify-candidate:
+    name: Full candidate matrix
+    env:
+      MIX_TEST_DATABASE_PREFIX: ixway_promote_${{ github.run_id }}_${{ github.run_attempt }}_
+      TEMPER_HISTORY_DIR: .temper/promotion
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    needs: select-candidate
+    outputs:
+      public_version: ${{ steps.version.outputs.public_version }}
+
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.select-candidate.outputs.sha }}
+          fetch-depth: 0
+
+
+      - name: Set up BEAM
+        id: beam
+        uses: ./.github/actions/arc-beam
+
+      - name: Cache deps and build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            deps
+            _build
+            ~/.cache/xla
+          key: mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+
+      - name: Cache PLTs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: priv/plts
+          key: plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Derive public version
+        id: version
+        env:
+          CANDIDATE_TAG: ${{ needs.select-candidate.outputs.tag }}
+        run: |
+          # This can also be the first Mix task on a cold cache. Keep compiler
+          # progress out of the single-line GitHub output, as the candidate build does.
+          public_version="$(mix ixway.release.version --promote "${CANDIDATE_TAG#v}" | tail -n 1)"
+          test "$public_version" = "$(mix run --no-start -e 'IO.write(Mix.Project.config()[:version])' | tail -n 1)"
+          echo "public_version=${public_version}" >> "$GITHUB_OUTPUT"
+
+      - name: Start EPMD
+        run: epmd -daemon
+
+      # precommit covers format, docs, dependency audits, compile, unit tests,
+      # and security. A clean worktree check keeps its formatting/sync steps
+      # from silently repairing a candidate while it is being approved.
+      - name: Restore Temper history
+        # An older candidate predating ADR-0200 still qualifies with its own
+        # test tooling; do not require an action/dependency absent from that tag.
+        if: hashFiles('deps/temper/mix.exs') != '' && hashFiles('.github/actions/temper-history/action.yml') != ''
+        uses: ./.github/actions/temper-history
+        with:
+          phase: restore
+          lane: promotion
+          runtime: ${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}
+
+      - name: Run precommit suite
+        id: tests
+        run: |
+          mix precommit
+          git diff --exit-code
+
+      - name: Run distributed tests
+        run: mix test.distributed
+
+      - name: Retain Temper evidence
+        if: always() && steps.tests.outcome != 'skipped' && hashFiles('deps/temper/mix.exs') != '' && hashFiles('.github/actions/temper-history/action.yml') != ''
+        uses: ./.github/actions/temper-history
+        with:
+          phase: finish
+          lane: promotion
+          runtime: ${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}
+          # Subsequent performance/Dialyzer gates can still fail this candidate.
+          success-retention-days: '14'
+          failure-retention-days: '14'
+
+      - name: Set up the database for the performance gate
+        run: mix ecto.create && mix ecto.migrate
+
+      - name: Run System One ranking gate
+        env:
+          MIX_ENV: test
+        run: mix bench.system_one --check
+
+      - name: Run hot-path ratchet
+        # The sustained lane is deliberately lighter than the local default
+        # (100rps): a shared runner is not the box the local ceilings were
+        # calibrated on, and ci_ceilings are a catastrophe backstop either way.
+        run: >-
+          mix bench.overhead --check --profile ci --iterations 200 --concurrency 8
+          --rps 50 --duration 10
+
+      - name: Run Dialyzer
+        env:
+          MIX_ENV: test
+        run: mix dialyzer --format github
+
+      - name: Upload overhead measurements
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: promotion-overhead-${{ steps.version.outputs.public_version }}
+          path: bench/overhead.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  promote:
+    name: Retag immutable image
+    if: ${{ !cancelled() && needs.select-candidate.result == 'success' && needs.verify-candidate.result == 'success' }}
+    runs-on: ${{ vars.IXWAY_DOCKER_RUNNER || 'ubuntu-24.04' }}
+    needs: [select-candidate, verify-candidate]
+    environment: ixway-release
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-arc-runner
+
+      - name: Log in to GitHub Container Registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Resolve the exact candidate OCI index
+        id: artifact
+        env:
+          CANDIDATE_SHA: ${{ needs.select-candidate.outputs.sha }}
+          CANDIDATE_TAG: ${{ needs.select-candidate.outputs.tag }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-candidates"
+          digest="$(docker buildx imagetools inspect "${image}:${CANDIDATE_TAG#v}" --format '{{.Manifest.Digest}}')"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          # The candidate build signs with this repository's nightly.yml identity.
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/nightly.yml@refs/heads/main"
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            -a source="$CANDIDATE_SHA" -a version="${CANDIDATE_TAG#v}" -a kind=candidate "$image@$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - name: Locate the original candidate archive
+        id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TAG: ${{ needs.select-candidate.outputs.tag }}
+          CANDIDATE_SHA: ${{ needs.select-candidate.outputs.sha }}
+        run: python3 scripts/release_artifact.py candidate
+      - name: Download the tested packages from GitHub Actions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ steps.archive.outputs.artifact_id }}
+          run-id: ${{ steps.archive.outputs.run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/archived-sdks
+      - name: Verify SDK bytes referenced by the signed index
+        id: sdks
+        env:
+          DIGEST: ${{ steps.artifact.outputs.digest }}
+          ARCHIVED_SDK: ${{ steps.archive.outputs.sdk }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-candidates"
+          sdk="$(docker buildx imagetools inspect --raw "$image@$DIGEST" | jq -er '.annotations["org.ixway.sdk.digest"]')"
+          [[ "$sdk" =~ ^sha256:[a-f0-9]{64}$ ]]
+          test "$sdk" = "$ARCHIVED_SDK"
+          (cd "$RUNNER_TEMP/archived-sdks" && sha256sum -c SHA256SUMS)
+          mkdir "$RUNNER_TEMP/promoted-sdks"
+          cd "$RUNNER_TEMP/promoted-sdks"
+          oras pull "$image@$sdk"
+          cmp SHA256SUMS "$RUNNER_TEMP/archived-sdks/SHA256SUMS"
+          sha256sum -c SHA256SUMS
+          echo "digest=$sdk" >> "$GITHUB_OUTPUT"
+
+      # Optional AWS staging qualification. Off by default: the first
+      # public releases rely on the candidate build's native qualification and
+      # the candidate matrix above.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: ${{ inputs.aws_qualification }}
+        with:
+          python-version: '3.12'
+      - name: Assume read-only qualification evidence role
+        if: ${{ inputs.aws_qualification }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.QUALIFICATION_READ_ROLE_ARN }}
+          aws-region: ${{ vars.QUALIFICATION_AWS_REGION }}
+          allowed-account-ids: ${{ vars.QUALIFICATION_AWS_ACCOUNT_ID }}
+
+      - name: Fetch external evidence without benchmark-service dependencies
+        if: ${{ inputs.aws_qualification }}
+        env:
+          QUALIFICATION_INVOCATION: ${{ inputs.qualification_invocation || vars.QUALIFICATION_INVOCATION }}
+          QUALIFICATION_BUCKET: ${{ vars.QUALIFICATION_BUCKET }}
+          QUALIFICATION_ACCOUNT: ${{ vars.QUALIFICATION_AWS_ACCOUNT_ID }}
+          QUALIFICATION_REGION: ${{ vars.QUALIFICATION_AWS_REGION }}
+        run: |
+          python3 -m venv .qualification-venv
+          .qualification-venv/bin/pip install --require-hashes -r scripts/qualification/requirements.txt
+          .qualification-venv/bin/python scripts/qualification/fetch.py --bucket "$QUALIFICATION_BUCKET" --account "$QUALIFICATION_ACCOUNT" --region "$QUALIFICATION_REGION" --product oss --invocation "$QUALIFICATION_INVOCATION" --out .release-qualification/bundle
+
+      - name: Require fresh exact-artifact AWS release qualification
+        if: ${{ inputs.aws_qualification }}
+        env:
+          EXPECTED: ${{ vars.QUALIFICATION_EXPECTED_JSON }}
+          TRUST: ${{ vars.QUALIFICATION_TRUST_JSON }}
+          CANDIDATE_SHA: ${{ needs.select-candidate.outputs.sha }}
+          IMAGE_DIGEST: ${{ steps.artifact.outputs.digest }}
+        run: |
+          python3 -c 'import os,pathlib; p=pathlib.Path(".release-qualification"); (p/"expected.json").write_text(os.environ["EXPECTED"]); (p/"trust.json").write_text(os.environ["TRUST"])'
+          python3 scripts/check-release-qualification .release-qualification/bundle --expected .release-qualification/expected.json --trust .release-qualification/trust.json --product oss --source-revision "$CANDIDATE_SHA" --image-digest "$IMAGE_DIGEST"
+
+      - name: Recheck artifact expiry before public tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TAG: ${{ needs.select-candidate.outputs.tag }}
+          CANDIDATE_SHA: ${{ needs.select-candidate.outputs.sha }}
+        run: python3 scripts/release_artifact.py candidate
+      # Every refusal must come before the copy: bytes copied into the public
+      # package stay pullable by digest even if no tag ever names them.
+      - name: Check the release receipt before any public write
+        env:
+          RELEASE_KIND: release
+          SOURCE_SHA: ${{ needs.select-candidate.outputs.sha }}
+          VERSION: ${{ needs.verify-candidate.outputs.public_version }}
+          IMAGE_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SDK_DIGEST: ${{ steps.sdks.outputs.digest }}
+        run: python3 scripts/publish_release_tags.py --check-source
+      - name: Write the release notes
+        env:
+          SOURCE_SHA: ${{ needs.select-candidate.outputs.sha }}
+          VERSION: ${{ needs.verify-candidate.outputs.public_version }}
+          IMAGE_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SDK_DIGEST: ${{ steps.sdks.outputs.digest }}
+        run: python3 scripts/release_notes.py > "$RUNNER_TEMP/release-notes.md"
+      - name: Copy the exact candidate into the public package
+        env:
+          IMAGE_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SDK_DIGEST: ${{ steps.sdks.outputs.digest }}
+        run: |
+          set -euo pipefail
+          candidates="ghcr.io/${GITHUB_REPOSITORY,,}-candidates"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # By digest, with no tag: the index brings its platform manifests and
+          # their SBOM and provenance attestations. Staging and candidate tags
+          # stay private, and the tags move only in the next step.
+          for digest in "$IMAGE_DIGEST" "$SDK_DIGEST"; do
+            oras cp "$candidates@$digest" "$image@$digest"
+            test "$(oras resolve "$image@$digest")" = "$digest"
+          done
+          test "$(oras manifest fetch "$image@$IMAGE_DIGEST" | jq -er '.annotations["org.ixway.sdk.digest"]')" = "$SDK_DIGEST"
+      - name: Publish the qualified digest as the release and latest
+        env:
+          RELEASE_KIND: release
+          SOURCE_SHA: ${{ needs.select-candidate.outputs.sha }}
+          VERSION: ${{ needs.verify-candidate.outputs.public_version }}
+          IMAGE_DIGEST: ${{ steps.artifact.outputs.digest }}
+          SDK_DIGEST: ${{ steps.sdks.outputs.digest }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/promote.yml@refs/heads/main"
+          python3 scripts/publish_release_tags.py --check-only
+          annotations=(-a source="$SOURCE_SHA" -a version="$VERSION" -a kind=release)
+          cosign sign --yes "${annotations[@]}" "$image@$IMAGE_DIGEST"
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "${annotations[@]}" "$image@$IMAGE_DIGEST"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/publish_release_tags.py
+          echo "Published $image:$VERSION and latest @$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record the release on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify-candidate.outputs.public_version }}
+        run: |
+          set -euo pipefail
+          # The release's public record: digests, verification and rollback,
+          # written before any tag moved. A rerun rewrites the same release.
+          notes="$RUNNER_TEMP/release-notes.md"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release edit "v$VERSION" --notes-file "$notes"
+          else
+            gh release create "v$VERSION" --verify-tag --latest --title "Ixway $VERSION" --notes-file "$notes"
+          fi
+          cat "$notes" >> "$GITHUB_STEP_SUMMARY"

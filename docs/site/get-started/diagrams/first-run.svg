@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 420">
+  <title>First run: from install to your first request in ixway</title>
+  <rect class="d-box" x="40" y="8" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="28" text-anchor="middle">1 Install</text>
+  <text class="d-muted" x="170" y="44" text-anchor="middle">build and start with Docker Compose</text>
+  <line class="d-edge" x1="170" y1="52" x2="170" y2="60"/>
+  <polygon class="d-arrow" points="166,60 174,60 170,68"/>
+
+  <rect class="d-box" x="40" y="68" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="88" text-anchor="middle">2 Create the owner</text>
+  <text class="d-muted" x="170" y="104" text-anchor="middle">one command with your email</text>
+  <line class="d-edge" x1="170" y1="112" x2="170" y2="120"/>
+  <polygon class="d-arrow" points="166,120 174,120 170,128"/>
+
+  <rect class="d-box" x="40" y="128" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="148" text-anchor="middle">3 Sign in</text>
+  <text class="d-muted" x="170" y="164" text-anchor="middle">email link, then set a password</text>
+  <line class="d-edge" x1="170" y1="172" x2="170" y2="180"/>
+  <polygon class="d-arrow" points="166,180 174,180 170,188"/>
+
+  <rect class="d-box" x="40" y="188" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="208" text-anchor="middle">4 Add a provider</text>
+  <text class="d-muted" x="170" y="224" text-anchor="middle">its key, models and prices</text>
+  <line class="d-edge" x1="170" y1="232" x2="170" y2="240"/>
+  <polygon class="d-arrow" points="166,240 174,240 170,248"/>
+
+  <rect class="d-box" x="40" y="248" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="268" text-anchor="middle">5 Create a key</text>
+  <text class="d-muted" x="170" y="284" text-anchor="middle">an ixk_ inference key for your client</text>
+  <line class="d-edge" x1="170" y1="292" x2="170" y2="300"/>
+  <polygon class="d-arrow" points="166,300 174,300 170,308"/>
+
+  <rect class="d-box" x="40" y="308" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="328" text-anchor="middle">6 Send a request</text>
+  <text class="d-muted" x="170" y="344" text-anchor="middle">point the client's base URL at ixway</text>
+  <line class="d-edge" x1="170" y1="352" x2="170" y2="360"/>
+  <polygon class="d-arrow" points="166,360 174,360 170,368"/>
+
+  <!-- The outcome that proves it works -->
+  <rect class="d-key" x="40" y="368" width="260" height="44" rx="6"/>
+  <text class="d-text d-strong" x="170" y="388" text-anchor="middle">7 See it in ixway</text>
+  <text class="d-muted" x="170" y="404" text-anchor="middle">on the Requests page, in Live mode</text>
+</svg>

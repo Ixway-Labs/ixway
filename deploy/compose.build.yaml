@@ -1,0 +1,27 @@
+# Source-build override for a checkout. Use together with compose.yaml. The
+# COMPOSE_FILE line that .env.example ships names both files, so every
+# `docker compose` command in deploy/ builds from source:
+#
+#   COMPOSE_FILE=compose.yaml:compose.build.yaml
+#   docker compose up --build -d
+#
+# Passing `-f compose.yaml -f compose.build.yaml` to each command is equivalent.
+#
+# Both services deliberately name the same local image. Compose builds it once
+# for `ixway`, then the one-shot migration service executes that exact release.
+services:
+  migrate:
+    image: ixway:${IXWAY_LOCAL_TAG:-local}
+    pull_policy: never
+
+  ixway:
+    image: ixway:${IXWAY_LOCAL_TAG:-local}
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${IXWAY_BUILD_VERSION:-2026.50.0-nightly.4-local}
+        # The commit the bill of materials names as the source revision.
+        REVISION: ${IXWAY_BUILD_REVISION:-unknown}
+        XLA_TARGET: ${XLA_TARGET:-cpu}

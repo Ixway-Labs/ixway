@@ -1,0 +1,40 @@
+name: Check gateway timing
+description: Check the launch schedule and gateway overhead, with the gateway, its load generator and PostgreSQL on separate CPUs.
+inputs:
+  postgres-container:
+    required: true
+    description: ID of the job's PostgreSQL service container
+runs:
+  using: composite
+  steps:
+    - name: Check the launch schedule and gateway overhead
+      shell: bash
+      env:
+        POSTGRES_CONTAINER: ${{ inputs.postgres-container }}
+      run: |
+        # The gateway and its load generator share one cgroup. Running on
+        # more CPUs than its quota can exhaust an entire CFS period early.
+        # A runner VM's root cgroup has no quota file and no quota.
+        cpus=$(python3 - <<'PYTHON'
+        import os
+        from pathlib import Path
+        allowed = sorted(os.sched_getaffinity(0))
+        limit = Path("/sys/fs/cgroup/cpu.max")
+        quota, period = limit.read_text().split() if limit.exists() else ("max", "")
+        count = len(allowed) if quota == "max" else max(1, int(quota) // int(period))
+        print(",".join(map(str, allowed[-count:])))
+        PYTHON
+        )
+        taskset --pid --cpu-list "$cpus" "$$"
+        export ERL_AFLAGS="+sbwt none +sbwtdcpu none +sbwtdio none"
+        mix test.harness_timing --warnings-as-errors
+        if [[ "$cpus" == *,* ]]; then
+          # The gateway and the independent clock driving it need disjoint CPUs.
+          export MIX_BENCH_GENERATOR_CPU="${cpus##*,}"
+          gateway_cpus="${cpus%,*}"
+          taskset --pid --cpu-list "$gateway_cpus" "$$"
+          # Docker starts PostgreSQL and its readiness probes outside this shell's affinity.
+          docker update --cpuset-cpus "$gateway_cpus" "$POSTGRES_CONTAINER" > /dev/null
+          docker inspect --format 'PostgreSQL CPUs: {{.HostConfig.CpusetCpus}}' "$POSTGRES_CONTAINER"
+        fi
+        mix bench.overhead --check --profile ci --iterations 200 --concurrency 8

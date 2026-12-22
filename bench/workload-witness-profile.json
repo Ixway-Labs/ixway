@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "resource": {
+    "id": "observation-witness-1cpu-2g",
+    "cpu_millis": 1000,
+    "memory_bytes": 2147483648,
+    "primary_pool_size": 4,
+    "query_pool_size": 2,
+    "processor_concurrency": 1,
+    "writer_concurrency": 1,
+    "credential_policy": {"rpm_limit": 12000, "tpm_limit": 20000000},
+    "queues": {"default": 1, "derive": 4, "efficiency": 1, "intel": 1, "route_advisory": 2, "system_one": 2, "inference_batch": 1, "extract": 1}
+  },
+  "fleet_limit": 4,
+  "idle_seconds": 5,
+  "limits": {
+    "settlement_ms": 15000,
+    "derivation_recovery_ms": 30000,
+    "generator_cpu_ratio": 0.7,
+    "schedule_slip_ms": 100,
+    "memory_ratio": 0.95,
+    "throttled_ratio": 0.3,
+    "database_connection_headroom": 8
+  },
+  "workloads": [
+    {"id": "interactive", "requests": 3000, "rps": 100, "concurrency": 16, "arrival": "uniform", "burst_size": 1, "request_bytes": 1024, "response_bytes": 256, "stream": false, "chunks": 1, "delay_ms": 10, "latency_limit_ms": 2000, "batch_items": 0, "findings_freshness_limit_ms": 5000}
+  ]
+}

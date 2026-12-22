@@ -1,0 +1,51 @@
+{
+  "source": "Anthropic Messages API, two explicitly authorized synthetic requests",
+  "model": "claude-haiku-5-5",
+  "scope": "Paused compaction only, one unary and one streaming response; usage-only fixtures, not full response/relay or invoice qualification",
+  "request": {
+    "max_tokens": 128,
+    "thinking": "disabled",
+    "trigger_input_tokens": 50000,
+    "pause_after_compaction": true,
+    "cache_ttl": "5m",
+    "counted_input_tokens": 53001
+  },
+  "pricing": {
+    "currency": "USD",
+    "per": 1000000,
+    "input": "0.10",
+    "output": "0.50",
+    "cache_read": "0.01",
+    "cache_write_5m": "0.125",
+    "cache_write_1h": "0.20",
+    "source": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+    "scope": "Each observed iteration has fewer than 100000 total input/cache tokens; standard global interactive pricing"
+  },
+  "captures": [
+    {
+      "file": "unary.json",
+      "stream": false,
+      "captured_at": "2026-11-15T22:14:42.393225+00:00",
+      "raw_response_sha256": "00c29eeb2dc9476d4d6ae6b23dda9f0ae273e0da8b7ba07befeab538f2255077",
+      "fixture_sha256": "f587a536e1e710f8b46e06d453abf658f0257c453b26290594acdf55c340bb96",
+      "content_block_types": [
+        "compaction"
+      ],
+      "api_equivalent_usd": "0.0066424",
+      "fixture_encoding": "json_object"
+    },
+    {
+      "file": "streaming.json",
+      "stream": true,
+      "captured_at": "2026-11-15T22:14:44.935412+00:00",
+      "raw_response_sha256": "5b98949d937437f39ec39bec7eaea13132bc9462895ea0d09139eda4b0e4e43d",
+      "fixture_sha256": "d5945c055b193f8cafe702a6da02d81616e791020830315c32d0a85965e71aa6",
+      "content_block_types": [
+        "compaction"
+      ],
+      "api_equivalent_usd": "0.00054882",
+      "fixture_encoding": "json_string"
+    }
+  ],
+  "api_equivalent_usd": "0.00719122"
+}

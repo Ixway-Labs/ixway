@@ -1,0 +1,321 @@
+/* Behavioral engines inherit Telemetry. These mappings are hand-maintained;
+   the optional Sumi themes are deliberately not imported. */
+:root {
+  --erabi-font: var(--font-sans);
+  --erabi-font-size: .875rem;
+  --erabi-small: .75rem;
+  --erabi-text: var(--color-base-content);
+  --erabi-muted: var(--base-content-muted);
+  --erabi-background: var(--color-base-100);
+  --erabi-surface: var(--base-150);
+  --erabi-border: var(--color-base-300);
+  --erabi-border-hover: var(--base-content-muted);
+  --erabi-accent: var(--primary-text);
+  --erabi-accent-text: var(--color-base-100);
+  --erabi-invalid: var(--color-error);
+  --erabi-radius: var(--radius-field);
+  --erabi-field-height: 36px;
+  --erabi-row-height: 36px;
+  --erabi-transition: 0ms;
+  --erabi-focus-ring: 0 0 0 2px var(--primary-text);
+  --koyomi-font: var(--font-sans);
+  --koyomi-font-mono: var(--font-mono);
+  --koyomi-font-size: .875rem;
+  --koyomi-text: var(--color-base-content);
+  --koyomi-muted: var(--base-content-muted);
+  --koyomi-background: var(--color-base-100);
+  --koyomi-surface: var(--base-150);
+  --koyomi-border: var(--color-base-300);
+  --koyomi-accent: var(--primary-text);
+  --koyomi-accent-text: var(--color-base-100);
+  --koyomi-radius: var(--radius-field);
+  --koyomi-field-height: 36px;
+  --koyomi-transition: 0ms;
+  --jumon-font: var(--font-sans);
+  --jumon-font-mono: var(--font-mono);
+  --jumon-text: var(--color-base-content);
+  --jumon-muted: var(--base-content-muted);
+  --jumon-background: var(--color-base-100);
+  --jumon-surface: var(--base-150);
+  --jumon-border: var(--color-base-300);
+  --jumon-accent: var(--primary-text);
+  --jumon-accent-text: var(--color-base-100);
+  --jumon-radius: var(--radius-box);
+  --masu-font: var(--font-sans);
+  --masu-font-size: .875rem;
+  --masu-text: var(--color-base-content);
+  --masu-muted: var(--base-content-muted);
+  --masu-background: var(--color-base-100);
+  --masu-surface: var(--base-150);
+  --masu-header-background: var(--base-150);
+  --masu-header-text: var(--base-content-muted);
+  --masu-header-font-size: .75rem;
+  --masu-border: var(--color-base-300);
+  --masu-rule: var(--color-base-300);
+  --masu-accent: var(--primary-text);
+  --masu-accent-text: var(--color-base-100);
+  --masu-grid-border: none;
+  --masu-grid-radius: 0;
+  --masu-grid-shadow: none;
+  --masu-row-hover: var(--base-150);
+  --masu-radius: var(--radius-field);
+  --narabe-font: var(--font-sans);
+  --narabe-font-size: .875rem;
+  --narabe-text: var(--color-base-content);
+  --narabe-muted: var(--base-content-muted);
+  --narabe-background: var(--color-base-100);
+  --narabe-surface: var(--base-150);
+  --narabe-border: var(--color-base-300);
+  --narabe-accent: var(--primary-text);
+  --narabe-accent-text: var(--color-base-100);
+  --narabe-radius: var(--radius-field);
+  --narabe-row-height: 36px;
+  --narabe-card-shadow: none;
+  --fude-font: var(--font-mono);
+  --fude-font-size: 12px;
+  --fude-text: var(--color-base-content);
+  --fude-secondary: var(--base-content-muted);
+  --fude-muted: var(--base-content-muted);
+  --fude-surface: var(--color-base-100);
+  --fude-grid: var(--color-base-300);
+  --fude-baseline: var(--line-strong);
+  --fude-series-1: var(--flame-session-line);
+  --fude-series-2: var(--flame-agent-line);
+  --fude-series-3: var(--flame-turn-line);
+  --fude-series-4: var(--flame-message-line);
+  --fude-series-5: var(--flame-block-line);
+  --fude-series-6: var(--flame-overhead-line);
+  --fude-tooltip-background: var(--color-base-100);
+  --fude-tooltip-text: var(--color-base-content);
+  --fude-tooltip-border: var(--color-base-300);
+  --fude-radius: var(--radius-field);
+  --fude-duration: 0;
+  --kotoba-font: var(--font-sans);
+  --kotoba-font-mono: var(--font-mono);
+  --kotoba-text: var(--color-base-content);
+  --kotoba-muted: var(--base-content-muted);
+  --kotoba-background: var(--color-base-100);
+  --kotoba-surface: var(--base-150);
+  --kotoba-border: var(--color-base-300);
+  --kotoba-accent: var(--primary-text);
+  --kotoba-radius: var(--radius-field);
+  --tayori-shadow-card: none;
+  --tayori-font: var(--font-sans);
+  --tayori-title-font: var(--font-display);
+  --tayori-mono: var(--font-mono);
+  --tayori-text: var(--color-base-content);
+  --tayori-muted: var(--base-content-muted);
+  --tayori-background: var(--color-base-100);
+  --tayori-surface: var(--base-150);
+  --tayori-canvas: var(--color-base-200);
+  --tayori-border: var(--color-base-300);
+  --tayori-rule: var(--color-base-300);
+  --tayori-accent: var(--primary-text);
+  --tayori-accent-text: var(--color-base-100);
+  --tayori-radius: var(--radius-field);
+  --tayori-radius-card: var(--radius-box);
+  --tayori-radius-panel: var(--radius-box);
+  --tayori-radius-media: var(--radius-box);
+  --tayori-shadow-card: none;
+}
+.ix-native-picker { display: inline-block; min-width: 0; vertical-align: middle; }
+/* The fallback and enhancement occupy the same control height. */
+.ix-native-picker > select:not([multiple]) {
+  min-height: var(--erabi-field-height); height: var(--erabi-field-height);
+  font: var(--erabi-font-size)/var(--erabi-line-height) var(--erabi-font);
+  color: var(--erabi-text); background-color: var(--erabi-background);
+  border-color: var(--erabi-border); box-shadow: none; transition: none;
+}
+.ix-native-picker > [data-picker-control] { display: block; width: 100%; }
+.ix-native-picker > [data-picker-control][hidden] { display: none; }
+.ix-native-picker .erabi { width: 100%; }
+.ix-native-picker .erabi-field { min-width: 0; width: 100%; }
+/* The joined unit control has one border, drawn by its interactive field. */
+.ix-scaled .ix-native-picker.ix-unit-select { border: 0; }
+.ix-scaled .ix-unit-select :is(select, .erabi-field) { border-start-start-radius: 0; border-end-start-radius: 0; }
+/* Option menus. `fitMenu` in picker_state.js sizes the floating menu
+   to its widest option within the viewport; here labels show in full and a
+   definition sits under its label, wrapping to two lines (a clipped one keeps
+   its whole text as a tooltip). Erabi's virtual list (over 80 rows) positions
+   fixed-height rows, so it keeps single-line rows. */
+.erabi-popup:not(.erabi-sheet) { max-width: calc(100vw - 16px); }
+.erabi-rows:not(.erabi-virtual) > .erabi-option > .erabi-label {
+  white-space: normal; overflow-wrap: anywhere; text-overflow: clip;
+}
+.erabi-rows:not(.erabi-virtual) > .erabi-option:has(> .erabi-hint):not(:has(> :not(.erabi-check, .erabi-label, .erabi-hint, .erabi-tick))) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "lead label trail" ". hint .";
+  align-items: center; column-gap: 0; row-gap: 2px;
+  padding-block: .375rem;
+}
+.erabi-rows:not(.erabi-virtual) > .erabi-option:has(> .erabi-hint):not(:has(> :not(.erabi-check, .erabi-label, .erabi-hint, .erabi-tick))) > .erabi-check { grid-area: lead; margin-inline-end: .5rem; }
+.erabi-rows:not(.erabi-virtual) > .erabi-option:has(> .erabi-hint):not(:has(> :not(.erabi-check, .erabi-label, .erabi-hint, .erabi-tick))) > .erabi-label { grid-area: label; }
+.erabi-rows:not(.erabi-virtual) > .erabi-option:has(> .erabi-hint):not(:has(> :not(.erabi-check, .erabi-label, .erabi-hint, .erabi-tick))) > .erabi-tick { grid-area: trail; margin-inline-start: .5rem; }
+.erabi-rows:not(.erabi-virtual) > .erabi-option:has(> .erabi-hint):not(:has(> :not(.erabi-check, .erabi-label, .erabi-hint, .erabi-tick))) > .erabi-hint {
+  grid-area: hint; margin: 0; padding: 0; line-height: 1.35;
+  white-space: normal; overflow-wrap: anywhere; text-overflow: clip;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.ix-picker { width: 100%; min-width: 0; max-width: 32rem; }
+.ix-picker-footer { padding: 0 4px; font-size: 12px; color: var(--base-content-muted); }
+.ix-other-picker { display: grid; gap: 6px; width: 100%; min-width: 0; max-width: 32rem; }
+.ix-other-picker .ix-other-input { display: none; }
+.ix-other-picker:has(select option[value="__other__"]:checked) .ix-other-input { display: block; }
+.masu-header { font-family: var(--font-mono); }
+/* Named views belong to the page's existing Saved views workflow. Masu's
+   store here only retains temporary sorting, sizing and paging. */
+.ix-data-table .masu-views-button { display: none; }
+.masu-cell .is-num, .masu-align-end { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.jumon-button { min-height: 30px; border-radius: var(--radius-field); }
+/* Private reviews share the panel header, ahead of the editorial feed. */
+.tayori-panel-header:has(.ix-news-reviews) {
+  flex-wrap: wrap; padding-block: .75rem;
+}
+.ix-news-reviews {
+  flex: 0 0 100%; min-width: 0; margin-top: .5rem; padding-top: .75rem;
+  border-top: 1px solid var(--tayori-rule);
+}
+.tayori-panel:has(.ix-news-reviews) .tayori-empty,
+#news-archive-reviews:has(.ix-news-reviews) ~ #news-empty { display: none; }
+#product-news-open.ix-notifications-pending { color: var(--color-error); font-weight: 700; }
+#product-news-open .tayori-badge { animation: none; background: var(--color-error); color: var(--color-error-content); font-weight: 700; }
+.ix-onboarding .ix-setup-path { padding: 0; gap: 2px; }
+.ix-onboarding .ix-setup-path li { align-items: center; padding: 6px 8px; border-radius: var(--radius-field); }
+.ix-onboarding .ix-setup-path .is-next { background: var(--color-base-200); font-weight: 600; }
+.ix-onboarding .ix-setup-glyph { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--color-base-300); border-radius: 50%; flex-shrink: 0; }
+.ix-onboarding .is-next .ix-setup-glyph { color: var(--color-primary-content); background: var(--color-primary); border-color: transparent; }
+.ix-news-reviews ul { max-height: min(36dvh, 15rem); overflow-y: auto; overscroll-behavior: contain; }
+@keyframes ix-news-enter {
+  from { transform: translateX(calc(100% + 1rem)); }
+  to { transform: translateX(0); }
+}
+@keyframes ix-news-exit {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(100% + 1rem)); }
+}
+#tayori-panel, #ask-drawer[data-open] { animation: ix-news-enter 220ms ease-out both; }
+#tayori-panel.ix-news-leaving { animation: ix-news-exit 200ms ease-in both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  #tayori-panel, #tayori-panel.ix-news-leaving, #ask-drawer[data-open] { animation: none; }
+  #tayori-panel.ix-news-leaving { visibility: hidden; }
+}
+.jumon-title, .tayori-panel h2, .fude-title { font-family: var(--font-display); }
+.phx-disconnected { --fude-duration: 0; --narabe-transition: 0ms; --erabi-transition: 0ms; --koyomi-transition: 0ms; --tayori-transition: 0ms; --tayori-ease: 0ms; --jumon-transition: 0ms; --masu-transition: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --fude-duration: 0; --narabe-transition: 0ms; --erabi-transition: 0ms; --koyomi-transition: 0ms; --tayori-transition: 0ms; --tayori-ease: 0ms; --jumon-transition: 0ms; --masu-transition: 0ms; }
+}
+
+/* The exact server table remains available when scripts are disabled. */
+.ix-fude-presentation:not(:has(.fude-plot canvas)) .ix-fude-figures,
+.ix-fude-presentation:has(.fude-error) .ix-fude-figures {
+  position: static; width: auto; height: auto; clip-path: none;
+  clip: auto; overflow: visible; white-space: normal;
+}
+.ix-band-models .narabe-item { padding: 0; min-height: 36px; }
+.ix-band-models .narabe-content, .ix-band-models .narabe-label { display: block; width: 100%; }
+.ix-band-models .ix-target { border: 0; margin: 0; width: 100%; }
+.ix-flow-chips .narabe-item { padding: 0; border: 0; }
+.ix-flow-chips .narabe-content, .ix-flow-chips .narabe-label { width: 100%; }
+.ix-grid-value { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+.ix-traffic-viewport { min-height: 400px; }
+.ix-traffic-canvas { height: 100%; }
+#traffic-map .hakushi-node { border: 0; background: transparent; box-shadow: none; }
+#traffic-map .traffic-node { transition: none; }
+#traffic-map .hakushi-controls [data-action="layout"], #traffic-map .hakushi-controls [data-action="layouts"] { display: none; }
+.phx-disconnected #traffic-map .hakushi-edge { animation: none; }
+
+#top-bar .jumon-button { min-width: 0; width: auto; gap: 8px; padding-inline: 12px; background: transparent; border-color: transparent; color: inherit; }
+
+@media (max-width: 1279px) {
+  #top-bar .jumon-button { min-width: 32px; width: 32px; padding: 0; justify-content: center; background: transparent; border-color: transparent; color: inherit; }
+  #top-bar .jumon-button kbd { display: none; }
+}
+
+.ix-fude-presentation { min-width: 0; max-width: 100%; }
+
+/* Keep engine controls in the panel's rhythm, with room for their own labels
+   and focus rings. Menus may wrap long operators and option names. */
+.ix-data-table > .masu-ui { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
+.ix-data-table .masu-pager { padding: 0 16px 12px; }
+.ix-data-table .masu-toolbar { flex: 1 1 18rem; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.ix-data-table .masu-search { flex: 1 1 12rem; min-width: 0; max-width: 24rem; height: 36px; }
+.ix-data-table .masu-chips { min-width: 0; max-width: 100%; margin: 0; }
+/* Masu's server auto-height includes a row-height header and two border
+   pixels. Match that geometry before and after its first browser render. */
+.ix-data-table .masu-grid { --masu-header-height: var(--masu-row-height); border: 1px solid transparent; }
+/* A DataTable is as tall as its rows (`max_height/1`), so the page scrolls
+   past it. Masu contains overscroll for a grid that is its own scroller; on a
+   grid that scrolls sideways, that also kept a vertical wheel from reaching
+   the page. Sideways overscroll stays contained (no history swipe). */
+.ix-data-table .masu-grid { overscroll-behavior-y: auto; }
+.masu .masu-menu { width: 20rem; max-width: calc(100vw - 24px); padding: 12px; }
+.masu .masu-menu-op, .masu .masu-menu-input { box-sizing: border-box; height: 36px; line-height: 1.4; }
+.masu .masu-menu-op { padding-inline-end: 28px; }
+.masu .masu-menu-button { min-height: 32px; height: auto; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
+.masu .masu-menu-value-name { white-space: normal; overflow-wrap: anywhere; }
+.ix-filter-grid > div > .ix-native-picker { width: 100%; }
+.ix-native-picker { max-width: 100%; }
+/* Explore's former native-select shell must not add a second border/arrow. */
+.ix-slot:has(> .ix-native-picker) { height: auto; min-height: 36px; padding: 0; border: 0; background: transparent; }
+.ix-slot:has(> .ix-native-picker)::after { content: none; }
+.ix-slot:has(> .ix-native-picker):focus-within { outline: none; }
+.koyomi.koyomi-datetime { width: max-content; max-width: 100%; }
+.koyomi-datetime .koyomi-control { flex-wrap: wrap; }
+
+/* DataTable row state (`row_class`, `row_current`). Masu draws its rows in
+   the browser and puts no class of ours on a row element, so the class rides
+   on every cell's value and the row reads it through :has(). Washes are
+   background images, layered as Masu's hover is, so zebra rows and opaque
+   pinned cells keep their own colour underneath. */
+.ix-data-table {
+  --ix-row-current: var(--color-base-200);
+  --ix-row-selected: color-mix(in oklab, var(--masu-accent) 10%, transparent);
+  --ix-row-ring: var(--masu-active, var(--masu-accent));
+}
+.ix-data-table .masu-body > .masu-row:has(> .masu-cell .ix-row-current),
+.ix-data-table .masu-body > .masu-row:has(> .masu-cell .ix-row-current) > .masu-cell.masu-pinned {
+  background-image: linear-gradient(var(--ix-row-current), var(--ix-row-current));
+}
+.ix-data-table .masu-body > .masu-row:has(> .masu-cell .ix-row-muted) > .masu-cell { color: var(--base-content-muted); }
+
+/* Rows that open (`row_drill`, `row_event`; Masu marks the grid
+   `masu-activates`). A click opens the row, so the row shows selected, not
+   the one cell Masu marks `masu-selected`. Masu toggles `masu-row-selected`
+   on the row element but styles only cells. Tables whose rows do not open
+   keep Masu's cell and range selection. */
+.ix-data-table.masu-activates .masu-body > .masu-row > .masu-cell.masu-selected:not(.masu-pinned) { background: none; }
+.ix-data-table.masu-activates .masu-body > .masu-row > .masu-cell.masu-pinned.masu-selected { background-image: none; }
+.ix-data-table.masu-activates .masu-body > .masu-row.masu-row-selected,
+.ix-data-table.masu-activates .masu-body > .masu-row.masu-row-selected > .masu-cell.masu-pinned {
+  background-image: linear-gradient(var(--ix-row-selected), var(--ix-row-selected));
+}
+.ix-data-table.masu-activates .masu-body > .masu-row.masu-row-selected:has(> .masu-cell .ix-row-current),
+.ix-data-table.masu-activates .masu-body > .masu-row.masu-row-selected:has(> .masu-cell .ix-row-current) > .masu-cell.masu-pinned {
+  background-image: linear-gradient(var(--ix-row-selected), var(--ix-row-selected)), linear-gradient(var(--ix-row-current), var(--ix-row-current));
+}
+/* Keyboard focus: the active row is ringed, edge to edge, in place of
+   Masu's ring on its one active cell. Each cell draws its share of the ring,
+   so pinned cells, which paint over the row, carry it too. */
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell {
+  box-shadow: inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring);
+}
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell:first-child {
+  box-shadow: inset 2px 0 0 var(--ix-row-ring), inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring);
+}
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell:last-child {
+  box-shadow: inset -2px 0 0 var(--ix-row-ring), inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring);
+}
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell.masu-pinned-end.masu-pinned-edge {
+  box-shadow: inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring), -1px 0 0 var(--masu-border), -6px 0 8px -6px rgba(0, 0, 0, 0.2);
+}
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell.masu-pinned-end.masu-pinned-edge:last-child {
+  box-shadow: inset -2px 0 0 var(--ix-row-ring), inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring), -1px 0 0 var(--masu-border), -6px 0 8px -6px rgba(0, 0, 0, 0.2);
+}
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell.masu-pinned-start.masu-pinned-edge {
+  box-shadow: inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring), 1px 0 0 var(--masu-border), 6px 0 8px -6px rgba(0, 0, 0, 0.2);
+}
+.ix-data-table.masu-activates .masu-grid:is(:focus, :focus-visible) > .masu-content .masu-body > .masu-row:has(> .masu-active) > .masu-cell.masu-pinned-start.masu-pinned-edge:first-child {
+  box-shadow: inset 2px 0 0 var(--ix-row-ring), inset 0 2px 0 var(--ix-row-ring), inset 0 -2px 0 var(--ix-row-ring), 1px 0 0 var(--masu-border), 6px 0 8px -6px rgba(0, 0, 0, 0.2);
+}

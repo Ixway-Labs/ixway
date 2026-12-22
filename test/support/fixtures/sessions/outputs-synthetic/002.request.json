@@ -1,0 +1,98 @@
+{
+ "model": "claude-sonnet-5",
+ "max_tokens": 4096,
+ "stream": false,
+ "system": [
+  {
+   "type": "text",
+   "text": "You are Claude Code, Anthropic's official CLI for Claude.\n\nHere is useful information about the environment you are running in:\n<env>\nWorking directory: /Users/someone/code/example\nIs directory a git repo: Yes\nPlatform: darwin\nShell: zsh\n</env>\n"
+  },
+  {
+   "type": "text",
+   "text": "gitStatus: This is the git status at the start of the conversation. Note that this status is a snapshot in time, and will not update during the conversation.\n\nCurrent branch: feat/outputs\n\nMain branch (you will usually use this for PRs): main\n\nGit user: someone\n\nStatus:\n(clean)\n"
+  }
+ ],
+ "tools": [
+  {
+   "name": "Bash",
+   "description": "Runs a shell command.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "command"
+    ]
+   }
+  },
+  {
+   "name": "Write",
+   "description": "Writes a file.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "file_path": {
+      "type": "string"
+     },
+     "content": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "file_path",
+     "content"
+    ]
+   }
+  }
+ ],
+ "messages": [
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "text",
+     "text": "Ship the outputs slice: write the module, commit it, push, and open a PR."
+    }
+   ]
+  },
+  {
+   "role": "assistant",
+   "content": [
+    {
+     "type": "text",
+     "text": "Next step."
+    },
+    {
+     "type": "tool_use",
+     "id": "toolu_out_01",
+     "name": "Write",
+     "input": {
+      "file_path": "/Users/someone/code/example/lib/example/outputs.ex",
+      "content": "defmodule Example.Outputs do\nend\n"
+     }
+    }
+   ]
+  },
+  {
+   "role": "user",
+   "content": [
+    {
+     "type": "tool_result",
+     "tool_use_id": "toolu_out_01",
+     "content": [
+      {
+       "type": "text",
+       "text": "File created successfully at: /Users/someone/code/example/lib/example/outputs.ex"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "metadata": {
+  "user_id": "outputs-synthetic"
+ }
+}

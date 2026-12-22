@@ -1,0 +1,31 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "The sky is blue on a clear day.",
+            "thoughtSignature": "Ep8BCpwBAVjVB3uIHEu7elO4JOvB1veKEDQDjOeMv4l5Yy3hF9hPTf+6HFPYxVah2YW+xv0wQ5fwhhIZwwPTkqBppFoPaQDyEZBCDiVuNb1mi0+k5CC7URYYW4W7eJK5E/38qF/ZyhAAkOxL0Cn7ddqcG0cNzU5zKUYXGsh0GANvAr1XAW6yZqAaCOF7Ut8pW8RvY8WTGNaj9Hw60W7XMMdo"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 17,
+    "candidatesTokenCount": 9,
+    "totalTokenCount": 26,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 17
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "M5UMa5yJMIevvMcPtvC2wAM"
+}

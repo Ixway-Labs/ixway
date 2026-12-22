@@ -1,0 +1,8 @@
+data: {"id":"chatcmpl-cerebras","object":"chat.completion.chunk","created":1764115200,"model":"gpt-oss-120b","choices":[{"index":0,"delta":{"role":"assistant","reasoning":"Capital of France."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-cerebras","object":"chat.completion.chunk","created":1764115200,"model":"gpt-oss-120b","choices":[{"index":0,"delta":{"content":"Paris"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-cerebras","object":"chat.completion.chunk","created":1764115200,"model":"gpt-oss-120b","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":40,"completion_tokens":9,"total_tokens":49,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":5}},"time_info":{"queue_time":0.0001,"prompt_time":0.002,"completion_time":0.004,"total_time":0.007,"created":1764115200}}
+
+data: [DONE]
+

@@ -1,0 +1,222 @@
+{
+  "schema_version": "1.1",
+  "contract_id": "ixway-client-contract-v1",
+  "discovery": {
+    "instance": "/.well-known/ixway",
+    "models": "/v1/models",
+    "openapi": "/openapi.json",
+    "conformance": "/conformance/v1"
+  },
+  "authentication": {
+    "model": [
+      "x-ixway-key",
+      "x-api-key",
+      "authorization-bearer"
+    ],
+    "telemetry": [
+      "x-ixway-telemetry-key",
+      "authorization-bearer"
+    ],
+    "admin": [
+      "authorization-bearer"
+    ]
+  },
+  "ingress_dialects": {
+    "anthropic": {
+      "canonical_path": "/v1/messages",
+      "base_url_suffix": "",
+      "streaming": "anthropic_sse"
+    },
+    "openai_chat": {
+      "canonical_path": "/v1/chat/completions",
+      "base_url_suffix": "/v1",
+      "streaming": "openai_sse"
+    },
+    "responses": {
+      "canonical_path": "/v1/responses",
+      "base_url_suffix": "/v1",
+      "streaming": "responses_sse"
+    },
+    "gemini": {
+      "canonical_path": "/v1beta/models/{model}:generateContent",
+      "base_url_suffix": "",
+      "streaming": "gemini_sse",
+      "key_presentation": ["x-goog-api-key", "query-key"]
+    }
+  },
+  "model_catalogue": {
+    "dialects_field": "ixway_ingress_dialects",
+    "kind_field": "ixway_model_kind",
+    "kinds": [
+      "intent",
+      "alias",
+      "concrete"
+    ],
+    "recommended_field": "ixway_recommended",
+    "default_for_field": "ixway_default_for",
+    "logical_provider_field": "ixway_provider",
+    "transport_provider_field": "ixway_transport_provider",
+    "wire_dialect_field": "ixway_wire_dialect",
+    "ordering": "kind_then_id",
+    "selection": [
+      "use_the_caller_explicit_model",
+      "otherwise_use_the_available_authenticated_default_profile_compatible_with_the_ingress_dialect",
+      "otherwise_use_the_single_entry_declaring_the_ingress_dialect_in_ixway_default_for",
+      "otherwise_require_an_explicit_choice",
+      "never_use_array_position_as_a_default"
+    ],
+    "wildcard_patterns_exposed": false,
+    "resilience_field": "ixway_resilience",
+    "capabilities_field": "ixway_capabilities",
+    "capability_statuses": [
+      "supported",
+      "unsupported",
+      "partial",
+      "unknown"
+    ],
+    "capability_provenance": [
+      "verified",
+      "declared",
+      "unknown"
+    ],
+    "client_policy_field": "ixway_client",
+    "profile_field": "ixway_intent"
+  },
+  "span_kinds": [
+    "workflow",
+    "agent",
+    "model",
+    "tool",
+    "retrieval",
+    "guardrail",
+    "approval",
+    "custom"
+  ],
+  "model_assertions": {
+    "application": "x-ixway-application",
+    "environment": "x-ixway-environment",
+    "release": "x-ixway-release",
+    "workflow": "x-ixway-workflow",
+    "workflow_version": "x-ixway-workflow-version",
+    "conversation_id": "x-ixway-conversation-id"
+  },
+  "work_context": {
+    "header": "x-ixway-work-context",
+    "encoding": "json_object",
+    "max_utf8_bytes": 1024,
+    "fields": {"name": 120, "repository": 240, "workspace": 400},
+    "min_fields": 1,
+    "additional_fields": false,
+    "repository": "canonical_host_owner_repository_without_credentials",
+    "workspace": "absolute_or_home_relative",
+    "control_characters": false,
+    "invalid_or_duplicate_values": "ignore_whole_declaration",
+    "precedence": ["captured_header", "body_metadata", "observed_environment", "inference"],
+    "provenance": "client_reported",
+    "authorization": false,
+    "provider_forwarding": false,
+    "requires_raw_capture": false
+  },
+  "intent_headers": {
+    "capability": "x-ixway-capability",
+    "residency": "x-ixway-residency",
+    "latency_slo_ms": "x-ixway-latency-slo-ms",
+    "max_cost_per_mtok": "x-ixway-max-cost-per-mtok",
+    "required_capabilities": "x-ixway-required-capabilities"
+  },
+  "disclosure_headers": {
+    "request_id": "x-ixway-request-id",
+    "session_id": "x-ixway-session-id",
+    "model": "x-ixway-resolved-model",
+    "backend": "x-ixway-resolved-backend",
+    "policy": "x-ixway-policy",
+    "reason": "x-ixway-resolution-reason",
+    "decision_id": "x-ixway-decision-id"
+  },
+  "annotation_paths": {
+    "outcome": "/api/telemetry/outcomes",
+    "feedback": "/api/telemetry/feedback",
+    "artifact": "/api/telemetry/artifacts"
+  },
+  "retry_contract": {
+    "pre_first_byte_failover_statuses": [
+      429,
+      500,
+      502,
+      503,
+      504,
+      529
+    ],
+    "mid_stream_failover": false,
+    "gateway_retry_after_statuses": [
+      429,
+      503,
+      529
+    ],
+    "upstream_errors_are_relayed": true
+  },
+  "request_headers": {
+    "priority": "x-ixway-priority",
+    "session_id": "x-ixway-session-id",
+    "policy": "x-ixway-policy"
+  },
+  "quality_classes": [
+    "light",
+    "standard",
+    "frontier"
+  ],
+  "profile_names": "operator_configured_not_automatically_provisioned",
+  "subscription_usage": {
+    "url": "/v1/ixway/subscription-usage",
+    "schema_version": 1,
+    "authentication": "model",
+    "informational_only": true,
+    "max_response_bytes": 1048576,
+    "max_pools": 100,
+    "max_windows_per_pool": 32,
+    "max_accounts_per_pool": 1000,
+    "freshness_seconds": 120,
+    "cache_control": "private, no-store"
+  },
+  "batches": {
+    "submit": "/v1/ixway/batches",
+    "status": "/v1/ixway/batches/{id}",
+    "result": "/v1/ixway/batches/{id}/results/{custom_id}",
+    "cancel": "/v1/ixway/batches/{id}/cancel",
+    "enabled_field": "ixway_client.batches.enabled",
+    "priority": "batch",
+    "optional_job_name": {"field": "name", "max_utf8_bytes": 128, "disclosure": "metadata", "idempotency_bound": true},
+    "max_items": 100,
+    "max_submission_bytes": 1048576,
+    "max_ttl_seconds": 86400,
+    "collection": {
+      "request_field": "queue",
+      "min_items": {"minimum": 2, "maximum": 100},
+      "max_wait_seconds": {"minimum": 1, "maximum": 300},
+      "scope": "same_virtual_key_path_model_constraint_headers_and_collection_policy",
+      "release": "target_count_or_oldest_collection_deadline",
+      "execution": "separate_gateway_calls_not_a_provider_or_gpu_batch",
+      "opt_in": true,
+      "wait_less_than_ttl": true
+    },
+    "item_headers": [
+      "x-ixway-capability",
+      "x-ixway-residency",
+      "x-ixway-latency-slo-ms",
+      "x-ixway-max-cost-per-mtok",
+      "x-ixway-required-capabilities"
+    ],
+    "native_execution": {
+      "mode": "native",
+      "backend": "operator_enabled_connection_id",
+      "restrictions": [
+        "direct_models",
+        "unrestricted_key",
+        "no_item_headers",
+        "no_subscription_pools"
+      ]
+    },
+    "retry": "No automatic replay of interrupted or transport-ambiguous work; reuse the idempotency key only for the identical submission.",
+    "scheduling": "Per-item constraints execute through the gateway without future-window optimization. TTL bounds attempts, not completion."
+  }
+}

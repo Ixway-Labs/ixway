@@ -1,0 +1,82 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.2.0",
+  "type_id": "ixway.tool_result_replay",
+  "title": "Large tool result replay",
+  "category": "tool_tokens",
+  "analysis_kind": "basic",
+  "evidence_level": "observed_pattern",
+  "claim": "A large protected tool result appeared repeatedly in observed request inputs; necessity is not established.",
+  "measurement_scope": "One project, session, agent and paired result; occurrences are distinct request IDs and input positions.",
+  "existing_inputs": [
+    "ToolCall use/result pairing and original carrier request",
+    "Blocks.Sequence full input occurrences",
+    "ContentBlock byte_len, optional token_len and tokenizer",
+    "Request class, custody, usage, cache and recorded cost components"
+  ],
+  "extraction_inputs": [
+    "Attached call intent for explanation",
+    "Attached turn/session purpose and work products as optional context"
+  ],
+  "additional_analysis": [
+    "None for exposure measurement",
+    "Review whether a result shortened at the source preserves the task before asserting avoidability"
+  ],
+  "telemetry_gaps": [
+    "Stored representation may differ from provider-visible content after shaping or translation",
+    "Missing usage or cost lines prevents monetary attribution"
+  ],
+  "candidate_method": "Select paired results meeting both pilot thresholds, count same-project/session/agent full-input appearances, and retain all exclusion and denominator counts. First-seen historical calls remain eligible for current exposure but not execution-cost claims.",
+  "pilot_parameters": {
+    "minimum_result_bytes": 16384,
+    "minimum_distinct_input_requests": 4
+  },
+  "abstain_when": [
+    "No accountable project or no authorized evidence occurrence",
+    "Missing result pairing or incomplete reconstructed sequence",
+    "Unsupported transformation prevents the proposed model-input claim"
+  ],
+  "legitimate_cases": [
+    "Necessary reference material used throughout a task",
+    "Skill instructions intentionally retained",
+    "Large source needed for a broad refactor",
+    "A single required full read, followed by legitimate reuse"
+  ],
+  "observed_metrics": [
+    "Stored result bytes",
+    "Distinct input requests and positions, initial versus later appearances",
+    "Local-token occurrences with tokenizer provenance; not provider-agreed tokens"
+  ],
+  "avoidable_estimate": "Unknown unless a specific narrower alternative and complete scenario inputs support an estimate; repeated exposure is not automatically removable.",
+  "verification": "Compare eligible similar tasks before/after a source-side change (a harness output limit or a targeted read); retain outcomes, retries, latency, cache hit rate and any increased tool calls or re-reads. Report cache reads and writes after the change point for any change that edits history already sent.",
+  "recommendations": [
+    "Shorten the result at the source, before it enters history: a harness output limit, targeted ranges, filters, pagination, or a tool that returns a summary, tail or search match instead of the whole file. Test it on a bounded task cohort.",
+    "Do not remove, trim or compact a result already in history as a cost fix: prompt caches match a prefix, so a later rewrite invalidates the cache from that point and the agent may fetch the content again.",
+    "For historical transcript exposure, identify the carrier harness that assembles the current request and its responsible configuration before assignment; the original tool name alone does not identify who can change it."
+  ],
+  "tradeoffs": [
+    "Narrow output can omit dependencies and cause extra reads.",
+    "Removing or compacting a result after it entered history invalidates the cached prefix from that point and can prompt a re-read, so it can cost more than it saves; shortening at the source keeps later prefixes stable.",
+    "Trimming history can remove required instructions, task state or evidence; original source-call ownership may be outside the observed harness."
+  ],
+  "overlaps": [
+    "ixway.tool_result_oversupply",
+    "ixway.repeated_call",
+    "ixway.suspected_loop",
+    "ixway.cache_prefix_churn"
+  ],
+  "validation_cases": [
+    "Positive: inherited full-input sequence carries one large result into four requests.",
+    "Control: necessary skill/reference content is a review opportunity, never confirmed waste.",
+    "Missing tokenizer preserves byte evidence; missing usage keeps dollars unknown.",
+    "Rerun, overlapping window and reingest preserve occurrence identity and review history.",
+    "Pilot (n=3 per arm): shortening at the source lowered cache-weighted input by about 25% with the cache intact; compacting history raised it by about 80% and was followed by re-reads."
+  ],
+  "source_refs": [
+    "tool-design",
+    "pruning",
+    "caching",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}

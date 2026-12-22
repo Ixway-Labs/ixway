@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "provider": "endpoint",
+  "model": "replace-with-served-pinned-model-id",
+  "base_url": "http://localhost:8008",
+  "residency": "local",
+  "credential": null,
+  "rates": {},
+  "reservation_usd": "0.01",
+  "epoch": "replace-with-weight-and-serving-revisions"
+}

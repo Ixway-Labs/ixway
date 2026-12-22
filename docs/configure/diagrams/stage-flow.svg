@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 416">
+  <title>How the Stage strategy picks a class</title>
+  <!-- Input: the request's own conversation -->
+  <rect class="d-box" x="20" y="4" width="176" height="44" rx="6"/>
+  <text class="d-text d-strong" x="108" y="22" text-anchor="middle">Request's tool history</text>
+  <text class="d-muted" x="108" y="38" text-anchor="middle">last N results and calls</text>
+  <line class="d-edge" x1="108" y1="48" x2="108" y2="56"/>
+  <polygon class="d-arrow" points="104,56 112,56 108,64"/>
+
+  <rect class="d-box" x="20" y="64" width="176" height="44" rx="6"/>
+  <text class="d-text d-strong" x="108" y="82" text-anchor="middle">Count the signals</text>
+  <text class="d-muted" x="108" y="98" text-anchor="middle">errors, edits, tests</text>
+  <line class="d-edge" x1="108" y1="108" x2="108" y2="116"/>
+  <polygon class="d-arrow" points="104,116 112,116 108,124"/>
+
+  <!-- Rule 1: escalate -->
+  <rect class="d-key" x="20" y="124" width="176" height="44" rx="6"/>
+  <text class="d-text" x="108" y="142" text-anchor="middle">Critical error or</text>
+  <text class="d-text" x="108" y="158" text-anchor="middle">compacted context?</text>
+  <line class="d-edge" x1="196" y1="146" x2="220" y2="146"/>
+  <polygon class="d-arrow" points="220,142 228,146 220,150"/>
+  <text class="d-muted" x="212" y="140" text-anchor="middle">yes</text>
+  <rect class="d-box" x="228" y="124" width="108" height="44" rx="6"/>
+  <text class="d-text d-strong" x="282" y="150" text-anchor="middle">Escalates to</text>
+  <line class="d-edge" x1="108" y1="168" x2="108" y2="176"/>
+  <polygon class="d-arrow" points="104,176 112,176 108,184"/>
+  <text class="d-muted" x="116" y="180">no</text>
+
+  <!-- Rule 2: settled turn -->
+  <rect class="d-key" x="20" y="184" width="176" height="44" rx="6"/>
+  <text class="d-text" x="108" y="202" text-anchor="middle">Tests passed after a</text>
+  <text class="d-text" x="108" y="218" text-anchor="middle">write, no errors?</text>
+  <line class="d-edge" x1="196" y1="206" x2="220" y2="206"/>
+  <polygon class="d-arrow" points="220,202 228,206 220,210"/>
+  <text class="d-muted" x="212" y="200" text-anchor="middle">yes</text>
+  <rect class="d-box" x="228" y="184" width="108" height="44" rx="6"/>
+  <text class="d-text d-strong" x="282" y="210" text-anchor="middle">Starts on</text>
+  <line class="d-edge" x1="108" y1="228" x2="108" y2="236"/>
+  <polygon class="d-arrow" points="104,236 112,236 108,244"/>
+  <text class="d-muted" x="116" y="240">no</text>
+
+  <!-- Rule 3: the score -->
+  <rect class="d-key" x="20" y="244" width="176" height="44" rx="6"/>
+  <text class="d-text" x="108" y="262" text-anchor="middle">Score beyond the</text>
+  <text class="d-text" x="108" y="278" text-anchor="middle">threshold?</text>
+  <line class="d-edge" x1="196" y1="266" x2="220" y2="266"/>
+  <polygon class="d-arrow" points="220,262 228,266 220,270"/>
+  <text class="d-muted" x="212" y="260" text-anchor="middle">yes</text>
+  <rect class="d-box" x="228" y="244" width="108" height="44" rx="6"/>
+  <text class="d-muted" x="282" y="262" text-anchor="middle">+ Escalates to</text>
+  <text class="d-muted" x="282" y="278" text-anchor="middle">- Starts on</text>
+  <line class="d-edge" x1="108" y1="288" x2="108" y2="296"/>
+  <polygon class="d-arrow" points="104,296 112,296 108,304"/>
+  <text class="d-muted" x="116" y="300">no</text>
+
+  <!-- Rule 4: fall open -->
+  <rect class="d-box" x="20" y="304" width="176" height="44" rx="6"/>
+  <text class="d-text d-strong" x="108" y="322" text-anchor="middle">Picker's class</text>
+  <text class="d-muted" x="108" y="338" text-anchor="middle">Starts on by default</text>
+
+  <!-- Only a fault in the strategy falls back -->
+  <path class="d-fallback" fill="none" d="M20 86 H10 V390 H12"/>
+  <polygon class="d-arrow" points="12,386 20,390 12,394"/>
+  <rect class="d-quiet" x="20" y="368" width="316" height="44" rx="6"/>
+  <text class="d-text" x="178" y="386" text-anchor="middle">Strategy error: declared order</text>
+  <text class="d-muted" x="178" y="402" text-anchor="middle">recorded with the fallback reason</text>
+</svg>

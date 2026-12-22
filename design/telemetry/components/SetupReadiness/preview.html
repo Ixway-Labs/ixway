@@ -1,0 +1,42 @@
+<!-- @dsCard group="Settings" height=620 -->
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;background:var(--base-200)} .demo{display:grid;gap:14px;max-width:880px} .side{display:grid;gap:12px} .card-ish{background:var(--base-100);border:1.5px solid var(--base-300);border-radius:var(--radius-box)} h2{margin:0;padding:12px 16px 0;font-size:17px}</style></head>
+<body>
+<div class="demo">
+<div class="ix-setup-progress"><div class="ix-setup-progress-text"><h2>Setup progress</h2><p><b>2 of 4</b> ready</p></div><div class="ix-setup-progress-track"><i class="is-ready"></i><i class="is-ready"></i><i class="is-warn"></i><i class="is-unset"></i></div></div>
+<section class="ix-setup" aria-label="Readiness">
+  <div class="ix-setup-head"><span>State</span><span>What is true now</span><span>Where</span></div>
+  <div class="ix-setup-row is-warn">
+    <span class="ix-setup-state">↷ Needs attention</span>
+    <div class="ix-setup-body"><p class="ix-setup-title">Pricing</p><p class="ix-setup-detail">6 models unpriced, so their spend shows as —: claude-sonnet-5, claude-haiku-5, gpt-5.4 and 3 more. ollama-cloud stays unpriced on purpose. <a class="link ix-setup-docs" href="#">How this works</a></p></div>
+    <div class="ix-setup-actions"><span class="ix-setup-action"><button type="button" class="btn btn-outline btn-sm">Load prices</button></span><a class="link ix-setup-where" href="#">Pricing →</a></div>
+  </div>
+  <div class="ix-setup-row is-unset">
+    <span class="ix-setup-state">◌ Not set</span>
+    <div class="ix-setup-body"><p class="ix-setup-title">Mail</p><p class="ix-setup-detail">Invitations and sign-in links are written to the server log. <a class="link ix-setup-docs" href="#">How this works</a></p></div>
+    <div class="ix-setup-actions"><a class="link ix-setup-where" href="#">Instance › Integrations →</a></div>
+  </div>
+  <div class="ix-setup-row is-ready">
+    <span class="ix-setup-state">✓ Ready</span>
+    <div class="ix-setup-body"><p class="ix-setup-title">Providers</p><p class="ix-setup-detail">anthropic-metering · ollama-cloud · codex — 3 providers, 24 models enabled. <a class="link ix-setup-docs" href="#">How this works</a></p></div>
+    <div class="ix-setup-actions"><a class="link ix-setup-where" href="#">Providers &amp; models →</a></div>
+  </div>
+</section>
+<div class="side">
+  <div class="card-ish"><h2>Path to a first priced request</h2>
+    <ol class="ix-setup-path">
+      <li class="is-done"><span class="ix-setup-glyph">✓</span><span>Add a provider</span></li>
+      <li class="is-done"><span class="ix-setup-glyph">✓</span><span>Issue a key and connect a client</span></li>
+      <li class="is-next"><span class="ix-setup-glyph">↷</span><span>Load prices <span class="text-muted">— 6 models unpriced</span></span></li>
+      <li class="is-todo"><span class="ix-setup-glyph">◌</span><span>See it in Live tail</span></li>
+    </ol>
+  </div>
+  <div class="card-ish"><h2>Recent configuration changes</h2>
+    <ul class="ix-setup-changes">
+      <li><div><p class="ix-setup-change">Data &amp; privacy · raw capture days · 14 days → 30 days</p><p class="text-xs text-muted">security@example.com · Oct 26, 14:02 UTC</p></div><button type="button" class="btn btn-ghost btn-xs">Restore</button></li>
+      <li><div><p class="ix-setup-change">Instance · reauthentication mode · sliding → fixed</p><p class="text-xs text-muted">owner@example.com · Oct 25, 09:11 UTC</p></div><button type="button" class="btn btn-ghost btn-xs">Restore</button></li>
+    </ul>
+  </div>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,72 @@
+{
+  "schema_version": "ixway.efficiency.type-definition.v1",
+  "type_version": "0.1.0",
+  "type_id": "ixway.repeated_call",
+  "title": "Exact repeated tool call",
+  "category": "repetition",
+  "analysis_kind": "basic",
+  "evidence_level": "historical_pattern_only",
+  "claim": "An agent's history contains the same invocation and result while earlier evidence is present; redundancy is a separate judgment.",
+  "measurement_scope": "One project/session/agent and ordered call pair; historical occurrence and observed execution are distinct.",
+  "existing_inputs": [
+    "Invocation-ID-independent use and result signatures",
+    "Agent-local message sequence and call/result pairing",
+    "Earlier result present in the reconstructed carrier input",
+    "First carrier IDs, message provenance and observed execution evidence"
+  ],
+  "extraction_inputs": [
+    "Call intents and surrounding turn summaries",
+    "Work products and task purpose as counterevidence"
+  ],
+  "additional_analysis": [
+    "Check intervening changes, freshness needs, polling, intentional verification and context availability"
+  ],
+  "telemetry_gaps": [
+    "first_request_id timestamps do not date historical executions",
+    "Tool freshness policy and exact intervening resource changes may be unknown"
+  ],
+  "candidate_method": "Match exact use/result signatures within the same authorized agent and verify prior-result presence. Label shared-first-carrier pairs as historical patterns. Count a later repeated execution only with separate execution evidence; presence at first discovery does not prove presence at the historical decision.",
+  "pilot_parameters": {},
+  "abstain_when": [
+    "Missing signatures or unknown result identity",
+    "No same-agent prior result or context was lost",
+    "Historical first-seen time is the only proposed execution clock",
+    "Request cost cannot be allocated to an observed invocation"
+  ],
+  "legitimate_cases": [
+    "Recheck after an edit or external state change",
+    "Polling intentionally waits for a state transition",
+    "Independent verification is required",
+    "Siblings each fetch needed data from isolated contexts"
+  ],
+  "observed_metrics": [
+    "Unique matched later calls and historical-versus-executed provenance",
+    "Retained-result evidence and intervening activity",
+    "Repeated-result input exposure separately from invocation cost"
+  ],
+  "avoidable_estimate": "Unknown until unnecessary execution and its replacement are justified. Do not price historical calls using the carrier request's entire cost.",
+  "verification": "Review necessity with surrounding state; then evaluate any deduplication or result-sharing change on freshness, correctness and task completion.",
+  "recommendations": [
+    "Review reuse of already available stable results; use invalidation-aware sharing only where safe."
+  ],
+  "tradeoffs": [
+    "Stale reuse can miss changes.",
+    "Sharing across agents may violate isolation or provide the wrong context."
+  ],
+  "overlaps": [
+    "ixway.tool_result_replay",
+    "ixway.retry_streak",
+    "ixway.suspected_loop"
+  ],
+  "validation_cases": [
+    "Positive: separate observed executions match and retained context is proven.",
+    "Historical pair first seen in one carrier cannot acquire a zero execution duration.",
+    "Intervening edit, polling and compaction are legitimate controls.",
+    "Different agents cannot be labeled as one agent looping."
+  ],
+  "source_refs": [
+    "failures",
+    "evaluation"
+  ],
+  "evidence_ref": "../candidate-study-2026-10-12.md"
+}
