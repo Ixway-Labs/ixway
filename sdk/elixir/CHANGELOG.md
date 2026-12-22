@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `Ixway.Client.Intent.new/1` returns `{:error, {:options, :invalid}}` for a list
+  that is not a keyword list, which used to raise, and reports an unknown field
+  whose key is `nil`, which used to be accepted along with every unknown field
+  after it.
 - Preserve authenticated profile metadata and effective defaults in discovery.
 - Add explicit request priority and a durable batch lifecycle client.
 - Parse Ixway's error envelope: `Ixway.Client.Error.from_body/1`, and an
