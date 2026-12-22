@@ -55,6 +55,44 @@ defmodule Ixway.Dialect.Responses.CodeModeTest do
       assert %{calls: [%{input: {:ok, "�"}}]} = calls(~S|tools.read("\u{dfff}")|)
     end
 
+    test "a surrogate pair is one character however each half is spelled" do
+      # The first and last code points a pair can name, and one between them.
+      for {high, low, character} <- [
+            {"D83D", "DE80", "🚀"},
+            {"D800", "DC00", "\u{10000}"},
+            {"DBFF", "DFFF", "\u{10FFFF}"}
+          ],
+          first <- ["\\u#{high}", "\\u{#{high}}", "\\u{00#{high}}"],
+          second <- ["\\u#{low}", "\\u{#{low}}", "\\u{00#{low}}"],
+          quote <- [~s("), "'", "`"] do
+        source = "tools.read(#{quote}a#{first}#{second}b#{quote})"
+        assert %{complete?: true, calls: [%{input: {:ok, input}}]} = calls(source)
+        assert input == "a#{character}b", source
+
+        assert ToolCalls.input_sha256(%{"input" => input}) ==
+                 ToolCalls.input_sha256(%{"input" => "a#{character}b"})
+      end
+    end
+
+    test "a high surrogate leaves whatever does not complete it to be read on its own" do
+      for {escaped, decoded} <- [
+            {~S"\u{D83D}\u{D83D}\u{DE80}", "�🚀"},
+            {~S"\u{DE80}\u{D83D}", "��"},
+            {~S"\u{D83D}x\u{DE80}", "�x�"},
+            {~S"\u{D83D}\u{61}", "�a"},
+            {~S"\u{D83D}\u{DBFF}", "��"},
+            {~S"\u{D83D}\u{E000}", "�\u{E000}"},
+            {~S"\u{D83D}\n", "�\n"},
+            {~S"\uD83D\u{}", "�u{}"},
+            {~S"\uD83D\u{-DE80}", "�u{-DE80}"},
+            {~S"\uD83D\u{DE80", "�u{DE80"},
+            {~S"\u{D83D}\u{110000}", "�u{110000}"},
+            {~S"\u{D83D}\uDE8x", "�uDE8x"}
+          ] do
+        assert %{calls: [%{input: {:ok, ^decoded}}]} = calls(~s|tools.read("#{escaped}")|)
+      end
+    end
+
     test "invalid hexadecimal escapes stay readable without producing invalid code points" do
       source = ~S|tools.read("\u{-1} \u-001 \x-9 \u+123 \u{110000}")|
 

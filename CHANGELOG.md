@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Tool calls in Codex programs read braced surrogate pairs:** a character
+  written as two braced escapes (`"\u{D83D}\u{DE80}"`), or as one fixed-width
+  and one braced, was recorded as replacement characters, so the call did not
+  match the same call made directly. It is now one character, as JavaScript
+  reads it. Requests already recorded keep the input they were stored with.
 - **Behaviour change: rerun local trials after upgrading:** a finite local
   trial, the deployment inspection it starts from and any grant staged from
   it are bound to the gateway treatment. That is a fingerprint of the gateway
