@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Behaviour change: item references without a `type` are stored state:**
+  OpenAI lets an `item_reference` input item omit its `type` or send it as
+  null, so `{"id": "msg_…"}` alone is a reference. Ixway recognised only the
+  typed spelling: the untyped one could be translated for a Chat Completions,
+  Anthropic or Gemini backend, or sent to a managed Codex pool, and answered
+  with the earlier context silently gone. It now follows the typed spelling's
+  rules: it goes only to a native Responses backend, a route with none gets the
+  404 (or the pool's 400) that asks for the full history, and one naming an id
+  Ixway minted on a translated route is refused with a 400. The reference is
+  also recorded with the request, so a later turn joins the session of the
+  request it names when content cannot link them. An item with a `role`, or
+  with any other `type`, is not a reference whatever `id` it carries, and is
+  handled as before. An item with an `id` and neither, such as a message sent
+  without its `role`, used to be dropped on a translated route and is now
+  refused there too; the refusals say how such an item is read.
+  See [Stored Responses state](docs/api.md#stored-responses-state).
 - **Tool calls in Codex programs read braced surrogate pairs:** a character
   written as two braced escapes (`"\u{D83D}\u{DE80}"`), or as one fixed-width
   and one braced, was recorded as replacement characters, so the call did not

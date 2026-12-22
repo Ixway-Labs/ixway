@@ -383,6 +383,25 @@ defmodule Ixway.Dialect.Responses do
   end
 
   @doc """
+  True when an `input` item is a reference to an output item the provider
+  stored, rather than content the client sent.
+
+  OpenAI's schema requires only `id` on a reference: `type` may be omitted or
+  null, and every other item that can carry an `id` requires its `type`. An
+  untyped item with a `role` is never a reference, since clients replay a
+  reply's `id` beside its `role` and `content`. This says only what is a
+  reference: an item that is not one may still be skipped by the projections
+  below, as a message whose `type` is null is.
+  """
+  @spec item_reference?(item :: term()) :: boolean()
+  def item_reference?(%{"type" => type}) when is_binary(type), do: type == "item_reference"
+
+  def item_reference?(%{"id" => id} = item) when is_binary(id),
+    do: is_nil(item["type"]) and is_nil(item["role"])
+
+  def item_reference?(_item), do: false
+
+  @doc """
   Projects a Responses body into the `tools`/`system`/`messages` sections
   `Ixway.Observe.Blocks.walk/1` hashes.
 

@@ -20,6 +20,7 @@ defmodule IxwayWeb.Plugs.GatewayStoredStateTest do
 
   @key_env "IXWAY_TEST_STORED_STATE_GEMINI_KEY"
   @limit "no native Responses backend serves this model; send the full history in input"
+  @untyped "An input item with an id and no type or role is read as an item_reference"
 
   @markers %{
     "previous_response_id" => %{"previous_response_id" => "resp_parent"},
@@ -27,6 +28,18 @@ defmodule IxwayWeb.Plugs.GatewayStoredStateTest do
     "item_reference" => %{
       "input" => [
         %{"type" => "item_reference", "id" => "msg_parent"},
+        %{"role" => "user", "content" => "And then?"}
+      ]
+    },
+    "item_reference without a type" => %{
+      "input" => [
+        %{"id" => "msg_parent"},
+        %{"role" => "user", "content" => "And then?"}
+      ]
+    },
+    "item_reference with a null type" => %{
+      "input" => [
+        %{"type" => nil, "id" => "msg_parent"},
         %{"role" => "user", "content" => "And then?"}
       ]
     }
@@ -140,6 +153,7 @@ defmodule IxwayWeb.Plugs.GatewayStoredStateTest do
       error = Jason.decode!(reply.resp_body)["error"]
       assert error["type"] == "not_found_error" or error["code"] == "not_found_error"
       assert error["message"] =~ @limit
+      assert error["message"] =~ @untyped
       refute_received {:upstream, _, _, _}
 
       assert [%{"outcome" => %{"reason" => "stored_state_requires_responses"}}] =
@@ -240,7 +254,9 @@ defmodule IxwayWeb.Plugs.GatewayStoredStateTest do
   for {field, value} <- [
         {"previous_response_id", "resp_ixway_6f2b1c1e-0000-4000-8000-000000000000"},
         {"input", [%{"type" => "item_reference", "id" => "msg_ixway_6f2b_0"}]},
-        {"input", [%{"type" => "item_reference", "id" => "fc_ixway_1"}]}
+        {"input", [%{"type" => "item_reference", "id" => "fc_ixway_1"}]},
+        {"input", [%{"id" => "msg_ixway_6f2b_0"}]},
+        {"input", [%{"type" => nil, "id" => "rs_ixway_1"}]}
       ] do
     test "an id Ixway minted on a translated route is refused (#{inspect(value)})",
          %{token: token} do
@@ -257,8 +273,37 @@ defmodule IxwayWeb.Plugs.GatewayStoredStateTest do
       message = Jason.decode!(reply.resp_body)["error"]["message"]
       assert message =~ "Ixway translated from another provider's API"
       assert message =~ "Send the full history in input"
+      assert message =~ @untyped
       refute_received {:upstream, _, _, _}
     end
+  end
+
+  test "full history whose items keep the ids Ixway minted still translates", %{token: token} do
+    history = [
+      %{"role" => "user", "content" => "Hello"},
+      %{"id" => "msg_ixway_1", "role" => "assistant", "content" => "Hello."},
+      %{
+        "type" => "message",
+        "id" => "msg_ixway_2",
+        "role" => "assistant",
+        "content" => [%{"type" => "output_text", "text" => "Still here."}]
+      },
+      %{
+        "type" => "function_call",
+        "id" => "fc_ixway_1",
+        "call_id" => "call_1",
+        "name" => "read",
+        "arguments" => "{}"
+      },
+      %{"type" => "function_call_output", "call_id" => "call_1", "output" => "ok"},
+      %{"role" => "user", "content" => "And then?"}
+    ]
+
+    reply = post(token, %{"model" => "llama-fixture", "input" => history})
+
+    assert reply.status == 200
+    assert_receive {:upstream, "/v1/chat/completions", _, body}
+    assert body =~ "Still here."
   end
 
   defp continuation(model, marker) do

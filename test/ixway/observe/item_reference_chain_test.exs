@@ -17,7 +17,7 @@ defmodule Ixway.Observe.ItemReferenceChainTest do
 
   alias Ixway.Gateway.{Keys, Registry}
   alias Ixway.Observe
-  alias Ixway.Observe.{Accretion, Derive, Message, RequestRecord, TokenAttribution}
+  alias Ixway.Observe.{Accretion, Derive, Message, RequestRecord, Settlement, TokenAttribution}
   alias IxwayWeb.Plugs.Gateway
 
   @model "gpt-stored-items-stub"
@@ -197,6 +197,46 @@ defmodule Ixway.Observe.ItemReferenceChainTest do
     assert first.served_item_ids == ["rs_turn1", "msg_turn1"]
     assert is_nil(first.item_reference_id)
     assert second.item_reference_id == "msg_turn1"
+  end
+
+  test "a reference that omits its type is recorded, and an item that carries an id is not" do
+    message = %{"id" => "msg_later", "role" => "assistant", "content" => "Paris."}
+
+    for reference <- [
+          ref("msg_turn1"),
+          %{"id" => "msg_turn1"},
+          %{"type" => nil, "id" => "msg_turn1"}
+        ] do
+      input = [
+        user("turn 1"),
+        ref("rs_turn1"),
+        reference,
+        message,
+        Map.put(message, "type", "message"),
+        %{"type" => "function_call", "id" => "fc_later", "call_id" => "call_1"},
+        user("turn 2")
+      ]
+
+      assert Settlement.item_reference_id(%{"input" => input}, :responses) == "msg_turn1"
+      assert Settlement.item_reference_id(%{"input" => input}, :openai_chat) == nil
+    end
+
+    assert Settlement.item_reference_id(%{"input" => [message, user("turn 2")]}, :responses) ==
+             nil
+  end
+
+  test "across a model change, a reference without a type carries the session", %{token: token} do
+    first = respond(token, [user("turn 1")])
+
+    second =
+      respond(token, [user("turn 1"), %{"id" => "msg_turn1"}, user("turn 2")],
+        model: @model <> "-mini"
+      )
+
+    assert second.item_reference_id == "msg_turn1"
+    assert second.prefix_break_detail["session_bridge"] == first.id
+    assert second.session_method == "response_bridged"
+    assert second.derived_session_id == first.derived_session_id
   end
 
   test "a referenced reply is an earlier turn: linked, classed and threaded", %{token: token} do

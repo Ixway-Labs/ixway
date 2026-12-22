@@ -460,6 +460,34 @@ defmodule Ixway.Dialect.ResponsesTest do
     end
   end
 
+  describe "item_reference?/1" do
+    test "a reference may name its type, omit it or send it as null" do
+      assert Responses.item_reference?(%{"type" => "item_reference", "id" => "msg_1"})
+      assert Responses.item_reference?(%{"id" => "msg_1"})
+      assert Responses.item_reference?(%{"type" => nil, "id" => "msg_1"})
+      assert Responses.item_reference?(%{"type" => nil, "id" => "msg_1", "role" => nil})
+    end
+
+    test "an item with a role or a type of its own is not one, whatever id it carries" do
+      for item <- [
+            %{"id" => "msg_1", "role" => "assistant", "content" => "Hello."},
+            %{"id" => "msg_1", "type" => nil, "role" => "user", "content" => "Hello."},
+            %{"id" => "msg_1", "type" => "message", "role" => "assistant", "content" => []},
+            %{"id" => "rs_1", "type" => "reasoning", "summary" => []},
+            %{"id" => "fc_1", "type" => "function_call", "call_id" => "call_1"},
+            %{"id" => "ws_1", "type" => "web_search_call"},
+            %{"id" => "new_1", "type" => "a_type_added_later"},
+            %{"id" => 1},
+            %{"id" => nil},
+            %{},
+            "msg_1",
+            nil
+          ] do
+        refute Responses.item_reference?(item), inspect(item)
+      end
+    end
+  end
+
   describe "hosted web search" do
     @search %{
       "type" => "web_search_call",

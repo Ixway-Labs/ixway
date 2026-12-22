@@ -1642,7 +1642,9 @@ and `ixway_gateway_shed_total`. See [metrics](metrics.md).
 
 A Responses request can lean on context the provider stored: a
 `previous_response_id`, a `conversation`, or `item_reference` items in
-`input` (the Vercel AI SDK's default with `store: true`). Only a backend that
+`input` (the Vercel AI SDK's default with `store: true`). OpenAI lets a
+reference leave out its `type`, so an item with an `id` and neither a `type`
+nor a `role` is one too. Only a backend that
 speaks the Responses API natively holds that context. Translated to Chat
 Completions, Anthropic Messages or Gemini, the request would arrive as its new
 turn alone and the reply would read as a success.

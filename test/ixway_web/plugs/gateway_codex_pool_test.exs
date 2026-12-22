@@ -637,11 +637,17 @@ defmodule IxwayWeb.Plugs.GatewayCodexPoolTest do
     for continuation <- [
           %{"previous_response_id" => "resp_existing"},
           %{"conversation" => "conv_existing"},
-          %{"input" => [%{"type" => "item_reference", "id" => "msg_existing"} | body["input"]]}
+          %{"input" => [%{"type" => "item_reference", "id" => "msg_existing"} | body["input"]]},
+          %{"input" => [%{"id" => "msg_existing"} | body["input"]]}
         ] do
       rejected = invoke.(Map.merge(body, continuation))
       assert rejected.status == 400
-      assert Jason.decode!(rejected.resp_body)["error"]["message"] =~ "full conversation"
+      message = Jason.decode!(rejected.resp_body)["error"]["message"]
+      assert message =~ "full conversation"
+
+      assert message =~
+               "An input item with an id and no type or role is read as an item_reference"
+
       refute_receive {:codex_stub_hit, _, _}
       refute Registry.cooled_down?(a.id) or Registry.cooled_down?(b.id)
     end
