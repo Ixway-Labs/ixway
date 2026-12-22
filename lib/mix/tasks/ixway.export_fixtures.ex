@@ -11,18 +11,27 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   harness wire formats churn between releases. But captures carry the operator's prompts, file
   contents, and shell commands, and this is an OSS repository.
 
-  So export redacts by default. `Ixway.Observe.Redactor` preserves byte
-  length, content identity across requests, whitespace, and schema, which is
-  everything the derivation code reads, and destroys the prose. Tool
-  definitions keep their names and schemas, the large stable high-reuse
-  component the attribution work targets, while their descriptions become
-  filler. Arrays and scalars are redacted as JSON values. An undecodable
-  request becomes same-length filler unless raw export was requested.
+  So export redacts by default. `Ixway.Observe.Redactor` masks every string
+  and number except protocol values in positions it recognizes, and keeps byte
+  length, content identity across requests, whitespace and field names, which
+  is what the derivation code reads. An undecodable body becomes same-length
+  filler unless raw export was requested.
+
+  **Review an export before publishing it.** These are kept as captured:
+
+    * tool names, and the property names, `enum` and `const` values in tool
+      schemas;
+    * model names, provider ids and signatures;
+    * object keys that read like field names, wherever they appear;
+    * in the manifest, the request path, model names, backend id, session
+      source, statuses, usage and times.
 
   Each run redacts under a fresh random key that is never written down, so a
-  redacted value cannot be confirmed by redacting a guess. Streamed text is
-  redacted per content block, not per delta, and re-split at the original
-  delta boundaries.
+  redacted value cannot be confirmed by redacting a guess. Anthropic's streamed
+  text is redacted per content block, not per delta, and re-split at the
+  original delta boundaries. Chat Completions and Responses deltas are redacted
+  one by one, so a delta that repeats, such as a common word, repeats its filler
+  too; weigh that before publishing such a stream.
 
   ## Usage
 
@@ -161,10 +170,12 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
       "note" =>
         if(redact?,
           do:
-            "Redacted by Ixway.Observe.Redactor under a discarded per-export key: " <>
-              "byte length, content identity, whitespace and schema preserved; prose " <>
-              "destroyed. Tool names and schemas kept, tool prose replaced. chunk_timings omitted — see " <>
-              "the task moduledoc.",
+            "Redacted by Ixway.Observe.Redactor under a discarded per-export key. Strings " <>
+              "and numbers are masked unless they are protocol values in a recognized " <>
+              "position. Kept as captured: tool, property, field and model names, enum " <>
+              "values, provider ids, signatures, usage, and this manifest's paths, backend " <>
+              "ids and times. These can name people or systems, so review them before " <>
+              "publishing. chunk_timings omitted; see the task moduledoc.",
           else: "UNREDACTED — real operator content. Do not commit."
         )
     }
@@ -226,8 +237,8 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
     |> Enum.zip(CaptureBody.request_bodies(exchanges))
     |> Enum.map(fn {exchange, body} ->
       # A capture stored before settlement redacted body-carried credentials
-      # still holds them, and `Redactor.request/2` keeps tool schemas
-      # verbatim. Applied under `--raw` too: these are a third party's
+      # still holds them, and `Redactor` keeps enum values and names as they
+      # are. Applied under `--raw` too: these are a third party's
       # credentials, not content a diagnosis needs.
       {request, response} =
         BodyCredentials.protect(
@@ -303,15 +314,14 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
 
   defp redact_request(body, key) do
     case Jason.decode(body) do
-      {:ok, decoded} when is_map(decoded) ->
-        decoded = if key, do: Redactor.request(decoded, key), else: decoded
+      {:ok, decoded} when is_map(decoded) and is_nil(key) ->
         Jason.encode!(decoded, pretty: true) <> "\n"
 
       _ when is_nil(key) ->
         body
 
       {:ok, decoded} ->
-        Jason.encode!(Redactor.value(decoded, key), pretty: true) <> "\n"
+        Jason.encode!(Redactor.request(decoded, key), pretty: true) <> "\n"
 
       {:error, _} ->
         # Preserve the exchange even if the body has no recognizable schema.

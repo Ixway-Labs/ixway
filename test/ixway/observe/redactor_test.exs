@@ -22,6 +22,7 @@ defmodule Ixway.Observe.RedactorTest do
 
   use ExUnit.Case, async: true
 
+  alias Ixway.Dialect.SSE
   alias Ixway.Observe.Redactor
 
   @key String.duplicate("k", 32)
@@ -69,7 +70,7 @@ defmodule Ixway.Observe.RedactorTest do
   end
 
   describe "value/2" do
-    test "redacts strings but keeps every key, number and boolean" do
+    test "redacts strings but keeps field names, block positions and booleans" do
       redacted =
         Redactor.value(
           %{
@@ -94,7 +95,7 @@ defmodule Ixway.Observe.RedactorTest do
           %{
             "type" => "tool_use",
             "name" => "Bash",
-            "id" => "toolu_01ABC",
+            "id" => "toolu_01AbCdEfGhIjKlMnOpQrStUv",
             "cache_control" => %{"type" => "ephemeral", "ttl" => "1h"}
           },
           @key
@@ -102,7 +103,7 @@ defmodule Ixway.Observe.RedactorTest do
 
       assert redacted["type"] == "tool_use"
       assert redacted["name"] == "Bash"
-      assert redacted["id"] == "toolu_01ABC"
+      assert redacted["id"] == "toolu_01AbCdEfGhIjKlMnOpQrStUv"
       assert redacted["cache_control"] == %{"type" => "ephemeral", "ttl" => "1h"}
     end
 
@@ -134,7 +135,83 @@ defmodule Ixway.Observe.RedactorTest do
     end
   end
 
+  describe "free-form input" do
+    @input %{
+      "name" => "Morgan",
+      "id" => "example-42",
+      "type" => "text",
+      "role" => "user",
+      "model" => "claude-sonnet-5",
+      "phone" => 5_550_142_377,
+      "balance" => -12.75,
+      "confirmed" => true
+    }
+
+    test "protocol words mean nothing inside tool input" do
+      redacted = Redactor.value(%{"type" => "tool_use", "input" => @input}, @key)["input"]
+
+      assert Map.keys(redacted) == Map.keys(@input)
+      assert redacted["confirmed"] == true
+
+      for {field, original} <- Map.delete(@input, "confirmed"),
+          do: refute(redacted[field] == original, "#{field} survived")
+
+      # Numbers keep their sign, their type and, for integers, their digit count.
+      assert length(Integer.digits(redacted["phone"])) == 10
+      assert is_float(redacted["balance"]) and redacted["balance"] < 0
+    end
+
+    test "very large and very small numbers still encode" do
+      input = %{"a" => 1.7e308, "b" => 5.0e-324, "c" => 0, "d" => -7, "e" => 0.0}
+      redacted = Redactor.value(%{"type" => "tool_use", "input" => input}, @key)["input"]
+
+      assert redacted |> Jason.encode!() |> Jason.decode!() == redacted
+      for {field, original} <- input, do: refute(redacted[field] == original)
+    end
+
+    test "keys that are content are masked without losing a field" do
+      answers = %{"Who approved it?" => "a", "/home/morgan/x" => "b", "?" => "c", "!" => "d"}
+      redacted = Redactor.value(%{"type" => "tool_use", "input" => answers}, @key)["input"]
+
+      assert map_size(redacted) == 4
+      refute Enum.any?(Map.keys(redacted), &(&1 =~ ~r/approved|morgan/ or &1 in ["?", "!"]))
+    end
+  end
+
   describe "request/2" do
+    test "masks user content under protocol names, alone or in a list" do
+      body = %{
+        "messages" => [
+          %{"role" => "user", "name" => "Synthetic Person", "content" => "sample note"}
+        ],
+        "user" => %{"id" => "example-42", "role" => %{"content" => "synthetic nested text"}}
+      }
+
+      for redacted <- [Redactor.request(body, @key) | Redactor.request([body], @key)] do
+        assert [%{"role" => "user"}] = redacted["messages"]
+        refute Jason.encode!(redacted) =~ ~r/Synthetic|example-42|nested/
+      end
+    end
+
+    test "masks everything in metadata, not only user_id" do
+      user_id = Jason.encode!(%{"session_id" => "s", "owner" => %{"name" => "Morgan"}})
+      metadata = %{"user_id" => user_id, "email" => "morgan@example.com"}
+      redacted = Redactor.request(%{"metadata" => metadata}, @key)["metadata"]
+
+      refute redacted["email"] == "morgan@example.com"
+      assert %{"owner" => %{"name" => name}} = Jason.decode!(redacted["user_id"])
+      refute name == "Morgan"
+    end
+
+    test "masks defaults and patterns in a tool's schema" do
+      property = %{"type" => "string", "default" => "/home/morgan", "pattern" => "^morgan_"}
+      tool = %{"name" => "Read", "input_schema" => %{"properties" => %{"path" => property}}}
+      [redacted] = Redactor.request(%{"tools" => [tool]}, @key)["tools"]
+
+      assert redacted["input_schema"]["properties"]["path"]["type"] == "string"
+      refute Jason.encode!(redacted) =~ "morgan"
+    end
+
     test "keeps tool names and schemas but replaces their prose" do
       # Tool definitions are the largest stable high-reuse component in a
       # session — exactly what L2 count_tokens memoization targets — so their
@@ -230,7 +307,12 @@ defmodule Ixway.Observe.RedactorTest do
             "role" => "assistant",
             "content" => [
               %{"type" => "thinking", "thinking" => "reasoning", "signature" => "sig"},
-              %{"type" => "tool_use", "id" => "t1", "name" => "Read", "input" => %{"f" => "a.ex"}}
+              %{
+                "type" => "tool_use",
+                "id" => "toolu_01AbCdEfGhIjKlMnOpQrStUv",
+                "name" => "Read",
+                "input" => %{"f" => "a.ex"}
+              }
             ]
           }
         ]
@@ -244,7 +326,7 @@ defmodule Ixway.Observe.RedactorTest do
       assert [thinking, tool_use] = assistant["content"]
       assert thinking["type"] == "thinking"
       assert tool_use["name"] == "Read"
-      assert tool_use["id"] == "t1"
+      assert tool_use["id"] == "toolu_01AbCdEfGhIjKlMnOpQrStUv"
     end
   end
 
@@ -296,6 +378,43 @@ defmodule Ixway.Observe.RedactorTest do
       assert redacted =~ "data: #{Redactor.text("private diagnostic", @key)}\n\n"
       assert redacted =~ Jason.encode!([Redactor.text("private note", @key)])
       assert String.ends_with?(redacted, "data: [DONE]\n\n")
+    end
+
+    test "protocol names in a payload or in streamed arguments don't shield content" do
+      payload = %{"messages" => [%{"role" => "user", "name" => "Synthetic Person"}]}
+
+      arguments = Jason.encode!(%{"name" => "Synthetic Person", "role" => "user", "id" => 4242})
+      {head, tail} = String.split_at(arguments, 20)
+
+      frames =
+        for fragment <- [head, tail] do
+          Jason.encode!(%{
+            "type" => "content_block_delta",
+            "index" => 0,
+            "delta" => %{"type" => "input_json_delta", "partial_json" => fragment}
+          })
+        end
+
+      body = Enum.map_join([Jason.encode!(payload) | frames], &"data: #{&1}\n\n")
+      redacted = Redactor.sse(body, @key)
+
+      refute redacted =~ ~r/Synthetic|Person|4242/
+      assert [%{json: payload} | deltas] = SSE.parse_json(redacted)
+      assert %{"messages" => [%{"role" => "user"}]} = payload
+
+      assert %{"name" => _, "role" => role, "id" => _} =
+               deltas |> Enum.map_join(& &1.json["delta"]["partial_json"]) |> Jason.decode!()
+
+      refute role == "user"
+    end
+
+    test "an event name is kept only if a protocol defines it" do
+      body = "event: message_stop\ndata: {}\n\nevent: Synthetic Person\ndata: [DONE]\n\n"
+
+      assert [%{event: "message_stop"}, %{event: masked, data: "[DONE]"}] =
+               body |> Redactor.sse(@key) |> SSE.parse()
+
+      assert masked == Redactor.text("Synthetic Person", @key)
     end
 
     defp delta(index, field, fragment) do

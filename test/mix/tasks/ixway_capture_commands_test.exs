@@ -96,6 +96,61 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
   end
 
   @tag :tmp_dir
+  test "saved files keep the protocol and lose content under protocol names", %{
+    tmp_dir: dir,
+    key: key
+  } do
+    id = "toolu_01AbCdEfGhIjKlMnOpQrStUv"
+    call = %{type: "tool_use", id: id, name: "Read", input: %{name: "Synthetic Person"}}
+
+    request = %{
+      model: "fixture-model",
+      messages: [
+        %{role: "user", name: "Synthetic Person", content: @prompt},
+        %{role: "assistant", content: [call]},
+        %{role: "user", content: [%{type: "tool_result", tool_use_id: id, content: @prompt}]}
+      ],
+      user: %{id: "example-42", role: %{content: "synthetic nested text"}}
+    }
+
+    reply = %{type: "message", role: "assistant", content: [call], user: request.user}
+    stream = "event: message\ndata: #{Jason.encode!(reply)}\n\ndata: [DONE]\n\n"
+
+    bodies = [
+      {request, Jason.encode!(reply), false},
+      {[request], Jason.encode!([reply]), false},
+      {request, stream, true}
+    ]
+
+    for {{request, response, stream?}, n} <- Enum.zip(bodies, [15, 10, 5]),
+        do: emit(key, @session, n, stream?, Jason.encode!(request), response)
+
+    Observe.sync()
+    capture_io(fn -> ExportFixtures.run(["--session", @session, "--out", dir]) end)
+    root = Path.join(dir, @session)
+
+    for file <- File.ls!(root), file != "manifest.json" do
+      saved = root |> Path.join(file) |> File.read!()
+      refute saved =~ ~r/Synthetic|synthetic|example-42/, file
+      for kept <- [id, "Read", "assistant"], do: assert(saved =~ kept, "#{kept} lost in #{file}")
+    end
+
+    assert %{"messages" => messages} = read_json(root, "001.request.json")
+    assert [%{"messages" => ^messages}] = read_json(root, "002.request.json")
+    assert Enum.map(messages, & &1["role"]) == ~w(user assistant user)
+    # The same prompt twice is still the same text twice.
+    assert [%{"content" => text}, _call, %{"content" => [%{"content" => text}]}] = messages
+
+    assert root
+           |> Path.join("003.response.sse")
+           |> File.read!()
+           |> String.ends_with?("data: [DONE]\n\n")
+
+    note = read_json(root, "manifest.json")["note"]
+    assert note =~ "names" and note =~ "review"
+  end
+
+  @tag :tmp_dir
   test "raw exports require explicit selection and warn before writing", %{tmp_dir: dir, key: key} do
     assert_raise Mix.Error, ~r/--session is required/, fn -> ExportFixtures.run([]) end
 
@@ -161,7 +216,7 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
     assert output =~ "1 row(s) verified"
   end
 
-  defp emit(key, session, seconds, stream, request \\ nil) do
+  defp emit(key, session, seconds, stream, request \\ nil, response \\ nil) do
     start = DateTime.add(DateTime.utc_now(), -seconds, :second)
     answer = Jason.encode!(%{"content" => [%{"type" => "text", "text" => @reply}]})
 
@@ -179,7 +234,7 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
       session: %{id: session, agent_id: "agent-one", parent: nil, source: "client_header"},
       stream: stream,
       request_body: body,
-      response_body: if(stream, do: "data: #{answer}\n\n", else: answer),
+      response_body: response || if(stream, do: "data: #{answer}\n\n", else: answer),
       requested_model: "fixture-model",
       resolved_model: "fixture-model",
       backend_id: "fixture-backend",
