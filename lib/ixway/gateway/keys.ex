@@ -530,11 +530,16 @@ defmodule Ixway.Gateway.Keys do
     result
   end
 
-  @doc "Refuses revocation if the credential changed since the caller inspected it."
+  @doc """
+  Refuses revocation if the credential changed since the caller inspected it.
+
+  `:current` revokes whatever version is stored; it skips that comparison
+  only, not authorization. A nil version is always stale.
+  """
   @spec revoke_key(
           scope :: Ixway.Accounts.Scope.t() | nil,
           name :: String.t(),
-          expected_version :: integer() | String.t() | nil
+          expected_version :: integer() | String.t() | :current | nil
         ) :: {:ok, Key.t()} | {:error, term()}
   def revoke_key(scope, name, expected_version) do
     result =
@@ -544,11 +549,18 @@ defmodule Ixway.Gateway.Keys do
     result
   end
 
-  @doc "Rotates an active credential without changing ownership, history or expiry."
+  @doc """
+  Rotates an active credential without changing ownership, history or expiry.
+
+  Pass the version the caller last read, so a change made since then is
+  refused as `:stale_version`. `:current` rotates whatever version is stored;
+  it skips that comparison only, not authorization. A nil version is always
+  stale.
+  """
   @spec rotate_key(
           scope :: Ixway.Accounts.Scope.t() | nil,
           name :: String.t(),
-          expected_version :: integer() | String.t() | nil
+          expected_version :: integer() | String.t() | :current | nil
         ) :: {:ok, Key.t(), String.t()} | {:error, term()}
   def rotate_key(scope, name, expected_version) do
     result =
@@ -623,12 +635,19 @@ defmodule Ixway.Gateway.Keys do
         Map.get(attrs, :expected_version, Map.get(attrs, "expected_version"))
       )
 
-  @doc "Authorizes and audits a change against the specified credential version."
+  @doc """
+  Authorizes and audits a change against the specified credential version.
+
+  Pass the version the caller last read, so a change made since then is
+  refused as `:stale_version`. `:current` applies the change to whatever
+  version is stored; it skips that comparison only, not authorization. A nil
+  version is always stale.
+  """
   @spec update_key(
           scope :: Scope.t() | nil,
           name :: String.t(),
           attrs :: map(),
-          expected_version :: integer() | String.t() | nil
+          expected_version :: integer() | String.t() | :current | nil
         ) :: change_result()
   def update_key(scope, name, attrs, expected_version) do
     result = scoped_mutate(scope, name, normalize(attrs), expected_version, :credential_update)

@@ -75,6 +75,37 @@ defmodule Ixway.Gateway.CredentialAuthorityTest do
     assert {:ok, %{policy_override: false}} = Keys.authenticate(token)
   end
 
+  test "the current revision skips only the version check" do
+    {_member, member} = caller()
+    {_other, other} = caller()
+    assert {:ok, key, _token} = Keys.create_key(member, %{name: name(), rpm_limit: 10})
+
+    assert {:ok, updated} = Keys.update_key(member, key.name, %{rpm_limit: 9}, :current)
+    assert updated.credential_version > key.credential_version
+
+    # The version the caller first read is stale now, and an absent one never matches.
+    for version <- [key.credential_version, to_string(key.credential_version), "current", nil] do
+      assert {:error, :stale_version} =
+               Keys.update_key(member, key.name, %{rpm_limit: 8}, version)
+    end
+
+    assert {:error, _} = Keys.update_key(other, key.name, %{rpm_limit: 8}, :current)
+    assert {:error, :forbidden} = Keys.update_key(member, key.name, %{rpm_limit: 11}, :current)
+    assert Repo.reload!(updated).rpm_limit == 9
+
+    for change <- [&Keys.rotate_key/3, &Keys.revoke_key/3] do
+      for version <- [key.credential_version, "current", nil] do
+        assert {:error, :stale_version} = change.(member, key.name, version)
+      end
+
+      assert {:error, _} = change.(other, key.name, :current)
+    end
+
+    assert {:ok, rotated, _token} = Keys.rotate_key(member, key.name, :current)
+    assert rotated.credential_version > updated.credential_version
+    assert {:ok, %{status: "revoked"}} = Keys.revoke_key(member, key.name, :current)
+  end
+
   test "grant removal denies credentials and a stale snapshot cannot restore them" do
     {user, scope} = caller()
     {:ok, key, token} = Keys.create_key(scope, %{name: name()})
