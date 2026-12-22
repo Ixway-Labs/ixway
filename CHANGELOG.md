@@ -18,6 +18,39 @@
   without its `role`, used to be dropped on a translated route and is now
   refused there too; the refusals say how such an item is read.
   See [Stored Responses state](docs/api.md#stored-responses-state).
+- **Item references without a `type` hold their place in the conversation:**
+  a later turn that resends an earlier reply as `{"id": "msg_…"}` skipped the
+  reference, so without tools, an output cap or a schema it was classed as a
+  housekeeping probe and left out of its thread. Such turns now count as main
+  turns in their thread, as typed ones do, and a reference is the same block
+  whether its `type` is sent, omitted or null.
+  - Such a turn can take a turn label and take its session out of the
+    housekeeping-only filter. It also counts in the rolling latency figures,
+    speed rollups and settlement performance metrics, which leave probes out.
+    A routing profile that uses the stage strategy counts each reference
+    towards a conversation's depth.
+  - When content cannot link such a turn to an earlier request, for example
+    after a model switch, its whole prompt is attributed (basis `full`), where
+    a probe's repeated blocks were attributed nothing (`repeat`).
+  - **A conversation in progress at the upgrade** keeps its session, but its
+    earlier turns were stored without their references. Its first turn after
+    the upgrade is therefore measured against the opening request, so the
+    input tokens attributed to it cover everything since, once; the turn after
+    that is measured normally. If its requests carry tools or an output cap
+    above 1,024, or come from a subagent, its earlier user turns after the
+    first are also stored a second time and can be counted and labelled twice.
+    Billed cost comes from provider usage and does not change.
+  - Requests already recorded keep their class. Where bodies were kept, `mix
+    ixway.reingest --rewalk --reset-accretion` with a scope can rebuild such a
+    conversation, but use it with care: it changes `request_class`, while
+    billing evidence keeps the class recorded at settlement, so a reclassified
+    request under a billing agreement can stop matching its evidence.
+- **Item references no longer hide a compaction:** the compaction phrase is
+  looked for in the system text and the first and last message, and a typed
+  `item_reference` in either place took that position, so the request was
+  classed as something else. References are now passed over when those messages
+  are picked, and such requests are `compaction`, outside the thread. Requests
+  with untyped references were already classed that way.
 - **Tool calls in Codex programs read braced surrogate pairs:** a character
   written as two braced escapes (`"\u{D83D}\u{DE80}"`), or as one fixed-width
   and one braced, was recorded as replacement characters, so the call did not
