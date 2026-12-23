@@ -68,4 +68,28 @@ defmodule IxwayWeb.Plugs.ParsersTest do
     assert conn.status in [400, 422]
     assert conn.body_params["trace_id"] == "4bf92f3577b34da6a3ce929d0e0e4736"
   end
+
+  test "an authenticated JSON body is read up to 8 MB and refused past it" do
+    default = Repo.get!(Project, Project.default_id())
+
+    {:ok, _credential, token} =
+      Execution.create_credential(default.id, %{
+        name: "parse-#{System.unique_integer([:positive])}"
+      })
+
+    send_body = fn size ->
+      # `{"x":""}` is 8 bytes.
+      body = ~s({"x":") <> String.duplicate("a", size - 8) <> ~s("})
+
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> json_conn("/api/telemetry/outcomes", body)
+    end
+
+    conn = send_body.(8_000_000)
+    assert conn.status in [400, 422]
+    assert byte_size(conn.body_params["x"]) == 7_999_992
+
+    assert_error_sent 413, fn -> send_body.(8_000_001) end
+  end
 end

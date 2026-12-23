@@ -110,6 +110,29 @@ defmodule IxwayWeb.BillingControllerTest do
              |> json_response(413)
   end
 
+  # The body goes over as bytes: a map would skip the parser, and with it the
+  # parser's own limit, which has to stay above the documented 1 MiB.
+  test "a document up to the documented 1 MiB is parsed and judged as a document", %{conn: conn} do
+    scope = BillingPolicy.scope(nil)
+
+    send_document = fn padding ->
+      body =
+        Jason.encode!(%{kind: "tariff", body: %{"padding" => String.duplicate("x", padding)}})
+
+      conn
+      |> put_req_header("authorization", "Bearer financial-test-token")
+      |> put_req_header("content-type", "application/json")
+      |> post(~p"/api/admin/billing/#{scope}", body)
+    end
+
+    # `{"padding":""}` is 14 bytes, so the first document is exactly 1 MiB.
+    assert %{"error" => %{"type" => type}} = send_document.(1_048_562) |> json_response(422)
+    refute type == "document_too_large"
+
+    assert %{"error" => %{"type" => "document_too_large"}} =
+             send_document.(1_048_563) |> json_response(413)
+  end
+
   # ADR-0303: the admin API refuses the retired kinds and keeps serving what exists.
   test "agreements, statements and adjustments are refused; existing ones stay readable",
        %{conn: conn} do

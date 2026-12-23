@@ -260,6 +260,14 @@
   `/usr/share/doc/ixway/third-party`.
 - **Providers named in text:** the provider picker no longer draws provider
   logos, which are their owners' trademarks. Each tile keeps its name.
+- **Uploaded files are private to Ixway's system account:** Plug is updated to
+  1.21.0 for CVE-2026-155471. A file being uploaded was readable by other
+  accounts on the same machine when Ixway ran with a shared temporary directory
+  and a common umask. In Ixway that covers the `auth.json` file chosen to import a
+  Codex account, until it was read and deleted moments later.
+  Organization imports and invoices are read in memory and never written to
+  disk. A container that runs only Ixway was not exposed. JSON API bodies keep
+  their 8 MB limit.
 
 ## Pre-public history
 

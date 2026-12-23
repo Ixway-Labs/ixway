@@ -19,7 +19,8 @@ defmodule IxwayWeb.Plugs.Parsers do
   `/v1/ixway`) are not parsed here. Their router pipelines parse after
   authentication (`phase: :authenticated`), so an anonymous caller cannot make
   the server buffer and JSON-decode a body of up to the full length limit
-  before being refused. Authenticated traffic keeps the same limit and parsers.
+  before being refused. Authenticated traffic uses the same limits and parsers:
+  8 MB for JSON, and Plug's defaults for forms.
 
   Control MCP OAuth form routes are also deferred. Their own pipeline parses
   after the operator switch admits the request, before browser CSRF checks.
@@ -29,8 +30,12 @@ defmodule IxwayWeb.Plugs.Parsers do
 
   alias Plug.Conn.WrapperError
 
+  # Plug reads 1 MB of JSON by default. The admin API takes billing documents of
+  # up to 1 MiB, wrapped in a larger body, and answers a bigger one itself.
+  @max_json_bytes 8_000_000
+
   @parser_opts [
-    parsers: [:urlencoded, :multipart, :json],
+    parsers: [:urlencoded, :multipart, {:json, length: @max_json_bytes}],
     pass: ["*/*"],
     body_reader: {IxwayWeb.MCP.BodyReader, :read_body, []},
     json_decoder: Phoenix.json_library()
