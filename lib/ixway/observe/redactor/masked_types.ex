@@ -8,18 +8,21 @@ defmodule Ixway.Observe.Redactor.MaskedTypes do
   no longer exercises the parser that reads it. These are captured values, so
   they belong on the operator's terminal and never in the export.
 
-  Tool input, metadata and a schema's example values are the author's own
-  objects. A `type` in there is content and isn't reported.
+  Only objects the protocol defines are searched. Nothing below a field that
+  `Positions` doesn't list is reported, so tool input, metadata, a schema's
+  example values and any new field a provider adds are left out. A path names
+  listed fields only and shows `*` for a name an author chose.
+
+  Some captured objects look the same as a provider's, and their `type` is
+  reported. For example, a tool result can put an object of its own exactly
+  where content blocks belong. So treat the output as captured data.
   """
 
   alias Ixway.Dialect.SSE
-  alias Ixway.Observe.Redactor.{Names, Positions}
+  alias Ixway.Observe.Redactor.Positions
 
   @typedoc "Where a value sat, as in `output[].action.type`, and the value."
   @type found :: {path :: String.t(), value :: String.t()}
-
-  @free_form ~w(input arguments metadata user default examples input_examples enum const)
-  @masked [:mask, {:each, :mask}, :literal, {:each, :literal}, :metadata]
 
   @doc "The masked `type` values of a decoded request, repeats included."
   @spec request(body :: term()) :: [found()]
@@ -47,10 +50,15 @@ defmodule Ixway.Observe.Redactor.MaskedTypes do
     end)
   end
 
+  # As in the redactor, a list where none belongs is masked with its contents.
   defp walk(list, spec, path, found) when is_list(list) do
-    inner = with {:each, inner} <- spec, do: inner
+    inner = if match?({:each, _inner}, spec), do: elem(spec, 1), else: :mask
     Enum.reduce(list, found, &walk(&1, inner, ["[]" | path], &2))
   end
+
+  defp walk(map, spec, _path, found)
+       when is_map(map) and spec in [:mask, :literal, :metadata],
+       do: found
 
   defp walk(other, {:each, spec}, path, found), do: walk(other, spec, path, found)
 
@@ -60,11 +68,8 @@ defmodule Ixway.Observe.Redactor.MaskedTypes do
 
   defp walk(map, spec, path, found) when is_map(map) do
     Enum.reduce(map, found, fn {field, inner}, found ->
-      inner_spec = Positions.field(spec, map, field)
-
-      if field in @free_form and inner_spec in @masked,
-        do: found,
-        else: walk(inner, inner_spec, [field_label(field) | path], found)
+      name = if field == "type" or Positions.listed?(spec, map, field), do: field, else: "*"
+      walk(inner, Positions.field(spec, map, field), [name | path], found)
     end)
   end
 
@@ -78,8 +83,6 @@ defmodule Ixway.Observe.Redactor.MaskedTypes do
 
   defp type?(["[]" | path]), do: type?(path)
   defp type?(path), do: match?(["type" | _above], path)
-
-  defp field_label(field), do: if(Names.field?(field), do: field, else: "*")
 
   defp label(path) do
     path

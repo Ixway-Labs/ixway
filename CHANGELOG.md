@@ -56,6 +56,19 @@
   and one braced, was recorded as replacement characters, so the call did not
   match the same call made directly. It is now one character, as JavaScript
   reads it. Requests already recorded keep the input they were stored with.
+- **Behaviour change: exports of captured sessions as test fixtures mask by
+  default and refuse unsafe directories:** the command contributors use to turn
+  captured traffic into redacted fixtures now keeps text or a number only where
+  Anthropic Messages, Chat Completions or Responses defines it. Ids keep only
+  their known prefix, signatures are replaced, and object keys that look like
+  credentials or random identifiers are masked. Exports made earlier can
+  contain content that is masked now, so review them before sharing. The
+  command writes nothing when a target directory already holds an export or
+  can't be read, when two sessions would share one, when one `--name` is given
+  for several sessions, or when a session has no captures. The default
+  directory name is the masked session id. An unredacted export needs `--name`
+  unless the session id is a plain file name. Lines of multiline stream events
+  are kept, and large bodies take seconds rather than minutes.
 - **Behaviour change: rerun local trials after upgrading:** a finite local
   trial, the deployment inspection it starts from and any grant staged from
   it are bound to the gateway treatment. That is a fingerprint of the gateway

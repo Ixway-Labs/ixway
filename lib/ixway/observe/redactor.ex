@@ -71,10 +71,10 @@ defmodule Ixway.Observe.Redactor do
       distinct. Equal ids stay equal. A signature is masked like text.
     * An object key stays if it reads like a field name (letters, digits, `_`,
       `$` and `-`, up to 64 bytes) and isn't shaped like a credential, a UUID
-      or a long identifier (`Ixway.Observe.Redactor.Names`). Otherwise it is
-      masked as text, padded to at least 16 bytes. Property names in a schema
-      stay unless they have one of those shapes, and `required` and `$ref`
-      follow them.
+      or another opaque identifier (`Ixway.Observe.Redactor.Names`). Otherwise
+      it is masked as text, padded to at least 16 bytes. Property and
+      definition names in a schema follow the same rule, and so do the
+      `required` and `$ref` entries that repeat them.
     * `path/2` keeps a request path, treats query parameter names like object
       keys and masks every parameter value.
     * Identifiers outside a body keep their formatting: `identifier/2` maps a
@@ -139,14 +139,16 @@ defmodule Ixway.Observe.Redactor do
   defp walk(list, _spec, key) when is_list(list), do: Enum.map(list, &walk(&1, :mask, key))
   defp walk(map, :metadata, key) when is_map(map), do: metadata(map, key)
 
-  # A schema's property names are the schema, whatever they look like, unless
-  # one is shaped like a secret.
+  # The author chose these names, even where one is spelled like a keyword.
   defp walk(map, {:named, spec}, key) when is_map(map),
     do: Map.new(map, fn {name, inner} -> {schema_name(name, key), walk(inner, spec, key)} end)
 
   defp walk(map, spec, key) when is_map(map) do
     Map.new(map, fn {field, inner} ->
-      {field_name(field, key), walk(inner, Positions.field(spec, map, field), key)}
+      # A name the table lists needs no look at its shape, and in a stream of
+      # small events nearly every name is one.
+      name = if Positions.listed?(spec, map, field), do: field, else: field_name(field, key)
+      {name, walk(inner, Positions.field(spec, map, field), key)}
     end)
   end
 
@@ -173,10 +175,10 @@ defmodule Ixway.Observe.Redactor do
   defp field_name(field, key),
     do: if(Names.field?(field), do: field, else: masked_name(field, key))
 
-  # `properties`, `required` and `$ref` name the same things, so all three
-  # follow this one rule.
+  # `properties`, `$defs`, `required` and `$ref` name the same things, so all of
+  # them follow this one rule and still match each other when masked.
   defp schema_name(name, key),
-    do: if(Names.secret?(name), do: masked_name(name, key), else: name)
+    do: if(Names.schema?(name), do: name, else: masked_name(name, key))
 
   # Masked names and ids are at least 16 bytes long, because two short ones
   # could redact to the same filler: one of two fields would then be lost, or

@@ -494,6 +494,14 @@ defmodule Ixway.Observe.Redactor.Positions do
     end
   end
 
+  @doc """
+  Whether `field` is one the table names for `object`, so the name itself is
+  the protocol's. Usage accepts any field but names only a few.
+  """
+  @spec listed?(spec :: spec(), object :: map(), field :: String.t()) :: boolean()
+  def listed?(:usage, _object, field), do: is_map_key(@fields.usage, field)
+  def listed?(spec, object, field), do: field(spec, object, field) != :mask
+
   @doc "Whether a string or number may stay as it is at `spec`."
   @spec keep?(spec :: spec(), value :: String.t() | number()) :: boolean()
   def keep?(:error_code, code) when is_integer(code), do: abs(code) < 100_000

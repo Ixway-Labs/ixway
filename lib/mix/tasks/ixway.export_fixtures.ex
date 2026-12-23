@@ -20,9 +20,11 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   **Review an export before publishing it.** These are kept as captured:
 
     * tool names and model names;
-    * in every schema, a tool's or a structured output's: property names, the
-      `required` list, `$ref` when it is a JSON pointer, `type`, known `format`
-      names and numeric limits;
+    * booleans and null, wherever they appear, so `"hiv_positive": true` in a
+      tool's input stays;
+    * in every schema, a tool's or a structured output's: property and
+      definition names that read like field names, in `required` and in a
+      `$ref` JSON pointer too, `type`, known `format` names and numeric limits;
     * in a tool's input schema only, `enum` and `const` values;
     * object keys and query parameter names that read like field names, wherever
       they appear;
@@ -33,12 +35,15 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
     * in the manifest, the request path, query parameter names, model names,
       backend id, session source, statuses, usage and times.
 
-  A schema name or object key shaped like a credential, a UUID or a long
-  identifier is masked even there.
+  A name shaped like a credential, a UUID or another opaque identifier is
+  masked. That is a judgement by shape and misses some:
+  `Ixway.Observe.Redactor.Names` says which.
 
-  After writing, the task prints the `type` values it masked. Those are usually
-  words a provider added that `Ixway.Observe.Redactor.Positions` doesn't list
-  yet. They come from the capture, so they are printed and never saved.
+  After writing, the task prints the `type` values it masked in objects a
+  protocol defines. Those are usually words a provider added that
+  `Ixway.Observe.Redactor.Positions` doesn't list yet. They come from the
+  capture, so they are printed and never saved. Read them before pasting the
+  output anywhere.
 
   Each run redacts under a fresh random key that is never written down, so a
   redacted value cannot be confirmed by redacting a guess. Anthropic's streamed
@@ -57,7 +62,8 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
     * `--session` — session id to export (repeatable)
     * `--name` — directory name for the fixture, used as given, with a single
       `--session`. The default is the session id as the manifest shows it:
-      masked, or as captured with `--raw`
+      masked, or as captured with `--raw`. The client chose that id, so `--raw`
+      requires `--name` unless it is a plain file name
     * `--out` — output root (default `test/support/fixtures/sessions`)
     * `--list` — list candidate sessions with their capture counts and exit
     * `--raw` — **skip redaction.** Local diagnosis only; the result must not
@@ -66,6 +72,8 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   A directory that already holds an export is refused, because files left from
   an earlier run, possibly a `--raw` one, would sit beside the new manifest.
   Nothing is deleted: move the old directory away or choose another `--name`.
+  Two sessions that would share a directory are refused as well, and a session
+  without captures stops the run before the first file is written.
 
   ## What lands on disk
 
@@ -89,7 +97,7 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   import Ecto.Query
 
   alias Ixway.Observe.{CaptureBody, Redactor}
-  alias Ixway.Observe.Redactor.MaskedTypes
+  alias Ixway.Observe.Redactor.{MaskedTypes, Names}
   alias Ixway.Repo
   alias Ixway.Security.BodyCredentials
 
@@ -159,9 +167,12 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
 
     targets =
       for session_id <- sessions,
-          do: {session_id, Path.join(out, opts[:name] || identify(session_id, key))}
+          do: {session_id, Path.join(out, opts[:name] || default_name(session_id, key))}
 
+    # Everything that can refuse the run does so before the first file.
+    refuse_shared_directory(targets)
     Enum.each(targets, fn {_session_id, dir} -> refuse_existing_export(dir) end)
+    Enum.each(sessions, &require_captures/1)
 
     unless redact? do
       Mix.shell().error("""
@@ -175,6 +186,33 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
     Enum.each(targets, fn {session_id, dir} -> export_session(session_id, dir, key) end)
   end
 
+  # The client chooses the session id, so an unmasked one can be a path.
+  defp default_name(session_id, nil) do
+    if session_id =~ ~r/\A[A-Za-z0-9_][A-Za-z0-9._:@+-]{0,199}\z/ do
+      session_id
+    else
+      Mix.raise(
+        "--raw needs --name for session #{inspect(session_id)}, because that id can't be used " <>
+          "as a directory name"
+      )
+    end
+  end
+
+  defp default_name(session_id, key), do: identify(session_id, key)
+
+  # Two very short ids can be masked alike, and a file system may not tell
+  # upper from lower case.
+  defp refuse_shared_directory(targets) do
+    directories = Enum.map(targets, fn {_session_id, dir} -> String.downcase(dir) end)
+
+    if directories != Enum.uniq(directories) do
+      Mix.raise(
+        "two sessions would be written to the same directory, so nothing was written. " <>
+          "Export them one by one with --name."
+      )
+    end
+  end
+
   # An earlier run can have written other file names for the same exchanges, or
   # more of them, and a raw one leaves unmasked bodies. Those would then look
   # covered by this run's manifest. A run that stopped early has no manifest,
@@ -183,7 +221,8 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
     files =
       case File.ls(dir) do
         {:ok, files} -> files
-        {:error, _none} -> []
+        {:error, :enoent} -> []
+        {:error, reason} -> Mix.raise("#{dir} can't be checked for an earlier export: #{reason}")
       end
 
     if Enum.any?(files, &(&1 == "manifest.json" or &1 =~ ~r/\A[0-9]{3,}\.(?:request|response)\./)) do
@@ -197,11 +236,6 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   defp export_session(session_id, dir, key) do
     redact? = key != nil
     exchanges = load_exchanges(session_id)
-
-    if exchanges == [] do
-      Mix.raise("no captures found for session #{session_id}")
-    end
-
     File.mkdir_p!(dir)
 
     entries =
@@ -222,14 +256,15 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
           do:
             "Redacted by Ixway.Observe.Redactor under a discarded per-export key. Strings " <>
               "and numbers are masked unless they are protocol values in a recognized " <>
-              "position. Kept as captured: tool and model names; property names, required " <>
-              "lists, $ref pointers, types, formats and numeric limits in schemas; enum and " <>
-              "const values in tool input schemas; object keys and query parameter names that " <>
-              "read like field names; id prefixes; usage, error codes and other protocol " <>
-              "numbers; the created, created_at and completed_at times in responses; and this " <>
-              "manifest's paths, backend ids, session source, statuses and times. These can " <>
-              "name people or systems, so review them before publishing. chunk_timings " <>
-              "omitted; see the task moduledoc.",
+              "position. Kept as captured: booleans and null; tool and model names; types, " <>
+              "formats and numeric limits in schemas; enum and const values in tool input " <>
+              "schemas; object keys, query parameter names and a schema's property names, " <>
+              "required lists and $ref pointers where they read like field names; id " <>
+              "prefixes; usage, error codes and other protocol numbers; the created, " <>
+              "created_at and completed_at times in responses; and this manifest's paths, " <>
+              "backend ids, session source, statuses and times. These can name people or " <>
+              "systems, so review them before publishing. chunk_timings omitted; see the " <>
+              "task moduledoc.",
           else: "UNREDACTED — real operator content. Do not commit."
         )
     }
@@ -266,12 +301,15 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   end
 
   # For the terminal alone: these are captured values. A `type` can hold prose,
-  # so only what looks like a protocol word is shown and the rest is counted.
+  # or a token, so only what looks like a protocol word is shown and the rest is
+  # counted.
   defp report_masked_types([]), do: :ok
 
   defp report_masked_types(masked) do
     {words, others} =
-      Enum.split_with(masked, fn {_path, value} -> value =~ ~r/\A[A-Za-z0-9._\/-]{1,64}\z/ end)
+      Enum.split_with(masked, fn {_path, value} ->
+        value =~ ~r/\A[A-Za-z0-9._\/-]{1,64}\z/ and not Names.secret?(value)
+      end)
 
     Mix.shell().info(
       "\nMasked `type` values (shown here only, not in the export). Add the ones a provider " <>
@@ -285,8 +323,12 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
       Mix.shell().info(~s(  #{path}: "#{value}" x#{count}))
     end)
 
-    if others != [],
-      do: Mix.shell().info("  and #{length(others)} more that don't look like protocol words")
+    others
+    |> Enum.frequencies_by(fn {path, _value} -> path end)
+    |> Enum.sort()
+    |> Enum.each(fn {path, count} ->
+      Mix.shell().info("  #{path}: #{count} more, not shown because they could be content")
+    end)
   end
 
   # Either identity: the key the client asserted, or the conversation the
@@ -294,13 +336,23 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   # made the one corpus derivation most needs impossible to export — a client that
   # sends no header has no asserted key, and the *derived* session is the whole
   # point of the observation plane. `--list` reports both for the same reason.
-  defp load_exchanges(session_id) do
+  defp captures(session_id) do
     from(r in "gateway_requests",
       join: c in "raw_captures",
       on: c.gateway_request_id == r.id,
       where:
         r.session_id == ^session_id or
-          r.derived_session_id == type(^cast_uuid(session_id), :binary_id),
+          r.derived_session_id == type(^cast_uuid(session_id), :binary_id)
+    )
+  end
+
+  defp require_captures(session_id) do
+    unless Repo.exists?(captures(session_id)),
+      do: Mix.raise("no captures found for session #{session_id}")
+  end
+
+  defp load_exchanges(session_id) do
+    from([r, c] in captures(session_id),
       order_by: [asc: r.requested_at],
       select: %{
         session_id: r.session_id,

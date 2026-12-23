@@ -559,7 +559,7 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
         redacted["$ref"]
       end
 
-      for kept <- ["#", "#/$defs/Day", "#/properties/a~1b/items/0"],
+      for kept <- ["#", "#/$defs/Day", "#/properties/when/items/0"],
           do: assert(ref.(kept) == kept)
 
       for masked <- [
@@ -573,20 +573,28 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
           do: refute(ref.(masked) =~ ~r/alex|a~2/)
     end
 
-    test "a secret used as a property name is masked wherever the schema repeats it" do
-      name = "a1b2c3d4-0000-4000-8000-000000000000"
+    test "a name that isn't a field name is masked alike wherever the schema repeats it" do
+      for {name, pointer} <- [
+            {"a1b2c3d4-0000-4000-8000-000000000000", "a1b2c3d4-0000-4000-8000-000000000000"},
+            {"List<Alex>", "List<Alex>"},
+            {"Alex Sample", "Alex%20Sample"},
+            {"alex/a1b2~c3d4", "alex~1a1b2~0c3d4"}
+          ],
+          do: assert_masked_alike(name, pointer)
+    end
 
+    defp assert_masked_alike(name, pointer) do
       schema = %{
         "required" => [name],
         "$defs" => %{name => %{"type" => "string"}},
-        "properties" => %{name => %{"$ref" => "#/$defs/" <> name}}
+        "properties" => %{name => %{"$ref" => "#/$defs/" <> pointer}}
       }
 
       %{"tools" => [%{"input_schema" => redacted}]} =
         Redactor.request(%{"tools" => [%{"input_schema" => schema}]}, @key)
 
       assert %{"required" => [masked]} = redacted
-      refute masked =~ "a1b2c3d4"
+      refute masked =~ ~r/a1b2|alex/i
 
       assert redacted["properties"] == %{masked => %{"$ref" => "#/$defs/" <> masked}}
       assert Map.keys(redacted["$defs"]) == [masked]

@@ -210,6 +210,65 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
     end
 
     @tag :tmp_dir
+    test "a session without captures stops the run before it writes", %{tmp_dir: dir, key: key} do
+      emit(key, @session, 5, false)
+      Observe.sync()
+
+      assert_raise Mix.Error, ~r/no captures found for session absent/, fn ->
+        ExportFixtures.run(["--session", @session, "--session", "absent", "--out", dir])
+      end
+
+      assert File.ls!(dir) == []
+    end
+
+    @tag :tmp_dir
+    test "a raw export stays inside --out", %{tmp_dir: dir, key: key} do
+      out = Path.join(dir, "x/out")
+
+      for session <- ["../../escape", "..", ".", "a/b", "/abs", "two\nlines"] do
+        emit(key, session, 5, false)
+        Observe.sync()
+        args = ["--session", session, "--out", out, "--raw"]
+        assert_raise Mix.Error, ~r/--raw needs --name/, fn -> ExportFixtures.run(args) end
+      end
+
+      assert File.ls!(dir) == []
+
+      capture_io(:stderr, fn ->
+        capture_io(fn ->
+          ExportFixtures.run(["--session", "a/b", "--out", out, "--raw", "--name", "given"])
+        end)
+      end)
+
+      assert File.ls!(out) == ["given"]
+    end
+
+    @tag :tmp_dir
+    test "two sessions that would share a directory are refused", %{tmp_dir: dir, key: key} do
+      # Names that differ only in case are one directory on many file systems.
+      for session <- ["Shared", "shared"], do: emit(key, session, 5, false)
+      Observe.sync()
+
+      assert_raise Mix.Error, ~r/same directory/, fn ->
+        ExportFixtures.run(["--session", "Shared", "--session", "shared", "--out", dir, "--raw"])
+      end
+
+      assert File.ls!(dir) == []
+    end
+
+    @tag :tmp_dir
+    test "a target that can't be read is refused", %{tmp_dir: dir, key: key} do
+      emit(key, @session, 5, false)
+      Observe.sync()
+      # Not a directory, so listing it fails with something else than absence.
+      File.write!(Path.join(dir, "taken"), "")
+
+      assert_raise Mix.Error, ~r/can't be checked/, fn ->
+        ExportFixtures.run(["--session", @session, "--out", dir, "--name", "taken"])
+      end
+    end
+
+    @tag :tmp_dir
     test "it is named after the masked session id", %{tmp_dir: dir, key: key} do
       session = "alex.sample@example.com"
       emit(key, session, 5, false)
@@ -243,7 +302,14 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
   test "masked type values are printed and never written", %{tmp_dir: dir, key: key} do
     request = %{
       messages: [
-        %{role: "user", content: [%{type: "hologram"}, %{type: "a sentence"}]},
+        %{
+          role: "user",
+          content: [
+            %{type: "hologram"},
+            %{type: "a sentence"},
+            %{type: "sk_live_abcdefghijklmnop"}
+          ]
+        },
         %{role: "assistant", content: [%{type: "tool_use", input: %{type: "private_kind"}}]}
       ]
     }
@@ -259,8 +325,8 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
 
     assert output =~ ~s(messages[].content[].type: "hologram")
     assert output =~ ~s(type: "response.teleported")
-    assert output =~ "1 more"
-    refute output =~ ~r/a sentence|private_kind/
+    assert output =~ "messages[].content[].type: 2 more"
+    refute output =~ ~r/a sentence|private_kind|sk_live/
 
     for {file, body} <- snapshot(Path.join(dir, "types")),
         do: refute(body =~ ~r/hologram|teleported|a sentence|private_kind/, file)

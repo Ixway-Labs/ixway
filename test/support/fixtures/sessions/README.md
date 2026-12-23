@@ -63,7 +63,8 @@ holds. The same word means nothing elsewhere: a `name` on a user message or
 an `id` inside `user`, `metadata` or a tool's input is masked. A `type`, stop
 reason or status the list doesn't know yet is masked too, so extend the list
 when a client starts sending a new one. The export prints the `type` values it
-masked, on the terminal only, so a missing one shows up.
+masked in objects a protocol defines, on the terminal only, so a missing one
+shows up.
 
 Filler keeps space, tab, carriage return and newline and replaces every other
 byte with a letter or digit. A masked number gets new digits; an integer keeps
@@ -97,8 +98,9 @@ prefix graph, and the response-to-replay identity the tests check, intact.
 `format` names, numeric limits and the JSON skeleton are verbatim, because
 harness detection, tool classification and the composition drill read them. A
 structured-output schema keeps the same except its `enum` and `const` values,
-which are masked. A schema name shaped like a credential, a UUID or a long
-identifier is masked in all of `properties`, `required` and `$ref`. Every `description`,
+which are masked. A property or definition name follows the rule for object
+keys below. One that is masked is masked alike in `properties`, `$defs`,
+`required` and `$ref`, so they still match. Every `description`,
 `title`, `default`, `pattern` and example string, in the tool and inside its
 `input_schema`, is replaced with filler of the same decoded byte length
 (whitespace survives; punctuation becomes filler too). The pretty-printed JSON
@@ -138,8 +140,10 @@ value is masked.
 `{"description": "bpq4uib 8bnmjlrcflq", "subagent_type": "ax5haue"}`: the
 schema survives because every parser downstream reads it, the content does not.
 A key that doesn't read like a field name (a question, a path, an address) is
-masked, and so is one shaped like a credential, a UUID or a long mix of letters
-and digits. Any other word used as a key is kept, `alex_sample` included.
+masked, and so is one shaped like a credential, a UUID, a number of seven or
+more digits or a random identifier. `Ixway.Observe.Redactor.Names` gives the
+rule, and what it misses. Any other word used as a key is kept, `alex_sample`
+included.
 
 **`input_json_delta` is re-fragmented.** A tool call streams its arguments as
 JSON fragments, and a fragment is not valid JSON on its own, so redacting one
@@ -278,7 +282,8 @@ are untested. Keep the English matcher as the fallback either way.
 
 Without `--name`, the directory is named after the masked session id. The task
 refuses a directory that already holds an export, so files of an earlier run
-can't end up under a new manifest. To replace a corpus, delete or move its
+can't end up under a new manifest. With `--raw`, pass `--name` when the session
+id isn't a plain file name. To replace a corpus, delete or move its
 directory first, and give a `--raw` export a directory of its own.
 
 `--raw` skips redaction for local diagnosis. Output of `--raw` must never be
