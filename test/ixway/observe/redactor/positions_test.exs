@@ -2,13 +2,15 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
   @moduledoc """
   The redactor keeps a value only at a known position and with the expected
   type. Both halves run over the same synthetic documents, one per dialect:
-  the documents hold nothing but protocol values, so they must come through
-  unchanged, and no marker put anywhere in them may.
+  the documents hold nothing but protocol values, so everything except their
+  ids and signatures must come through unchanged, and no marker put anywhere
+  in them may.
   """
 
   use ExUnit.Case, async: true
 
   alias Ixway.Dialect.SSE
+  alias Ixway.Observe.NetworkTargets
   alias Ixway.Observe.Redactor
   alias Ixway.SessionFixture
 
@@ -36,6 +38,12 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     }
   }
 
+  # A structured-output schema keeps no `enum` or `const`, so it holds neither.
+  @output_schema put_in(@schema, ["properties"], %{
+                   "when" => %{"$ref" => "#/$defs/Day"},
+                   "either" => %{"anyOf" => [%{"type" => "string"}, %{"type" => "null"}]}
+                 })
+
   @anthropic_request %{
     "model" => "claude-sonnet-5",
     "max_tokens" => 32_000,
@@ -55,7 +63,7 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     },
     "output_config" => %{
       "effort" => "medium",
-      "format" => %{"type" => "json_schema", "schema" => @schema}
+      "format" => %{"type" => "json_schema", "schema" => @output_schema}
     },
     "anthropic_version" => "2023-06-01",
     "anthropic_beta" => ["context-management-2025-06-27"],
@@ -68,6 +76,7 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
       %{"type" => "web_search_20250305", "name" => "web_search", "max_uses" => 4}
     ],
     "messages" => [
+      %{"role" => "system", "output_config" => %{"effort" => "medium"}},
       %{
         "role" => "assistant",
         "content" => [
@@ -94,6 +103,14 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
               },
               %{"type" => "tool_reference", "tool_name" => "Read"}
             ]
+          },
+          %{
+            "type" => "document",
+            "citations" => %{"enabled" => true},
+            "source" => %{
+              "type" => "content",
+              "content" => [%{"type" => "text", "cache_control" => %{"type" => "ephemeral"}}]
+            }
           }
         ]
       }
@@ -108,7 +125,7 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     "stream_options" => %{"include_usage" => true},
     "response_format" => %{
       "type" => "json_schema",
-      "json_schema" => %{"strict" => true, "schema" => @schema}
+      "json_schema" => %{"strict" => true, "schema" => @output_schema}
     },
     "tools" => [
       %{"type" => "function", "function" => %{"name" => "lookup", "parameters" => @schema}}
@@ -145,7 +162,8 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
           %{"type" => "custom", "name" => "exec", "format" => %{"type" => "grammar"}},
           %{"type" => "function", "name" => "wait", "parameters" => @schema}
         ]
-      }
+      },
+      %{"type" => "web_search_2025_08_26"}
     ],
     "input" => [
       %{"type" => "message", "role" => "developer", "content" => [%{"type" => "input_text"}]},
@@ -184,7 +202,55 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
       ],
       "usage" => @usage
     },
+    %{
+      "type" => "message",
+      "role" => "assistant",
+      "stop_details" => %{"type" => "refusal"},
+      "content" => [
+        %{
+          "type" => "web_search_tool_result",
+          "tool_use_id" => "srvtoolu_01AbCdEfGhIjKlMnOpQrStUv",
+          "content" => %{
+            "type" => "web_search_tool_result_error",
+            "error_code" => "max_uses_exceeded"
+          }
+        },
+        %{
+          "type" => "bash_code_execution_tool_result",
+          "content" => %{
+            "type" => "bash_code_execution_result",
+            "return_code" => 0,
+            "content" => [%{"type" => "bash_code_execution_output"}]
+          }
+        },
+        %{
+          "type" => "text_editor_code_execution_tool_result",
+          "content" => %{"type" => "text_editor_code_execution_view_result"}
+        },
+        %{
+          "type" => "tool_search_tool_result",
+          "content" => %{
+            "type" => "tool_search_tool_search_result",
+            "tool_references" => [%{"type" => "tool_reference", "tool_name" => "Read"}]
+          }
+        },
+        %{
+          "type" => "text",
+          "citations" => [
+            %{"type" => "char_location", "document_index" => 0, "start_char_index" => 4},
+            %{"type" => "web_search_result_location"}
+          ]
+        }
+      ],
+      "usage" => %{"iterations" => [%{"type" => "message", "model" => "claude-sonnet-5"}]}
+    },
+    %{
+      "type" => "content_block_delta",
+      "index" => 0,
+      "delta" => %{"type" => "citations_delta", "citation" => %{"type" => "page_location"}}
+    },
     %{"type" => "error", "error" => %{"type" => "rate_limit_error"}},
+    %{"error" => %{"type" => "server_error", "code" => 429}},
     %{"type" => "message_delta", "delta" => %{"stop_reason" => "end_turn"}, "usage" => @usage},
     %{
       "type" => "content_block_delta",
@@ -233,6 +299,29 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
       }
     },
     %{
+      "object" => "response",
+      "output" => [
+        %{
+          "type" => "web_search_call",
+          "status" => "completed",
+          "action" => %{"type" => "search", "sources" => [%{"type" => "url"}]}
+        },
+        %{"type" => "computer_call", "action" => %{"type" => "click"}},
+        %{"type" => "shell_call_output", "output" => [%{"outcome" => %{"type" => "exit"}}]},
+        %{"type" => "code_interpreter_call", "outputs" => [%{"type" => "logs"}]},
+        %{
+          "type" => "message",
+          "content" => [
+            %{
+              "type" => "output_text",
+              "annotations" => [%{"type" => "url_citation", "start_index" => 3, "end_index" => 9}]
+            }
+          ]
+        }
+      ]
+    },
+    %{"type" => "response.mcp_call.completed", "output_index" => 1, "sequence_number" => 4},
+    %{
       "type" => "response.output_item.added",
       "output_index" => 0,
       "item" => %{"type" => "message", "role" => "assistant", "status" => "in_progress"}
@@ -241,21 +330,45 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
 
   @requests [@anthropic_request, @chat_request, @responses_request]
 
-  # Names and enums a tool's author chose are kept as written; see the module
-  # documentation. Everything else must lose the marker.
-  @authored ~w(required enum const)
+  # Masked by design: always replaced, and compared by identity instead.
+  @replaced ~w(id tool_use_id tool_call_id call_id previous_response_id signature)
 
-  test "documents that hold only protocol values come through unchanged" do
+  test "documents that hold only protocol values lose nothing but ids and signatures" do
     for request <- @requests do
-      assert Redactor.request(request, @key) == request
-      assert Redactor.request([request], @key) == [request]
-      assert Redactor.value([request], @key) == [request]
+      expected = without_opaque(request)
+      assert request |> Redactor.request(@key) |> without_opaque() == expected
+      assert [request] |> Redactor.request(@key) |> without_opaque() == [expected]
+      assert [request] |> Redactor.value(@key) |> without_opaque() == [expected]
     end
 
     for response <- @responses do
-      assert Redactor.value(response, @key) == response
-      assert Redactor.value([response], @key) == [response]
+      expected = without_opaque(response)
+      assert response |> Redactor.value(@key) |> without_opaque() == expected
+      assert [response] |> Redactor.value(@key) |> without_opaque() == [expected]
     end
+  end
+
+  test "ids and signatures are always replaced, one to one" do
+    recorded =
+      for session <- ~w(cc-2.1.332-content-bridge cc-2.1.332-subagent-compaction),
+          exchange <- SessionFixture.load(session),
+          do: exchange.request
+
+    documents = @requests ++ @responses ++ recorded
+    before = Enum.flat_map(documents, &opaque_values/1)
+    # One walk for all of them: `value/2` takes a list of any kinds.
+    masked = documents |> Redactor.value(@key) |> Enum.flat_map(&opaque_values/1)
+
+    assert length(before) > 100 and length(masked) == length(before)
+    pairs = before |> Enum.zip(masked) |> Enum.uniq()
+
+    for {{field, original}, {field, replacement}} <- pairs do
+      refute replacement == original
+      assert byte_size(replacement) == byte_size(original)
+    end
+
+    assert length(pairs) == before |> Enum.uniq() |> length()
+    assert length(pairs) == masked |> Enum.uniq() |> length()
   end
 
   test "recorded traffic keeps every protocol value the parsers dispatch on" do
@@ -327,7 +440,15 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
   end
 
   test "readable or short ids are masked and still match each other" do
-    for id <- ["example-42", "call_morgan", "toolu_MorganExamplePerson", "call_1"] do
+    for id <- [
+          "example-42",
+          "call_morgan",
+          "toolu_1600ExampleStreetApt4",
+          "call_4111111111111111",
+          "call_15550142377000000",
+          "call_alexsample19800101",
+          "call_1"
+        ] do
       [call, result] =
         Redactor.value(
           [
@@ -338,8 +459,168 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
         )
 
       refute call["id"] == id
+      refute call["id"] =~ ~r/1600Example|4111111|1555014|alexsample|morgan/
       assert call["id"] == result["tool_use_id"]
     end
+  end
+
+  test "an id keeps the prefix that says who minted it, and nothing after it" do
+    uuid = "00000000-0000-4000-8000-0000000000b2"
+
+    for prefix <- ~w(msg_ toolu_ srvtoolu_ call_ resp_ chatcmpl- resp_ixway_ msg_ixway_
+                     toolu_ixway_ msg_bdrk_ toolu_bdrk_ msg_vrtx_ toolu_vrtx_) do
+      %{"id" => masked} = Redactor.value(%{"type" => "message", "id" => prefix <> uuid}, @key)
+      assert String.starts_with?(masked, prefix)
+      assert byte_size(masked) == byte_size(prefix <> uuid)
+      refute masked =~ "0000"
+    end
+
+    %{"id" => unknown} = Redactor.value(%{"type" => "message", "id" => "alex_" <> uuid}, @key)
+    refute unknown =~ "alex"
+  end
+
+  test "short ids stay distinct from each other" do
+    ids = for index <- 0..199, do: "fc_ixway_#{index}"
+    calls = for id <- ids, do: %{"type" => "function_call", "call_id" => id}
+    masked = for call <- Redactor.value(calls, @key), do: call["call_id"]
+
+    assert Enum.all?(masked, &String.starts_with?(&1, "fc_ixway_"))
+    assert length(Enum.uniq(masked)) == 200
+  end
+
+  test "a signature is replaced whatever it looks like" do
+    path = "home/alex-sample/projects/secret-merger-plan/notes-about-the-layoffs-in-march"
+
+    for signature <- [path, @signature] do
+      block = %{"type" => "thinking", "signature" => signature}
+      %{"signature" => masked} = Redactor.value(block, @key)
+      assert byte_size(masked) == byte_size(signature)
+      refute masked == signature
+      refute masked =~ "secret"
+    end
+  end
+
+  describe "schemas" do
+    @values %{
+      "type" => "string",
+      "enum" => ["Morgan Example", 4_155_550_123],
+      "const" => "Morgan Example"
+    }
+
+    # Every keyword that holds another schema.
+    defp nested(inner) do
+      for wrap <- [
+            &%{"properties" => %{"field" => &1}},
+            &%{"patternProperties" => %{"field" => &1}},
+            &%{"dependentSchemas" => %{"field" => &1}},
+            &%{"$defs" => %{"field" => &1}},
+            &%{"definitions" => %{"field" => &1}},
+            &%{"items" => &1},
+            &%{"prefixItems" => [&1]},
+            &%{"allOf" => [&1]},
+            &%{"anyOf" => [&1]},
+            &%{"oneOf" => [&1]},
+            &%{"not" => &1},
+            &%{"if" => &1},
+            &%{"then" => &1},
+            &%{"else" => &1},
+            &%{"contains" => &1},
+            &%{"propertyNames" => &1},
+            &%{"additionalProperties" => &1}
+          ],
+          do: wrap.(inner)
+    end
+
+    test "an output schema loses its enum and const values at every depth" do
+      for schema <- [@values | nested(@values)] ++ Enum.flat_map(nested(@values), &nested/1),
+          request <- [
+            %{"response_format" => %{"json_schema" => %{"schema" => schema}}},
+            %{"text" => %{"format" => %{"type" => "json_schema", "schema" => schema}}},
+            %{"output_config" => %{"format" => %{"type" => "json_schema", "schema" => schema}}}
+          ] do
+        json = request |> Redactor.request(@key) |> Jason.encode!()
+        refute json =~ ~r/Morgan|4155550123/
+        assert json =~ ~s("type":"string")
+      end
+    end
+
+    test "a tool's schema keeps them" do
+      for schema <- [@values | nested(@values)] do
+        request = %{"tools" => [%{"name" => "Read", "input_schema" => schema}]}
+        assert Redactor.request(request, @key) == request
+      end
+    end
+
+    test "$ref is kept only as a JSON pointer made of names" do
+      ref = fn ref ->
+        %{"tools" => [%{"input_schema" => redacted}]} =
+          Redactor.request(%{"tools" => [%{"input_schema" => %{"$ref" => ref}}]}, @key)
+
+        redacted["$ref"]
+      end
+
+      for kept <- ["#", "#/$defs/Day", "#/properties/a~1b/items/0"],
+          do: assert(ref.(kept) == kept)
+
+      for masked <- [
+            "#alex@example.com",
+            "#/alex@example.com",
+            "#/$defs/alex%40example.com",
+            "#/$defs/alex sample",
+            "https://example.com/alex",
+            "#/$defs/a~2"
+          ],
+          do: refute(ref.(masked) =~ ~r/alex|a~2/)
+    end
+
+    test "a secret used as a property name is masked wherever the schema repeats it" do
+      name = "a1b2c3d4-0000-4000-8000-000000000000"
+
+      schema = %{
+        "required" => [name],
+        "$defs" => %{name => %{"type" => "string"}},
+        "properties" => %{name => %{"$ref" => "#/$defs/" <> name}}
+      }
+
+      %{"tools" => [%{"input_schema" => redacted}]} =
+        Redactor.request(%{"tools" => [%{"input_schema" => schema}]}, @key)
+
+      assert %{"required" => [masked]} = redacted
+      refute masked =~ "a1b2c3d4"
+
+      assert redacted["properties"] == %{masked => %{"$ref" => "#/$defs/" <> masked}}
+      assert Map.keys(redacted["$defs"]) == [masked]
+    end
+  end
+
+  test "a redacted hosted search still states the search it made" do
+    call = %{"type" => "web_search_call", "action" => %{"type" => "search", "query" => "alex"}}
+    redacted = Redactor.value(call, @key)
+
+    assert [_target] = NetworkTargets.of_block("web_search_call", call)
+
+    assert NetworkTargets.of_block("web_search_call", redacted) ==
+             NetworkTargets.of_block("web_search_call", call)
+
+    refute redacted["action"]["query"] == "alex"
+  end
+
+  test "current event names are recognized" do
+    for name <- ~w(response.mcp_call.completed response.mcp_call_arguments.delta
+                   response.mcp_list_tools.failed response.file_search_call.searching
+                   response.code_interpreter_call.interpreting
+                   response.code_interpreter_call_code.delta
+                   response.image_generation_call.partial_image response.create) do
+      assert Redactor.value(%{"type" => name}, @key) == %{"type" => name}
+      assert Redactor.sse("event: #{name}\ndata: {}\n\n", @key) =~ "event: #{name}\n"
+    end
+  end
+
+  test "an error code is kept as a small number or a known word" do
+    code = &Redactor.value(%{"error" => %{"code" => &1}}, @key)["error"]["code"]
+
+    for kept <- [429, 0, -32_602, "429", "rate_limit_exceeded"], do: assert(code.(kept) == kept)
+    for masked <- [4_155_550_123, "4155550123", "Morgan"], do: refute(code.(masked) == masked)
   end
 
   test "a caller's stop string is masked in the request and in the reply alike" do
@@ -363,7 +644,7 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     refute bytes == [72, 105]
   end
 
-  @protocol ~w(type role id name tool_use_id signature model stop_reason media_type ttl index
+  @protocol ~w(type role name model stop_reason media_type ttl index
                budget_tokens max_tokens input_tokens output_tokens required enum)
 
   # Scalars and lists under protocol keys, outside tool input.
@@ -382,7 +663,31 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
       Enum.map(@responses, &{&1, fn body, key -> Redactor.value(body, key) end})
   end
 
-  defp authored?(path), do: Enum.any?(path, &(&1 in @authored))
+  # Names a schema's author chose are kept, and in a tool's schema so are its
+  # `enum` and `const` values. Everything else must lose the marker.
+  defp authored?(path),
+    do: "required" in path or ("tools" in path and Enum.any?(path, &(&1 in ~w(enum const))))
+
+  defp without_opaque(map) when is_map(map) do
+    Map.new(map, fn {field, inner} ->
+      {field, if(field in @replaced, do: :opaque, else: without_opaque(inner))}
+    end)
+  end
+
+  defp without_opaque(list) when is_list(list), do: Enum.map(list, &without_opaque/1)
+  defp without_opaque(leaf), do: leaf
+
+  # Outside tool input and schemas, where these names are content.
+  defp opaque_values(map) when is_map(map) do
+    Enum.flat_map(Map.drop(map, ["input_schema", "metadata"]), fn
+      {field, value} when field in @replaced and is_binary(value) -> [{field, value}]
+      {"input", input} when is_map(input) -> []
+      {_field, inner} -> opaque_values(inner)
+    end)
+  end
+
+  defp opaque_values(list) when is_list(list), do: Enum.flat_map(list, &opaque_values/1)
+  defp opaque_values(_leaf), do: []
 
   # Positions whose number is a measurement or a setting stay as they are.
   defp measured?(path),
@@ -392,7 +697,8 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     "usage" in path or
       field in ~w(max_tokens max_completion_tokens max_output_tokens temperature budget_tokens value
                   max_uses minimum maximum maxItems maxLength minProperties index created created_at
-                  sequence_number output_index)
+                  sequence_number output_index return_code document_index start_char_index
+                  start_index end_index)
   end
 
   # Every path below the root, as a list of keys and list positions.

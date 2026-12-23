@@ -187,7 +187,8 @@ defmodule Ixway.Observe.RedactorTest do
 
       assert redacted["type"] == "tool_use"
       assert redacted["name"] == "Bash"
-      assert redacted["id"] == "toolu_01AbCdEfGhIjKlMnOpQrStUv"
+      assert "toolu_" <> rest = redacted["id"]
+      refute rest == "01AbCdEfGhIjKlMnOpQrStUv"
       assert redacted["cache_control"] == %{"type" => "ephemeral", "ttl" => "1h"}
     end
 
@@ -250,7 +251,41 @@ defmodule Ixway.Observe.RedactorTest do
       redacted = Redactor.value(%{"type" => "tool_use", "input" => input}, @key)["input"]
 
       assert redacted |> Jason.encode!() |> Jason.decode!() == redacted
-      for {field, original} <- input, do: refute(redacted[field] == original)
+      for field <- ~w(a b), do: refute(redacted[field] == input[field])
+      assert redacted["c"] in 0..9 and redacted["d"] in -9..-1
+    end
+
+    test "a zero can stay zero, and a longer number keeps its digit count" do
+      masked = fn number ->
+        for n <- 1..100 do
+          key = String.pad_leading("#{n}", 32, "k")
+          Redactor.value(%{"type" => "tool_use", "input" => %{"n" => number}}, key)["input"]["n"]
+        end
+      end
+
+      assert masked.(0) |> Enum.uniq() |> Enum.sort() == Enum.to_list(0..9)
+      assert Enum.all?(masked.(105), &(&1 in 100..999))
+      assert Enum.any?(masked.(105), &(rem(&1, 10) == 0))
+      assert Enum.all?(masked.(-10), &(&1 in -99..-10))
+    end
+
+    test "keys shaped like secrets or ids are masked, and field names are not" do
+      secret = ~w(sk-ant-api03-AbCdEf0123456789 ghp_abcdefghijklmnopqrstuvwxyz0123456789
+                  AKIAIOSFODNN7EXAMPLE a1b2c3d4-0000-4000-8000-000000000000
+                  f1b2c3d4_0000_4000_8000_000000000000 xoxb-synthetic-example-token
+                  sk_live_abcdefghijklmnop alexsample19800101 phone_15550142377
+                  d41d8cd98f00b204e9800998ecf8427e Zm9vYmFy-Zm9v_Mm9v-Nm9vYmFy)
+
+      fields = ~w(file_path ephemeral_5m_input_tokens partial_image_b64 sha256 base64 $ref
+                  oldString cleared_thinking_turns x1 utf8 http2 md5sum sk_id
+                  comparison_reusable_tokens numberOfConcurrentBackgroundTasks)
+
+      input = Map.new(secret ++ fields, &{&1, true})
+      redacted = Redactor.value(%{"type" => "tool_use", "input" => input}, @key)["input"]
+
+      assert map_size(redacted) == map_size(input)
+      for name <- fields, do: assert(redacted[name], "#{name} was masked")
+      for name <- secret, do: refute(is_map_key(redacted, name), "#{name} was kept")
     end
 
     test "keys that are content are masked without losing a field" do
@@ -410,7 +445,38 @@ defmodule Ixway.Observe.RedactorTest do
       assert [thinking, tool_use] = assistant["content"]
       assert thinking["type"] == "thinking"
       assert tool_use["name"] == "Read"
-      assert tool_use["id"] == "toolu_01AbCdEfGhIjKlMnOpQrStUv"
+      assert String.starts_with?(tool_use["id"], "toolu_")
+    end
+  end
+
+  describe "path/2" do
+    test "keeps the path and masks every parameter's value" do
+      assert "/v1/messages?user=" <> user =
+               Redactor.path("/v1/messages?user=alex@example.com", @key)
+
+      assert byte_size(user) == byte_size("alex@example.com")
+      refute user =~ "alex"
+      assert Redactor.path("/v1/messages", @key) == "/v1/messages"
+      assert Redactor.path(nil, @key) == nil
+    end
+
+    test "keeps order and repeats, and holds names to the rule for object keys" do
+      path =
+        "/v1/x?a=1&a=1&b=alex%40example.com&c&alex%40example.com=2&sk_live_abcdefghijklmnop&d=?x=y"
+
+      assert ["/v1/x", query] = path |> Redactor.path(@key) |> String.split("?")
+      refute query =~ ~r/alex|sk_live|%/
+
+      assert ["a=" <> one, "a=" <> one, "b=" <> _, "c", masked, bare, "d=" <> _] =
+               String.split(query, "&")
+
+      assert [name, _value] = String.split(masked, "=")
+      assert byte_size(name) == 16 and byte_size(bare) == 24
+    end
+
+    test "a query that doesn't decode is still masked" do
+      assert "/v1/x?a=" <> value = Redactor.path("/v1/x?a=%zz-alex", @key)
+      refute value =~ "alex"
     end
   end
 
@@ -561,6 +627,28 @@ defmodule Ixway.Observe.RedactorTest do
       for {fragment, out} <- Enum.zip(fragments, redacted),
           String.trim(fragment) != "",
           do: refute(out == Redactor.text(fragment, @key))
+    end
+
+    test "a signature sent in pieces is the one its replayed block carries" do
+      signature = String.duplicate("AbCd0123", 12)
+
+      body =
+        for {piece, _at} <-
+              Enum.with_index([binary_part(signature, 0, 40), binary_part(signature, 40, 56)]),
+            into: "" do
+          delta = %{"type" => "signature_delta", "signature" => piece}
+          event = %{"type" => "content_block_delta", "index" => 0, "delta" => delta}
+          "data: #{Jason.encode!(event)}\n\n"
+        end
+
+      streamed =
+        body
+        |> Redactor.sse(@key)
+        |> SSE.parse_json()
+        |> Enum.map_join(& &1.json["delta"]["signature"])
+
+      replayed = Redactor.value(%{"type" => "thinking", "signature" => signature}, @key)
+      assert streamed == replayed["signature"]
     end
 
     test "text and thinking blocks are redacted independently of each other" do

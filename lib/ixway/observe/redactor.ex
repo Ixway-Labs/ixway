@@ -46,29 +46,42 @@ defmodule Ixway.Observe.Redactor do
   **Tool definitions keep their shape but not their text.** They are the
   largest stable high-reuse component in a session, precisely what L2
   `count_tokens` memoization targets, so their names, property names, types,
-  `enum`, `const` and `required` lists, known `format` names and numeric limits
-  survive. Their prose (`description`, `title`, `default`, `pattern` and
-  examples) is vendor- or operator-authored and becomes filler like any other
-  text; identical definitions still redact identically under one key.
+  `enum`, `const` and `required` values, `$ref` JSON pointers, known `format`
+  names and numeric limits survive. A structured-output schema keeps the same
+  except `enum` and `const`, which there describe the answer. The prose of both
+  (`description`, `title`, `default`, `pattern` and examples) is vendor- or
+  operator-authored and becomes filler like any other text; identical
+  definitions still redact identically under one key.
 
   Note that byte length, not grapheme count, is what is held exact: non-ASCII
-  content redacts to ASCII filler of the same byte length.
+  content redacts to ASCII filler of the same byte length. Short ids and masked
+  keys, which are padded, are the exception.
 
   **What replaces a value.**
 
     * A string goes through `text/2`: every byte except space, tab, carriage
       return and newline becomes a lowercase letter or digit, so punctuation
       does not survive and decoded byte length does.
-    * A number gets new digits. An integer keeps its sign and digit count; a
-      float stays a float, without its exponent. Two short numbers, like two
-      very short strings, can end up equal.
+    * A number gets new digits. An integer keeps its sign and digit count, and
+      only a lone digit can become zero; a float stays a float, without its
+      exponent. Two short numbers, like two very short strings, can end up
+      equal.
+    * A provider id keeps its known prefix, such as `toolu_` or `resp_ixway_`,
+      and the rest is masked, at 16 bytes or more so that short ids stay
+      distinct. Equal ids stay equal. A signature is masked like text.
     * An object key stays if it reads like a field name (letters, digits, `_`,
-      `$` and `-`, up to 64 bytes) and is otherwise masked as text, padded to
-      at least 16 bytes. Property names in a tool's schema always stay.
-    * Identifiers keep their formatting: `identifier/2` maps a UUID to a stable
-      UUID, hyphens included, and sends anything else through `text/2`; the
-      JSON string in `metadata.user_id` is decoded, its values replaced by
-      `identifier/2`, and re-encoded, so its JSON punctuation survives.
+      `$` and `-`, up to 64 bytes) and isn't shaped like a credential, a UUID
+      or a long identifier (`Ixway.Observe.Redactor.Names`). Otherwise it is
+      masked as text, padded to at least 16 bytes. Property names in a schema
+      stay unless they have one of those shapes, and `required` and `$ref`
+      follow them.
+    * `path/2` keeps a request path, treats query parameter names like object
+      keys and masks every parameter value.
+    * Identifiers outside a body keep their formatting: `identifier/2` maps a
+      UUID to a stable UUID, hyphens included, and sends anything else through
+      `text/2`; the JSON string in `metadata.user_id` is decoded, its values
+      replaced by `identifier/2`, and re-encoded, so its JSON punctuation
+      survives.
 
   What is kept can still name someone: a tool, a property, an enum value or a
   model is whatever its author called it. Review an export before publishing.
@@ -84,7 +97,7 @@ defmodule Ixway.Observe.Redactor do
   """
 
   alias Ixway.Dialect.SSE
-  alias Ixway.Observe.Redactor.Positions
+  alias Ixway.Observe.Redactor.{Names, Positions}
 
   @whitespace ~c" \n\t\r"
 
@@ -126,9 +139,10 @@ defmodule Ixway.Observe.Redactor do
   defp walk(list, _spec, key) when is_list(list), do: Enum.map(list, &walk(&1, :mask, key))
   defp walk(map, :metadata, key) when is_map(map), do: metadata(map, key)
 
-  # Property names in a tool's schema are the schema.
+  # A schema's property names are the schema, whatever they look like, unless
+  # one is shaped like a secret.
   defp walk(map, {:named, spec}, key) when is_map(map),
-    do: Map.new(map, fn {name, inner} -> {name, walk(inner, spec, key)} end)
+    do: Map.new(map, fn {name, inner} -> {schema_name(name, key), walk(inner, spec, key)} end)
 
   defp walk(map, spec, key) when is_map(map) do
     Map.new(map, fn {field, inner} ->
@@ -137,6 +151,15 @@ defmodule Ixway.Observe.Redactor do
   end
 
   defp walk(leaf, _spec, _key) when is_boolean(leaf) or is_nil(leaf), do: leaf
+  defp walk(id, :id, key) when is_binary(id), do: id(id, key)
+  defp walk(name, :property, key) when is_binary(name), do: schema_name(name, key)
+
+  defp walk(reference, :pointer, key) when is_binary(reference) do
+    case Names.pointer(reference) do
+      {:ok, names} -> Enum.join(["#" | Enum.map(names, &schema_name(&1, key))], "/")
+      :error -> text(reference, key)
+    end
+  end
 
   defp walk(leaf, spec, key) do
     cond do
@@ -146,14 +169,32 @@ defmodule Ixway.Observe.Redactor do
     end
   end
 
-  # Tool input can use content as a key: a question, a path, an address. A key
-  # stays only if it reads like a field name. Masked keys are at least 16 bytes
-  # long, because two short ones could redact to the same filler and one of
-  # their values would then be lost.
-  defp field_name(field, key) do
-    if field == "" or field =~ ~r/\A[A-Za-z_$][A-Za-z0-9_$-]{0,63}\z/,
-      do: field,
-      else: field |> String.pad_trailing(16, "\0") |> text(key)
+  # Tool input can use content as a key: a question, a path, a token.
+  defp field_name(field, key),
+    do: if(Names.field?(field), do: field, else: masked_name(field, key))
+
+  # `properties`, `required` and `$ref` name the same things, so all three
+  # follow this one rule.
+  defp schema_name(name, key),
+    do: if(Names.secret?(name), do: masked_name(name, key), else: name)
+
+  # Masked names and ids are at least 16 bytes long, because two short ones
+  # could redact to the same filler: one of two fields would then be lost, or
+  # two tool calls would share a result.
+  @distinct_bytes 16
+
+  defp masked_name(name, key), do: name |> String.pad_trailing(@distinct_bytes, "\0") |> text(key)
+
+  # The filler comes from the whole id, prefix included, so equal ids stay
+  # equal wherever they appear.
+  defp id("", _key), do: ""
+
+  defp id(id, key) do
+    prefix = Positions.id_prefix(id)
+    kept = byte_size(prefix)
+    padded = String.pad_trailing(id, kept + @distinct_bytes, "\0")
+    <<_prefix::binary-size(^kept), rest::binary>> = text(padded, key)
+    prefix <> rest
   end
 
   # Token ids, embeddings and logprob bytes spell out text as numbers, and tool
@@ -175,11 +216,21 @@ defmodule Ixway.Observe.Redactor do
     literal
     |> :binary.bin_to_list()
     |> Enum.zip_with(:binary.bin_to_list(random), fn
-      char, byte when char in ?0..?9 -> ?1 + rem(byte, 9)
+      char, byte when char in ?0..?9 -> ?0 + rem(byte, 10)
       sign_or_point, _byte -> sign_or_point
     end)
     |> List.to_string()
+    |> lead(literal)
   end
+
+  # A leading zero would shorten an integer and could cost it its sign, so only
+  # a lone digit can become zero.
+  defp lead(<<?-, rest::binary>>, <<?-, literal::binary>>), do: "-" <> lead(rest, literal <> "0")
+
+  defp lead(<<?0, rest::binary>>, <<_digit, next, _::binary>>) when next in ?0..?9,
+    do: "1" <> rest
+
+  defp lead(digits, _literal), do: digits
 
   @doc """
   Replaces a string with deterministic filler of the same byte length, keeping
@@ -190,6 +241,41 @@ defmodule Ixway.Observe.Redactor do
 
   def text(binary, key) when is_binary(binary) and byte_size(key) == @key_bytes do
     weave(binary, filler(key, binary, byte_size(binary)), <<>>)
+  end
+
+  @doc """
+  Masks the query string of a request path. The path itself stays. Parameters
+  keep their order, a name follows the rule for object keys, and every value
+  is masked, at the length it has once decoded.
+  """
+  @spec path(path :: String.t() | nil, key :: key()) :: String.t() | nil
+  def path(nil, _key), do: nil
+
+  def path(path, key) when is_binary(path) do
+    case String.split(path, "?", parts: 2) do
+      [path] -> path
+      [path, query] -> path <> "?" <> query(query, key)
+    end
+  end
+
+  defp query(query, key) do
+    query
+    |> String.split("&")
+    |> Enum.map_join("&", fn parameter ->
+      case parameter |> String.split("=", parts: 2) |> Enum.map(&decode/1) do
+        [name] -> encode(field_name(name, key))
+        [name, value] -> encode(field_name(name, key)) <> "=" <> encode(text(value, key))
+      end
+    end)
+  end
+
+  # Filler needs no encoding, but whitespace in the original is kept.
+  defp encode(masked), do: URI.encode_www_form(masked)
+
+  defp decode(part) do
+    URI.decode_www_form(part)
+  rescue
+    ArgumentError -> part
   end
 
   @doc """
@@ -254,7 +340,10 @@ defmodule Ixway.Observe.Redactor do
   # separately guessable value. Each block's deltas are joined, redacted once,
   # and sliced back at the original byte offsets — redaction preserves byte
   # length and emits ASCII, so every delta keeps its size.
-  @streamed_text ~w(text thinking)
+  #
+  # A signature is joined the same way, so that one sent in pieces still equals
+  # the signature its block carries when the client replays it.
+  @streamed_text ~w(text thinking signature)
 
   @doc """
   Redacts a server-sent event stream under `key`, frame by frame.

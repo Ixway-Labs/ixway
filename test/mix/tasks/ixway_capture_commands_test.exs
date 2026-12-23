@@ -132,7 +132,8 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
     for file <- File.ls!(root), file != "manifest.json" do
       saved = root |> Path.join(file) |> File.read!()
       refute saved =~ ~r/Synthetic|synthetic|example-42/, file
-      for kept <- [id, "Read", "assistant"], do: assert(saved =~ kept, "#{kept} lost in #{file}")
+      refute saved =~ id, file
+      for kept <- ["toolu_", "Read", "assistant"], do: assert(saved =~ kept, "#{kept} lost in #{file}")
     end
 
     assert %{"messages" => messages} = read_json(root, "001.request.json")

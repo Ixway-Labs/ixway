@@ -31,12 +31,16 @@ capturing Ixway instance:
   same-length filler.
 
 The corpora are the redacted exports as committed; nothing was edited by hand.
-They were exported before the redactor checked positions, so three details
-differ from the contract below: their tool schemas still show `pattern` and
-`default` values (all from built-in or stub tools), some values that a new
-export would keep, such as `usage.service_tier`, are filler, and their manifest
-notes carry the earlier wording. No protocol value in them sits in a position
-a new export would mask.
+They were exported before the redactor checked positions, so they differ from
+the contract below:
+
+- their provider ids and thinking signatures are the recorded ones, which a new
+  export replaces;
+- their tool schemas still show `pattern` and `default` values (all from
+  built-in or stub tools);
+- some values that a new export would keep, such as `usage.service_tier` and a
+  system message's `output_config.effort`, are filler;
+- their manifest notes carry the earlier wording.
 
 ## Redaction contract
 
@@ -48,7 +52,7 @@ four properties the derivation code actually reads:
 | Byte length | L1 attribution estimates tokens from character length |
 | Content identity across requests | The prefix graph compares block hashes; repeated content must stay repeated |
 | Whitespace positions | Line structure survives; it shows the text's shape (line and paragraph lengths), not its words |
-| Schema: field names, and protocol values such as `type`, `role`, ids, tool names and `cache_control` in the positions where a dialect defines them | Every parser downstream dispatches on these |
+| Schema: field names, and protocol values such as `type`, `role`, id prefixes, tool names and `cache_control` in the positions where a dialect defines them | Every parser downstream dispatches on these |
 
 and masks everything else. `Ixway.Observe.Redactor.Positions` lists the
 positions for Anthropic Messages, OpenAI Chat Completions and OpenAI Responses,
@@ -61,10 +65,10 @@ when a client starts sending a new one.
 
 Filler keeps space, tab, carriage return and newline and replaces every other
 byte with a letter or digit. A masked number gets new digits; an integer keeps
-its sign and digit count. Booleans and null stay. A UUID in a manifest id or in
+its sign and digit count, and only a lone digit can become zero. Booleans and null stay. A UUID in a manifest id or in
 `metadata.user_id` becomes another UUID, and that field's JSON string stays
 JSON. What survives is the shape of each text (its length, repetition and line
-structure), the schema, and the provider ids, usage and capture times described
+structure), the schema, and the names, protocol numbers and times described
 below.
 
 A JSON request is redacted from the request root, and a JSON array as a list of
@@ -87,9 +91,12 @@ one export: identical text maps to identical filler, which is what keeps the
 prefix graph, and the response-to-replay identity the tests check, intact.
 
 **Tool names are kept; their text is not.** The tool `name`, property names,
-`enum`, `const` and `required` values, `type`, known `format` names, numeric
-limits and the JSON skeleton are verbatim, because harness detection, tool
-classification and the composition drill read them. Every `description`,
+`enum`, `const` and `required` values, `$ref` JSON pointers, `type`, known
+`format` names, numeric limits and the JSON skeleton are verbatim, because
+harness detection, tool classification and the composition drill read them. A
+structured-output schema keeps the same except its `enum` and `const` values,
+which are masked. A schema name shaped like a credential, a UUID or a long
+identifier is masked in all of `properties`, `required` and `$ref`. Every `description`,
 `title`, `default`, `pattern` and example string, in the tool and inside its
 `input_schema`, is replaced with filler of the same decoded byte length
 (whitespace survives; punctuation becomes filler too). The pretty-printed JSON
@@ -103,26 +110,30 @@ corpora is flagged by `Ixway.Observe.VolatilePrefix`, and
 definition instead. The 54 MCP definitions are the recording stubs' own, not an
 account's, so there is nothing to replace by hand.
 
-**Provider message and tool ids and thinking signatures are verbatim.** An
-`id`, `tool_use_id` or `call_id` stays when it is a known provider prefix
-(`msg_…`, `toolu_…`, `call_…`) followed by a long random part, and a `signature`
-when it is a long base64 run; anything readable in those fields is masked. Either
-way identity between a response and the later request that replays it holds (a
-`tool_use` id in a response is the id its `tool_result` carries in the next
-request). A thinking signature is an opaque, provider-encrypted blob over the
-recording session's thinking; keeping it exercises the provider-extension
-carriage path. Session ids in `metadata.user_id`, manifest ids and request ids
+**Ids and thinking signatures are keyed filler.** An `id`, `tool_use_id` or
+`call_id` keeps only a known prefix (`msg_`, `toolu_`, `call_`, and forms such as
+`resp_ixway_` or `toolu_bdrk_`); the rest is replaced, and so is all of an id
+with any other prefix. Identity between a response and the later request that
+replays it holds: a `tool_use` id in a response is the id its `tool_result`
+carries in the next request. An id with fewer than 16 bytes after its prefix
+grows to 16, so that short ids stay distinct. A `signature` keeps its length,
+and one streamed in pieces still joins to the one the client replays, but it is
+no longer the provider's and can't be sent back to it. Session ids in `metadata.user_id`, manifest ids and request ids
 are keyed filler. Manifest `requested_at` values are the capture times,
 unshifted.
 
 **Usage numbers are verbatim.** They are measurement, not content, and
-prefix-delta attribution is tested against exactly these values.
+prefix-delta attribution is tested against exactly these values. So are the
+other numbers the protocols define, such as `max_tokens`, block indexes and
+error codes of up to five digits, and a response's `created`, `created_at` and
+`completed_at` times.
 
 **Field names are verbatim, values are not.** A tool input redacts to
 `{"description": "bpq4uib 8bnmjlrcflq", "subagent_type": "ax5haue"}`: the
 schema survives because every parser downstream reads it, the content does not.
 A key that doesn't read like a field name (a question, a path, an address) is
-masked, but a single word used as a key is not.
+masked, and so is one shaped like a credential, a UUID or a long mix of letters
+and digits. Any other word used as a key is kept, `alex_sample` included.
 
 **`input_json_delta` is re-fragmented.** A tool call streams its arguments as
 JSON fragments, and a fragment is not valid JSON on its own, so redacting one
@@ -263,8 +274,9 @@ are untested. Keep the English matcher as the fallback either way.
 committed. Record on throwaway public work in a clean environment, as above,
 and check an export for home directories, user names, e-mail addresses,
 hostnames and account or device ids before committing it. Redaction doesn't
-replace that review: tool, property and model names, enum values, object keys
-and the manifest's paths and backend ids are kept as captured.
+replace that review: tool, property and model names, the `enum` and `const`
+values of tool schemas, object keys and the manifest's
+paths and backend ids are kept as captured.
 
 ## `outputs-synthetic`
 
