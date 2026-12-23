@@ -38,6 +38,7 @@ the contract below:
   export replaces;
 - their tool schemas still show `pattern` and `default` values (all from
   built-in or stub tools);
+- their manifest paths still show the query string `beta=true`;
 - some values that a new export would keep, such as `usage.service_tier` and a
   system message's `output_config.effort`, are filler;
 - their manifest notes carry the earlier wording.
@@ -61,7 +62,8 @@ listed for the object it sits in, or when the value isn't what that field
 holds. The same word means nothing elsewhere: a `name` on a user message or
 an `id` inside `user`, `metadata` or a tool's input is masked. A `type`, stop
 reason or status the list doesn't know yet is masked too, so extend the list
-when a client starts sending a new one.
+when a client starts sending a new one. The export prints the `type` values it
+masked, on the terminal only, so a missing one shows up.
 
 Filler keeps space, tab, carriage return and newline and replaces every other
 byte with a letter or digit. A masked number gets new digits; an integer keeps
@@ -127,6 +129,10 @@ prefix-delta attribution is tested against exactly these values. So are the
 other numbers the protocols define, such as `max_tokens`, block indexes and
 error codes of up to five digits, and a response's `created`, `created_at` and
 `completed_at` times.
+
+**The manifest path keeps its parameter names.** In `/v1/messages?user=…` the
+path stays, a parameter name follows the rule for object keys below, and every
+value is masked.
 
 **Field names are verbatim, values are not.** A tool input redacts to
 `{"description": "bpq4uib 8bnmjlrcflq", "subagent_type": "ax5haue"}`: the
@@ -270,12 +276,17 @@ are untested. Keep the English matcher as the fallback either way.
     mix ixway.export_fixtures --list
     mix ixway.export_fixtures --session <uuid> --name <dir>
 
+Without `--name`, the directory is named after the masked session id. The task
+refuses a directory that already holds an export, so files of an earlier run
+can't end up under a new manifest. To replace a corpus, delete or move its
+directory first, and give a `--raw` export a directory of its own.
+
 `--raw` skips redaction for local diagnosis. Output of `--raw` must never be
 committed. Record on throwaway public work in a clean environment, as above,
 and check an export for home directories, user names, e-mail addresses,
 hostnames and account or device ids before committing it. Redaction doesn't
 replace that review: tool, property and model names, the `enum` and `const`
-values of tool schemas, object keys and the manifest's
+values of tool schemas, object keys, query parameter names and the manifest's
 paths and backend ids are kept as captured.
 
 ## `outputs-synthetic`
