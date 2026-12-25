@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2026.12.1
+
+[All changes on GitHub](https://github.com/Ixway-Labs/ixway/compare/3873b2060a03c2f032aace2f2dc168ede765ad96...v2026.12.1)
+
 - **Behaviour change: item references without a `type` are stored state:**
   OpenAI lets an `item_reference` input item omit its `type` or send it as
   null, so `{"id": "msg_…"}` alone is a reference. Ixway recognised only the

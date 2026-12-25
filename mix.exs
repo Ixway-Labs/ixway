@@ -1,7 +1,7 @@
 defmodule Ixway.MixProject do
   use Mix.Project
 
-  @source_version "2026.50.0-nightly.4"
+  @source_version "2026.12.1"
 
   def project do
     [
