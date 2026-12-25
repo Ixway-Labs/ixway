@@ -1,28 +1,3 @@
 {
-  "exceptions": [
-    {
-      "vulnerability": "CVE-2026-136270",
-      "package": "glibc-2.44",
-      "reason": "Fixed in the locked build: Wolfi 2.44-r35 is built from release/2.44/master 30ff431b, which contains the upstream fix dbfe61f1. Wolfi's security data does not record it yet. The image has no setuid or setgid programs either.",
-      "reviewed_by": ["brysonjl"],
-      "reviewed": "2026-12-17",
-      "expires": "2027-01-16"
-    },
-    {
-      "vulnerability": "CVE-2026-146838",
-      "package": "glibc-2.44",
-      "reason": "Fixed in the locked build: Wolfi 2.44-r35 is built from release/2.44/master 30ff431b, which contains the upstream fix 72f64a83. Wolfi's security data does not record it yet. The image ships only the C.utf8 locale and no gconv modules, so CP1255 is unreachable.",
-      "reviewed_by": ["brysonjl"],
-      "reviewed": "2026-12-17",
-      "expires": "2027-01-16"
-    },
-    {
-      "vulnerability": "CVE-2026-146837",
-      "package": "glibc-2.44",
-      "reason": "No upstream fix exists. Not reachable in this image: no program in it calls catopen, no message catalogs are installed, and LANG comes from the operator's container environment.",
-      "reviewed_by": ["brysonjl"],
-      "reviewed": "2026-12-17",
-      "expires": "2027-01-16"
-    }
-  ]
+  "exceptions": []
 }

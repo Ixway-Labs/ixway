@@ -19,6 +19,7 @@ defmodule Ixway.Observe.Redactor.Positions do
       Signatures aren't listed at all, so they are masked like text. Equal ids
       still match because masking is deterministic.
     * Error codes keep known words and integers of up to five digits.
+    * A tool call's `arguments` keep nothing but their JSON (`:arguments`).
     * A tool's schema keeps its `enum` and `const` values, which are part of
       its interface. A structured-output schema doesn't.
     * Model and tool names keep only the characters providers accept, so a
@@ -70,6 +71,13 @@ defmodule Ixway.Observe.Redactor.Positions do
   @call_types ~w(tool_use server_tool_use mcp_tool_use function_call custom_tool_call mcp_call
                  mcp_approval_request incomplete_tool_use incomplete_server_tool_use
                  incomplete_mcp_tool_use)
+
+  # The blocks and events whose `arguments` are a tool call's, as a JSON string.
+  @argument_types ~w(function_call mcp_call mcp_approval_request
+                     response.function_call_arguments.done response.mcp_call_arguments.done)
+
+  # The events whose `delta` is a piece of such a string.
+  @argument_deltas ~w(response.function_call_arguments.delta response.mcp_call_arguments.delta)
 
   @event_types ~w(message message_start message_delta message_stop content_block_start
                   content_block_delta content_block_stop ping error
@@ -227,16 +235,22 @@ defmodule Ixway.Observe.Redactor.Positions do
     "caller" => :caller,
     "content" => {:each, :block},
     "summary" => {:each, :block},
-    "output" => {:each, :block},
-    "outputs" => {:each, :block},
-    "results" => {:each, :block},
-    "tool_references" => {:each, :block},
+    "output" => {:each, :result},
+    "outputs" => {:each, :result},
+    "results" => {:each, :result},
+    "tool_references" => {:each, :result},
     "output_config" => :output_config,
     "tool" => :tool,
     "tools" => {:each, :tool},
     "tool_calls" => {:each, :tool_call},
     "function_call" => :function
   }
+
+  # What a tool answered. It can hold blocks, but no calls: an object that looks
+  # like one is the tool's own data, and so are its arguments.
+  @result @block
+          |> Map.drop(["tool_calls", "function_call"])
+          |> Map.merge(%{"content" => {:each, :result}, "summary" => {:each, :result}})
 
   @request %{
     "model" => :model,
@@ -363,6 +377,7 @@ defmodule Ixway.Observe.Redactor.Positions do
     request: @request,
     response: @response,
     block: @block,
+    result: @result,
     schema: @schema,
     output_schema: @output_schema,
     cache_control: @cache_control,
@@ -370,7 +385,7 @@ defmodule Ixway.Observe.Redactor.Positions do
     source: %{
       "type" => :type,
       "media_type" => :media_type,
-      "content" => {:each, :block},
+      "content" => {:each, :result},
       "file_id" => :id
     },
     caller: %{"type" => :type, "tool_id" => :id, "caller_id" => :id},
@@ -401,7 +416,7 @@ defmodule Ixway.Observe.Redactor.Positions do
       "function" => :function,
       "custom" => :function
     },
-    function: %{"name" => :tool_name},
+    function: %{"name" => :tool_name, "arguments" => :arguments},
     tool: %{
       "type" => :type,
       "name" => :tool_name,
@@ -421,7 +436,7 @@ defmodule Ixway.Observe.Redactor.Positions do
     tool_choice: %{
       "type" => :type,
       "name" => :tool_name,
-      "function" => :function,
+      "function" => :tool_choice,
       "mode" => :tool_choice,
       "tools" => {:each, :tool_choice}
     },
@@ -480,9 +495,32 @@ defmodule Ixway.Observe.Redactor.Positions do
   field that isn't recognised there.
   """
   @spec field(spec :: spec(), object :: map(), field :: String.t()) :: spec()
-  def field(:block, %{"type" => type}, "name") when type in @call_types, do: :tool_name
-  def field(:block, %{"type" => "tool_reference"}, "tool_name"), do: :tool_name
+  def field(spec, %{"type" => type}, "name")
+      when spec in [:block, :result] and type in @call_types,
+      do: :tool_name
+
+  def field(spec, %{"type" => "tool_reference"}, "tool_name") when spec in [:block, :result],
+    do: :tool_name
+
   def field(:block, %{"role" => "function"}, "name"), do: :tool_name
+
+  # Only a message has calls in its content. A tool's answer can come in a block
+  # of any type, one added later included.
+  def field(:block, block, field) when field in ["content", "summary"] do
+    if block["type"] in [nil, "message"] and block["role"] not in ["tool", "function"],
+      do: {:each, :block},
+      else: {:each, :result}
+  end
+
+  def field(spec, %{"type" => type}, "arguments")
+      when spec in [:block, :response] and type in @argument_types,
+      do: :arguments
+
+  def field(:response, %{"type" => type}, "delta") when type in @argument_deltas, do: :arguments
+
+  # The program a code interpreter ran, where other events have an error code.
+  def field(:response, %{"type" => "response.code_interpreter_call_code.done"}, "code"),
+    do: :mask
 
   # Usage is measurement all the way down, and providers add counters freely.
   def field(:usage, _object, field), do: Map.get(@fields.usage, field, {:each, :usage})

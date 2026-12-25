@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2026.12.1
+
+[All changes on GitHub](https://github.com/Ixway-Labs/ixway/compare/3873b2060a03c2f032aace2f2dc168ede765ad96...v2026.12.1)
+
 - **Behaviour change: item references without a `type` are stored state:**
   OpenAI lets an `item_reference` input item omit its `type` or send it as
   null, so `{"id": "msg_…"}` alone is a reference. Ixway recognised only the
@@ -51,6 +55,25 @@
   classed as something else. References are now passed over when those messages
   are picked, and such requests are `compaction`, outside the thread. Requests
   with untyped references were already classed that way.
+- **Responses messages with a null `type` are read as messages:** an input
+  message sent as `{"type": null, "role": "user", …}` was skipped, where the
+  same message without a `type` was read. A translated backend never saw it,
+  `developer` and `system` instructions included, and recording, request
+  classes and routing left it out. Both spellings now mean the same everywhere.
+  What a native Responses backend receives is unchanged, and an item with an
+  `id`, a null `type` and no `role` is still an item reference.
+  - For clients that send a null `type`, a request with no tools, output cap or
+    schema that carries an earlier assistant message now counts as a main turn
+    in its thread, where it was a housekeeping probe. The compaction phrase is
+    now found in such messages, and one of them can be the first or last
+    message, so a few requests become `compaction` or stop being it.
+  - The stage strategy counts these messages towards a conversation's depth and
+    looks for its compaction marker in them, which selects the capable tier. The
+    classifier, System One and Task intent strategies read them.
+  - A conversation in progress at the upgrade was stored without them, so its
+    first turn afterwards is not a plain continuation of the one before and is
+    attributed more input tokens, once. Billed cost comes from provider usage
+    and does not change. Requests already recorded keep their class.
 - **Tool calls in Codex programs read braced surrogate pairs:** a character
   written as two braced escapes (`"\u{D83D}\u{DE80}"`), or as one fixed-width
   and one braced, was recorded as replacement characters, so the call did not
@@ -69,6 +92,29 @@
   directory name is the masked session id. An unredacted export needs `--name`
   unless the session id is a plain file name. Lines of multiline stream events
   are kept, and large bodies take seconds rather than minutes.
+- **Container image: glibc fix for CVE-2026-146837:** the image's Wolfi
+  packages are refreshed. glibc moves to 2.44-r39, which fixes that High
+  advisory and CVE-2026-145112. OpenSSL stays at 4.0.4, the latest tagged
+  release of its 4.0 series; nothing in the image uses this package for what
+  three advisories concern, which OpenSSL rates Low and fixes in the coming
+  4.0.5.
+- **Container image: Erlang/OTP 29.2.1:** the image and `.tool-versions` move
+  from 29.2 to the current patch release.
+- **Exported Chat Completions and Responses streams mask each text whole:**
+  the fixture export masked these streams delta by delta, so a delta that
+  repeated, such as a common word, repeated its filler, and a tool call's
+  streamed arguments no longer joined into JSON. The pieces of one text are now
+  masked together, as in Anthropic streams, with choices, output items and tool
+  calls kept apart. The events that repeat a text at the end match its deltas.
+  Fields that hold log probabilities or token ids (`…logprob…`, `…token_ids`)
+  are emptied in exported streams, because they spell the text out piece by
+  piece. A tool call's `arguments` string is now masked as the JSON it holds, in
+  requests and unstreamed replies too, so it still parses and its field names
+  stay, as in Anthropic's tool input. Arguments keyed by people or records
+  therefore show those keys, so review an export before you publish it. In a
+  damaged stream, or one cut short in the middle of a call, arguments are masked
+  as text, Anthropic's included. Review streams exported earlier before sharing
+  them. Gemini streams are still masked event by event.
 - **Behaviour change: rerun local trials after upgrading:** a finite local
   trial, the deployment inspection it starts from and any grant staged from
   it are bound to the gateway treatment. That is a fingerprint of the gateway

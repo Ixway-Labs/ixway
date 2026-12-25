@@ -62,6 +62,11 @@ defmodule Ixway.Observe.Redactor do
     * A string goes through `text/2`: every byte except space, tab, carriage
       return and newline becomes a lowercase letter or digit, so punctuation
       does not survive and decoded byte length does.
+    * A tool call's `arguments`, which are JSON inside a string, are decoded,
+      masked like any other tool input and encoded again, so they still parse.
+      Their length can change a little, because spacing outside the values goes
+      and an escaped character becomes one letter. Arguments that aren't a JSON
+      object or list go through `text/2`.
     * A number gets new digits. An integer keeps its sign and digit count, and
       only a lone digit can become zero; a float stays a float, without its
       exponent. Two short numbers, like two very short strings, can end up
@@ -88,7 +93,8 @@ defmodule Ixway.Observe.Redactor do
 
   **Fixture exports.** `mix ixway.export_fixtures` uses `request/2` for
   JSON requests, `sse/2` for event streams and `value/2` for other JSON
-  bodies. Undecodable bodies go through `text/2`. The last two also apply
+  bodies. `sse/2` masks a text sent in pieces as one text
+  (`Ixway.Observe.Redactor.Deltas`). Undecodable bodies go through `text/2`. The last two also apply
   to individual frame payloads, except the `[DONE]` terminator.
   Each frame is written back as its `event:`, masked unless a protocol
   defines that name, and a `data:` field for each line of its data, so a
@@ -97,7 +103,7 @@ defmodule Ixway.Observe.Redactor do
   """
 
   alias Ixway.Dialect.SSE
-  alias Ixway.Observe.Redactor.{Names, Positions}
+  alias Ixway.Observe.Redactor.{Deltas, Names, Positions}
 
   @whitespace ~c" \n\t\r"
 
@@ -133,7 +139,9 @@ defmodule Ixway.Observe.Redactor do
 
   # Masking is the default. A value stays only where `Positions` lists its
   # field for the object it sits in and accepts the value itself; everything
-  # below an unlisted field walks as `:mask`, which lists nothing.
+  # below an unlisted field walks as `:mask`, which lists nothing. A piece of
+  # a streamed text comes here masked already.
+  defp walk({:masked, piece}, _spec, _key), do: piece
   defp walk(list, {:each, spec}, key) when is_list(list), do: Enum.map(list, &walk(&1, spec, key))
   defp walk(other, {:each, spec}, key), do: walk(other, spec, key)
   defp walk(list, _spec, key) when is_list(list), do: Enum.map(list, &walk(&1, :mask, key))
@@ -155,6 +163,7 @@ defmodule Ixway.Observe.Redactor do
   defp walk(leaf, _spec, _key) when is_boolean(leaf) or is_nil(leaf), do: leaf
   defp walk(id, :id, key) when is_binary(id), do: id(id, key)
   defp walk(name, :property, key) when is_binary(name), do: schema_name(name, key)
+  defp walk(json, :arguments, key) when is_binary(json), do: arguments(json, key)
 
   defp walk(reference, :pointer, key) when is_binary(reference) do
     case Names.pointer(reference) do
@@ -329,152 +338,60 @@ defmodule Ixway.Observe.Redactor do
     uuid
   end
 
-  # `input_json_delta` streams a tool call's arguments as JSON *fragments*, and
-  # a fragment is not valid JSON on its own — so redacting one in isolation
-  # destroys the structure and the tool input no longer reassembles into a map.
-  # It has to be redacted where the whole stream is visible: join the fragments
-  # per block, redact the decoded object, re-encode, and re-fragment. Frame
-  # count is preserved so multi-fragment reassembly is still exercised; the
-  # byte boundaries move, which nothing depends on.
-  #
-  # Streamed `text` and `thinking` deltas get the same treatment for a different
-  # reason: redacting each short delta on its own would make every delta a
-  # separately guessable value. Each block's deltas are joined, redacted once,
-  # and sliced back at the original byte offsets — redaction preserves byte
-  # length and emits ASCII, so every delta keeps its size.
-  #
-  # A signature is joined the same way, so that one sent in pieces still equals
-  # the signature its block carries when the client replays it.
-  @streamed_text ~w(text thinking signature)
-
   @doc """
   Redacts a server-sent event stream under `key`, frame by frame.
 
-  Anthropic's tool-call argument fragments and streamed text are redacted per
-  content block rather than per frame; see the comments above. Every other
-  dialect's deltas are redacted frame by frame, so equal deltas get equal
-  filler and a tool call's streamed arguments don't reassemble into JSON.
+  A text sent in pieces is masked whole and cut back into pieces, so equal
+  deltas get different filler, a tool call's streamed arguments join into JSON
+  again, and an event that repeats the text at the end matches its deltas.
+  `Ixway.Observe.Redactor.Deltas` says how pieces are matched up, and when a
+  damaged stream has its arguments masked as text instead. A frame that isn't
+  JSON is masked as text.
   """
   @spec sse(body :: binary(), key :: key()) :: binary()
   def sse(body, key) when is_binary(body) and byte_size(key) == @key_bytes do
     events = SSE.parse_json(body)
-    replacements = Map.merge(tool_input_fragments(events, key), text_fragments(events, key))
+    payloads = events |> Enum.map(&payload/1) |> Deltas.mask(&whole(&1, &2, key))
 
-    {frames, _unused} =
-      Enum.map_reduce(events, replacements, &redact_frame(&1, &2, key))
-
-    Enum.join(frames)
+    Enum.zip_with(events, payloads, fn event, payload ->
+      frame(event_name(event, key), data(payload, key))
+    end)
+    |> Enum.join()
   end
 
-  defp redact_frame(%{data: "[DONE]"} = raw, replacements, key),
-    do: {frame(event_name(raw, key), "[DONE]"), replacements}
+  defp payload(%{data: "[DONE]"}), do: :done
+  defp payload(%{json: json}) when is_map(json), do: json
 
-  defp redact_frame(%{json: nil, data: data} = raw, replacements, key) do
-    payload =
-      case Jason.decode(data) do
-        {:ok, decoded} -> Jason.encode!(value(decoded, key))
-        {:error, _} -> text(data, key)
-      end
-
-    {frame(event_name(raw, key), payload), replacements}
-  end
-
-  defp redact_frame(%{json: json} = raw, replacements, key) do
-    case streamed_field(json) do
-      nil ->
-        {frame(event_name(raw, key), Jason.encode!(value(json, key))), replacements}
-
-      {index, field} ->
-        # Each frame takes the next fragment of its block.
-        {fragment, replacements} =
-          Map.get_and_update!(replacements, {index, field}, fn [next | rest] -> {next, rest} end)
-
-        # Redact the frame *first*, then inject — the fragment is already
-        # redacted, and running it through again would re-redact it as prose,
-        # which is exactly the destruction this path exists to avoid.
-        json = json |> value(key) |> put_in(["delta", field], fragment)
-
-        {frame(event_name(raw, key), Jason.encode!(json)), replacements}
+  defp payload(%{data: data}) do
+    case Jason.decode(data) do
+      {:ok, decoded} -> decoded
+      {:error, _reason} -> {:opaque, data}
     end
   end
+
+  defp data(:done, _key), do: "[DONE]"
+  defp data({:opaque, data}, key), do: text(data, key)
+  defp data(json, key), do: json |> value(key) |> Jason.encode!()
+
+  defp whole(:text, text, key), do: text(text, key)
+  defp whole(:arguments, json, key), do: arguments(json, key)
 
   defp event_name(%{event: nil}, _key), do: nil
 
   defp event_name(%{event: event}, key),
     do: if(Positions.event?(event), do: event, else: text(event, key))
 
-  defp streamed_field(%{"type" => "content_block_delta", "index" => index, "delta" => delta})
-       when is_map(delta) do
-    Enum.find_value(["partial_json" | @streamed_text], fn field ->
-      if is_binary(delta[field]), do: {index, field}
-    end)
-  end
+  # A tool call's arguments are JSON inside a string. They are masked as the
+  # value they encode, so they still parse. A stream cut in the middle leaves
+  # some that don't, and those are masked as text: they won't parse, and
+  # neither did the original.
+  defp arguments(json, key) do
+    case Jason.decode(json) do
+      {:ok, decoded} when is_map(decoded) or is_list(decoded) ->
+        decoded |> walk(:mask, key) |> Jason.encode!()
 
-  defp streamed_field(_json), do: nil
-
-  defp block_fragments(events, field) do
-    events
-    |> Enum.reduce(%{}, fn
-      %{json: %{"index" => index, "delta" => %{^field => fragment}}}, acc
-      when is_binary(fragment) ->
-        Map.update(acc, index, [fragment], &[fragment | &1])
-
-      _event, acc ->
-        acc
-    end)
-    |> Map.new(fn {index, reversed} -> {index, Enum.reverse(reversed)} end)
-  end
-
-  defp tool_input_fragments(events, key) do
-    events
-    |> block_fragments("partial_json")
-    |> Map.new(fn {index, fragments} ->
-      redacted = fragments |> Enum.join() |> redact_tool_input(key)
-      {{index, "partial_json"}, refragment(redacted, length(fragments))}
-    end)
-  end
-
-  defp text_fragments(events, key) do
-    for field <- @streamed_text,
-        {index, fragments} <- block_fragments(events, field),
-        into: %{} do
-      redacted = fragments |> Enum.join() |> text(key)
-      {{index, field}, slice_at(redacted, Enum.map(fragments, &byte_size/1))}
-    end
-  end
-
-  defp slice_at(_binary, []), do: []
-
-  defp slice_at(binary, [size | sizes]) do
-    <<head::binary-size(^size), rest::binary>> = binary
-    [head | slice_at(rest, sizes)]
-  end
-
-  defp redact_tool_input(joined, key) do
-    case Jason.decode(joined) do
-      {:ok, decoded} -> decoded |> walk(:mask, key) |> Jason.encode!()
-      # A stream cut mid-argument leaves an undecodable fragment. Prose
-      # redaction is the honest fallback — it will not reassemble, and neither
-      # did the original.
-      _partial -> text(joined, key)
-    end
-  end
-
-  defp refragment(binary, 1), do: [binary]
-
-  defp refragment(binary, count) do
-    graphemes = String.graphemes(binary)
-    per = max(div(length(graphemes), count), 1)
-
-    chunks = graphemes |> Enum.chunk_every(per) |> Enum.map(&Enum.join/1)
-
-    case length(chunks) do
-      n when n > count ->
-        {keep, overflow} = Enum.split(chunks, count - 1)
-        keep ++ [Enum.join(overflow)]
-
-      n ->
-        chunks ++ List.duplicate("", count - n)
+      _other ->
+        text(json, key)
     end
   end
 

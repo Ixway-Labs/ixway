@@ -50,6 +50,10 @@ class PrepareReleasePrTest(unittest.TestCase):
         self.land("source")
         # Before the first release, changelog comparisons start from the last legacy nightly tag.
         self.git("tag", "--annotate", "--message", "nightly", "v2000.1.0-nightly.1", cwd="main")
+        # The copied source may be prepared but not released yet. Here it counts as released.
+        with chdir("main"):
+            if source.RELEASE.fullmatch(source.checked_in()):
+                self.git("tag", "--annotate", "--message", "current", "v" + source.checked_in())
         self.git("push", "--quiet", "origin", "--tags", cwd="main")
         self.runs = 0
 

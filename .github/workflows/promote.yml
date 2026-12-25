@@ -249,7 +249,7 @@ jobs:
             -a source="$CANDIDATE_SHA" -a version="${CANDIDATE_TAG#v}" -a kind=candidate "$image@$digest"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
-      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
       - name: Locate the original candidate archive
         id: archive
         env:
@@ -292,7 +292,7 @@ jobs:
           python-version: '3.12'
       - name: Assume read-only qualification evidence role
         if: ${{ inputs.aws_qualification }}
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.QUALIFICATION_READ_ROLE_ARN }}
           aws-region: ${{ vars.QUALIFICATION_AWS_REGION }}

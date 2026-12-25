@@ -231,10 +231,8 @@ defmodule Ixway.Dialect.Responses do
   # examples omit it. Codex always sends one, which is how skipping these went
   # unnoticed: every other SDK client's history reached a translated backend
   # empty.
-  defp classify(%{"role" => role} = item) when is_binary(role) and not is_map_key(item, "type"),
-    do: classify(Map.put(item, "type", "message"))
-
-  defp classify(_item), do: :skip
+  defp classify(item),
+    do: if(untyped_message?(item), do: classify(Map.put(item, "type", "message")), else: :skip)
 
   # Custom tools accept free-form programs. Even JSON-looking input is a
   # string, never function arguments. Both output and history use this path;
@@ -389,9 +387,8 @@ defmodule Ixway.Dialect.Responses do
   OpenAI's schema requires only `id` on a reference: `type` may be omitted or
   null, and every other item that can carry an `id` requires its `type`. An
   untyped item with a `role` is never a reference, since clients replay a
-  reply's `id` beside its `role` and `content`. This says only what is a
-  reference: an item that is not one may still be skipped by the projections
-  below, as a message whose `type` is null is.
+  reply's `id` beside its `role` and `content`: it is a message
+  (`untyped_message?/1`).
   """
   @spec item_reference?(item :: term()) :: boolean()
   def item_reference?(%{"type" => type}) when is_binary(type), do: type == "item_reference"
@@ -400,6 +397,17 @@ defmodule Ixway.Dialect.Responses do
     do: is_nil(item["type"]) and is_nil(item["role"])
 
   def item_reference?(_item), do: false
+
+  @doc """
+  True when an `input` item is a message that doesn't say so: it has a `role`,
+  and its `type` is omitted or null.
+
+  Every reader of input items asks this, so that both spellings are the same
+  message to translation, routing and the observation plane.
+  """
+  @spec untyped_message?(item :: term()) :: boolean()
+  def untyped_message?(%{"role" => role} = item) when is_binary(role), do: is_nil(item["type"])
+  def untyped_message?(_item), do: false
 
   @doc """
   Projects a Responses body into the `tools`/`system`/`messages` sections
