@@ -22,26 +22,57 @@ prose = fn size ->
   phrase |> String.duplicate(div(size, byte_size(phrase)) + 1) |> binary_part(0, size)
 end
 
-delta = fn text ->
-  "event: content_block_delta\ndata: " <>
-    Jason.encode!(%{
-      "type" => "content_block_delta",
-      "index" => 0,
-      "delta" => %{"type" => "text_delta", "text" => text}
-    }) <> "\n\n"
+frame = &("data: " <> Jason.encode!(&1) <> "\n\n")
+
+# The frame count grows with the size here; each frame stays about the same.
+stream = fn event ->
+  fn size ->
+    count = div(size, byte_size(frame.(event.(0))))
+    Enum.map_join(1..count, &frame.(event.(&1)))
+  end
 end
 
-# The frame count grows with the size here; each frame stays the same.
-stream = fn size ->
-  frame = delta.(phrase)
-  String.duplicate(frame, div(size, byte_size(frame)))
+anthropic = fn _n ->
+  %{
+    "type" => "content_block_delta",
+    "index" => 0,
+    "delta" => %{"type" => "text_delta", "text" => phrase}
+  }
+end
+
+chat = fn _n -> %{"choices" => [%{"index" => 0, "delta" => %{"content" => phrase}}]} end
+
+# Every chunk has two choices with two tool calls each.
+calls = fn _n ->
+  calls = for index <- 0..1, do: %{"index" => index, "function" => %{"arguments" => "words "}}
+  %{"choices" => for(index <- 0..1, do: %{"index" => index, "delta" => %{"tool_calls" => calls}})}
+end
+
+responses = fn n ->
+  %{
+    "type" => "response.output_text.delta",
+    "output_index" => rem(n, 1000),
+    "content_index" => 0,
+    "delta" => phrase
+  }
+end
+
+# One JSON string sent in many pieces, which is decoded and masked as a value.
+arguments = fn size ->
+  piece = &frame.(%{"type" => "response.function_call_arguments.delta", "delta" => &1})
+  count = div(size, byte_size(piece.("words ")))
+  piece.(~s({"text":")) <> String.duplicate(piece.("words "), count) <> piece.(~s("}))
 end
 
 shapes = [
   {"opaque request body", prose, &Redactor.text/2},
   {"one opaque event", &("data: " <> String.replace(prose.(&1), "\n", " ") <> "\n\n"),
    &Redactor.sse/2},
-  {"many text deltas", stream, &Redactor.sse/2}
+  {"Anthropic text deltas", stream.(anthropic), &Redactor.sse/2},
+  {"Chat Completions text deltas", stream.(chat), &Redactor.sse/2},
+  {"Chat Completions calls, 2 in each of 2 choices", stream.(calls), &Redactor.sse/2},
+  {"Responses text deltas over 1000 items", stream.(responses), &Redactor.sse/2},
+  {"Responses argument deltas of one call", arguments, &Redactor.sse/2}
 ]
 
 key = Redactor.new_key()

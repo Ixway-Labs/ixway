@@ -78,8 +78,8 @@ A JSON request is redacted from the request root, and a JSON array as a list of
 requests. A body that is not JSON becomes same-length filler. Responses follow
 the same rule from the response root. A response with a `data:` field at the
 start of a line is a stream, and each frame's data is redacted the same way,
-with Anthropic's streamed text and tool-call arguments handled per content
-block; only the `[DONE]` terminator is kept as written. Every request body and
+with a text or tool-call arguments sent in pieces handled as one value; only the
+`[DONE]` terminator is kept as written. Every request body and
 every stream event in these corpora is a JSON object. The export rebuilds each
 stream's framing: every frame is written back as its `event:` (masked unless a
 protocol defines the name) and a `data:` field for each line of its data. SSE
@@ -88,8 +88,9 @@ Only `--raw` (below) skips redaction. Filler is expanded from a keyed hash of th
 string rather than per word, so it is not a substitution cipher.
 
 Exports use a random per-export key that is never written down, and redact
-Anthropic's streamed text per content block (other dialects' deltas one by one,
-so a repeated delta repeats its filler). Redaction is deterministic *within*
+streamed text per content block (Anthropic), choice field (Chat Completions) or
+output part (Responses). Gemini's stream events are redacted one by one, so a
+repeated piece repeats its filler there. Redaction is deterministic *within*
 one export: identical text maps to identical filler, which is what keeps the
 prefix graph, and the response-to-replay identity the tests check, intact.
 
@@ -145,13 +146,26 @@ more digits or a random identifier. `Ixway.Observe.Redactor.Names` gives the
 rule, and what it misses. Any other word used as a key is kept, `alex_sample`
 included.
 
-**`input_json_delta` is re-fragmented.** A tool call streams its arguments as
-JSON fragments, and a fragment is not valid JSON on its own, so redacting one
+**Streamed tool arguments are re-fragmented.** A tool call streams its arguments
+(`input_json_delta` in these corpora) as JSON fragments, and a fragment is not valid JSON on its own, so redacting one
 in isolation destroys the structure and the input stops reassembling into a
 map. The exporter joins the fragments per block, redacts the decoded object,
 re-encodes, and re-splits. **Frame count is preserved** so multi-fragment
-reassembly is still exercised; the byte boundaries move, which nothing depends
-on.
+reassembly is still exercised. The fragments keep their sizes when the redacted
+JSON has the size of the original; when it doesn't, it is split into fragments
+of about the same length. Nothing depends on where they end.
+
+Arguments from a damaged stream are redacted as text and don't reassemble,
+because a value could otherwise end up where a field name was. A stream counts
+as damaged when one call's joined arguments aren't a JSON object or list
+(empty ones are fine), a frame's data isn't one either (`[DONE]` aside), a list
+of choices or calls, a call or an argument fragment is of the wrong kind, or a
+Responses `sequence_number` is out of order. So a stream cut short in the middle of one call has the arguments of
+its other calls redacted as text too. Frames that are swapped, lost or emptied
+without such a trace can only be noticed by their sequence numbers, which Chat
+Completions, Anthropic and some Responses streams don't carry. Fragments that
+arrive in another field or under another event type can't be noticed at all.
+That is accepted, because a stream arrives in order on one connection.
 
 **`chunk_timings` are omitted.** They are byte offsets into the original
 response body, and redaction re-encodes it. Carrying them over would ship

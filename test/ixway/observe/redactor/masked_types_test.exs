@@ -26,6 +26,7 @@ defmodule Ixway.Observe.Redactor.MaskedTypesTest do
           },
           %{"input" => [%{"type" => "function_call_output", "output" => %{"record" => private}}]},
           %{"messages" => [%{"content" => [%{"type" => "tool_use", "input" => private}]}]},
+          %{"input" => [%{"type" => "function_call", "arguments" => private}]},
           %{"metadata" => private, "user" => private},
           %{"tools" => [%{"input_schema" => %{"enum" => [private], "default" => private}}]}
         ],

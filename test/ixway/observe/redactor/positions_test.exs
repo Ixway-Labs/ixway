@@ -652,6 +652,90 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     refute bytes == [72, 105]
   end
 
+  test "a tool call's arguments are masked as the JSON they hold" do
+    call = &%{"type" => "function_call", "name" => "read", "arguments" => &1}
+    masked = &hd(Redactor.request(%{"input" => [call.(&1)]}, @key)["input"])["arguments"]
+
+    arguments = %{"path" => "Morgan", "type" => "function", "deep" => [%{"id" => "call_Morgan"}]}
+
+    assert %{"path" => path, "type" => type, "deep" => [%{"id" => id}]} =
+             arguments |> Jason.encode!() |> masked.() |> Jason.decode!()
+
+    # A protocol word means nothing in there, and neither does an id's prefix.
+    refute type == "function"
+    refute id =~ "call_"
+    refute path == "Morgan"
+
+    # Some servers send the object itself. It says the same.
+    assert %{"path" => ^path, "type" => ^type} = masked.(arguments)
+
+    for other <- ["Morgan", ~s("Morgan"), ~s({"path":"Mor), "415", "", "true"],
+        do: assert(masked.(other) == Redactor.text(other, @key))
+  end
+
+  test "an object that only looks like a call is masked as the content it is" do
+    arguments = ~s({"Morgan":1})
+    call = %{"type" => "function_call", "name" => "read", "arguments" => arguments}
+    chat = %{"tool_calls" => [%{"function" => %{"name" => "read", "arguments" => arguments}}]}
+
+    looks_like = [
+      call,
+      chat,
+      %{"content" => [call]},
+      %{"function_call" => call},
+      %{"summary" => [call]},
+      %{"tool_references" => [call]},
+      %{"type" => "document", "source" => %{"type" => "content", "content" => [call]}}
+    ]
+
+    for looks <- looks_like,
+        message <- [
+          %{"type" => "function_call_output", "call_id" => "call_1", "summary" => [looks]},
+          %{"type" => "function_call_output", "call_id" => "call_1", "output" => [looks]},
+          %{"type" => "function_call_output", "call_id" => "call_1", "output" => looks},
+          %{"type" => "mcp_call", "name" => "read", "output" => looks},
+          %{"role" => "tool", "content" => [looks]},
+          %{"role" => "user", "content" => [%{"type" => "tool_result", "content" => [looks]}]},
+          %{"type" => "mcp_tool_result", "content" => looks},
+          %{"type" => "a_result_added_later", "content" => [looks]}
+        ] do
+      for field <- ["input", "messages"] do
+        masked = Redactor.request(%{field => [message]}, @key)
+        refute inspect(masked) =~ "Morgan", inspect(message)
+      end
+    end
+
+    choice = %{"type" => "function", "function" => %{"name" => "read", "arguments" => arguments}}
+    masked = Redactor.request(%{"tool_choice" => choice}, @key)
+    assert %{"tool_choice" => %{"function" => %{"name" => "read"}}} = masked
+    refute inspect(masked) =~ "Morgan"
+  end
+
+  test "a tool result keeps its own protocol values" do
+    result = %{
+      "type" => "tool_result",
+      "tool_use_id" => "toolu_1",
+      "content" => [
+        %{"type" => "tool_reference", "tool_name" => "read"},
+        %{"type" => "image", "source" => %{"type" => "base64", "media_type" => "image/png"}}
+      ]
+    }
+
+    assert %{"messages" => [%{"content" => [%{"type" => "tool_result", "content" => content}]}]} =
+             Redactor.request(%{"messages" => [%{"role" => "user", "content" => [result]}]}, @key)
+
+    assert content == result["content"]
+  end
+
+  test "arguments are read as JSON only where a tool call has them" do
+    arguments = ~s({"path":"Morgan"})
+    elsewhere = %{"type" => "input_text", "arguments" => arguments}
+    masked = Redactor.request(%{"input" => [elsewhere], "arguments" => arguments}, @key)
+
+    assert masked["arguments"] == Redactor.text(arguments, @key)
+    assert hd(masked["input"])["arguments"] == Redactor.text(arguments, @key)
+  end
+
   @protocol ~w(type role name model stop_reason media_type ttl index
                budget_tokens max_tokens input_tokens output_tokens required enum)
 
