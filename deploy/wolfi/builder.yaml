@@ -4,7 +4,7 @@ contents:
     - build-base
     # Compile the EXLA NIF against the locked XLA headers with Clang.
     - clang-23
-    - erlang-29-dev=29.2-r0
+    - erlang-29-dev=29.2.1-r0
     - git
     - go-1.27=1.27.4-r0
     # Remove this pin when OpenSSL releases 4.0.5 (scheduled for 2027-01-26), or

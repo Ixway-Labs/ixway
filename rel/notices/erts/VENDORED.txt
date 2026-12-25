@@ -1,6 +1,6 @@
-The Erlang runtime system (ERTS) of Erlang/OTP 29.2 vendors the following
+The Erlang runtime system (ERTS) of Erlang/OTP 29.2.1 vendors the following
 third-party code under erts/emulator/ in the OTP source tree
-(https://github.com/erlang/otp/tree/OTP-29.2/erts/emulator). Their license
+(https://github.com/erlang/otp/tree/OTP-29.2.1/erts/emulator). Their license
 files are reproduced below as they appear at that tag.
 
 ---

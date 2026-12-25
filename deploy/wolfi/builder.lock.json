@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "builder.yaml",
-    "checksum": "sha256-kvyQRZH/jVv1s87IDvOdAvyJ0fYD+6qIYmg+JHod1KY="
+    "checksum": "sha256-Oba7QU3HVsgzSvW+0ogWqm67Hi0X+q0C9mlA36U/gq8="
   },
   "contents": {
     "keyring": [
@@ -903,41 +903,41 @@
       },
       {
         "name": "erlang-29",
-        "url": "https://packages.wolfi.dev/os/x86_64/erlang-29-29.2-r0.apk",
-        "version": "29.2-r0",
+        "url": "https://packages.wolfi.dev/os/x86_64/erlang-29-29.2.1-r0.apk",
+        "version": "29.2.1-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-16878",
-          "checksum": "sha1-JCuwUHE7DkQHZbCQs9ZBJTalARc="
+          "range": "bytes=0-16930",
+          "checksum": "sha1-txIzgA6JpSLEB1GM0OQ2ge/NPnw="
         },
         "data": {
-          "range": "bytes=16879-57773484",
-          "checksum": "sha256-G6U9h2BxFW5KYJEnWgn+77LAt0Guju+nF65AnnXmYME="
+          "range": "bytes=16931-57818678",
+          "checksum": "sha256-ZIhVz4AOcW1/c9goIOS2jDLsWCryWz9Bs2FFoNegS5A="
         },
-        "checksum": "Q1JCuwUHE7DkQHZbCQs9ZBJTalARc="
+        "checksum": "Q1txIzgA6JpSLEB1GM0OQ2ge/NPnw="
       },
       {
         "name": "erlang-29-dev",
-        "url": "https://packages.wolfi.dev/os/x86_64/erlang-29-dev-29.2-r0.apk",
-        "version": "29.2-r0",
+        "url": "https://packages.wolfi.dev/os/x86_64/erlang-29-dev-29.2.1-r0.apk",
+        "version": "29.2.1-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-16827",
-          "checksum": "sha1-cJZECH+V2Pisfz3OXwKrQeC01q0="
+          "range": "bytes=0-16866",
+          "checksum": "sha1-0hY8aDchsoBP2r0PQA1vzu3K2fI="
         },
         "data": {
-          "range": "bytes=16828-2412987",
-          "checksum": "sha256-wcyPXVk+nslt+EO2cogPN5arrS4/ZOhTD0usQmFM87o="
+          "range": "bytes=16867-2412789",
+          "checksum": "sha256-iVqd5N8KR2Sip1pBXDBzLDckvKtc0fQnHClIFRoCKxU="
         },
-        "checksum": "Q1cJZECH+V2Pisfz3OXwKrQeC01q0="
+        "checksum": "Q10hY8aDchsoBP2r0PQA1vzu3K2fI="
       },
       {
         "name": "libpcre2-8-0",
@@ -2271,41 +2271,41 @@
       },
       {
         "name": "erlang-29",
-        "url": "https://packages.wolfi.dev/os/aarch64/erlang-29-29.2-r0.apk",
-        "version": "29.2-r0",
+        "url": "https://packages.wolfi.dev/os/aarch64/erlang-29-29.2.1-r0.apk",
+        "version": "29.2.1-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-16907",
-          "checksum": "sha1-hQN9/8/+2HD5n1B3kCPSoXM007I="
+          "range": "bytes=0-16958",
+          "checksum": "sha1-QOwwV+6+NBqpoYeStXw+noOj5ww="
         },
         "data": {
-          "range": "bytes=16908-57610836",
-          "checksum": "sha256-tXrk0AuKt/d69/8HsVCqyX0xjM0ixbdhbXzXl9bt5Q0="
+          "range": "bytes=16959-57628839",
+          "checksum": "sha256-eY+OWzsHvKXg2ZxWM4uzznMSRDdYN3Y6ZE399WgxiOY="
         },
-        "checksum": "Q1hQN9/8/+2HD5n1B3kCPSoXM007I="
+        "checksum": "Q1QOwwV+6+NBqpoYeStXw+noOj5ww="
       },
       {
         "name": "erlang-29-dev",
-        "url": "https://packages.wolfi.dev/os/aarch64/erlang-29-dev-29.2-r0.apk",
-        "version": "29.2-r0",
+        "url": "https://packages.wolfi.dev/os/aarch64/erlang-29-dev-29.2.1-r0.apk",
+        "version": "29.2.1-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-16861",
-          "checksum": "sha1-1u4ByDPNTGmiNaoQ3CusMVbDvvE="
+          "range": "bytes=0-16899",
+          "checksum": "sha1-7FoWMlTFV6M26YRmjTjs/Adw9WM="
         },
         "data": {
-          "range": "bytes=16862-2180024",
-          "checksum": "sha256-qhv7aIDt4GNSdjlVuKgUYjGwmd7phZU6bvFEuBNhZZw="
+          "range": "bytes=16900-2179844",
+          "checksum": "sha256-z8ul2xHTVWC6X5/mZhtcmsVDzqRIwJWTMRPuCt/IBtw="
         },
-        "checksum": "Q11u4ByDPNTGmiNaoQ3CusMVbDvvE="
+        "checksum": "Q17FoWMlTFV6M26YRmjTjs/Adw9WM="
       },
       {
         "name": "libpcre2-8-0",

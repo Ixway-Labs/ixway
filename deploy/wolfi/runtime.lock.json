@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "runtime.yaml",
-    "checksum": "sha256-yKcXu+FY42vtLiCr3A5c+oKsoNYIvKa+09Rr/g7LCxQ="
+    "checksum": "sha256-BxNhKsHBC3eFzq3E0IhrBAYW1iSpGvlBpyRXCxkbH/8="
   },
   "contents": {
     "keyring": [
@@ -390,22 +390,22 @@
       },
       {
         "name": "erlang-29",
-        "url": "https://packages.wolfi.dev/os/x86_64/erlang-29-29.2-r0.apk",
-        "version": "29.2-r0",
+        "url": "https://packages.wolfi.dev/os/x86_64/erlang-29-29.2.1-r0.apk",
+        "version": "29.2.1-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-16878",
-          "checksum": "sha1-JCuwUHE7DkQHZbCQs9ZBJTalARc="
+          "range": "bytes=0-16930",
+          "checksum": "sha1-txIzgA6JpSLEB1GM0OQ2ge/NPnw="
         },
         "data": {
-          "range": "bytes=16879-57773484",
-          "checksum": "sha256-G6U9h2BxFW5KYJEnWgn+77LAt0Guju+nF65AnnXmYME="
+          "range": "bytes=16931-57818678",
+          "checksum": "sha256-ZIhVz4AOcW1/c9goIOS2jDLsWCryWz9Bs2FFoNegS5A="
         },
-        "checksum": "Q1JCuwUHE7DkQHZbCQs9ZBJTalARc="
+        "checksum": "Q1txIzgA6JpSLEB1GM0OQ2ge/NPnw="
       },
       {
         "name": "wolfi-baselayout",
@@ -789,22 +789,22 @@
       },
       {
         "name": "erlang-29",
-        "url": "https://packages.wolfi.dev/os/aarch64/erlang-29-29.2-r0.apk",
-        "version": "29.2-r0",
+        "url": "https://packages.wolfi.dev/os/aarch64/erlang-29-29.2.1-r0.apk",
+        "version": "29.2.1-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-16907",
-          "checksum": "sha1-hQN9/8/+2HD5n1B3kCPSoXM007I="
+          "range": "bytes=0-16958",
+          "checksum": "sha1-QOwwV+6+NBqpoYeStXw+noOj5ww="
         },
         "data": {
-          "range": "bytes=16908-57610836",
-          "checksum": "sha256-tXrk0AuKt/d69/8HsVCqyX0xjM0ixbdhbXzXl9bt5Q0="
+          "range": "bytes=16959-57628839",
+          "checksum": "sha256-eY+OWzsHvKXg2ZxWM4uzznMSRDdYN3Y6ZE399WgxiOY="
         },
-        "checksum": "Q1hQN9/8/+2HD5n1B3kCPSoXM007I="
+        "checksum": "Q1QOwwV+6+NBqpoYeStXw+noOj5ww="
       }
     ]
   }

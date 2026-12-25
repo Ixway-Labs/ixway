@@ -94,6 +94,8 @@
   release of its 4.0 series; nothing in the image uses this package for what
   three advisories concern, which OpenSSL rates Low and fixes in the coming
   4.0.5.
+- **Container image: Erlang/OTP 29.2.1:** the image and `.tool-versions` move
+  from 29.2 to the current patch release.
 - **Exported Chat Completions and Responses streams mask each text whole:**
   the fixture export masked these streams delta by delta, so a delta that
   repeated, such as a common word, repeated its filler, and a tool call's
