@@ -584,6 +584,17 @@ defmodule IxwayWeb.SettingsControlPlaneTest do
     assert has_element?(view, "#value-egress-pool_size[aria-describedby='help-egress-pool_size']")
   end
 
+  test "the efficiency detection choices say which projects they cover", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/configure/data")
+
+    for {value, label} <- [all: "Every project", selected: "Projects turned on", off: "Off"] do
+      assert has_element?(
+               view,
+               "#setting-efficiency-detection input[value=#{value}][aria-label='#{label}']"
+             )
+    end
+  end
+
   test "an unconfigured dropdown cannot crash or create an implicit override", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/configure/intelligence?tab=labeling")
     render_submit(view, "stage_setting", %{"setting" => %{"key" => "extract.backend"}})

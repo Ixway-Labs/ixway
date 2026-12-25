@@ -109,9 +109,11 @@ defmodule Ixway.Access.AuditCatalogue do
      [
        {"efficiency_scan", "Ran an efficiency scan"},
        {"efficiency_review", "Reviewed an efficiency finding"},
-       {"efficiency_schedule", "Scheduled efficiency scans"},
+       {"efficiency_schedule", "Turned efficiency detection on or off for a project"},
        {"efficiency_schedule_provision", "Provisioned an efficiency schedule"},
-       {"efficiency_dispatch", "Dispatched efficiency work"}
+       {"efficiency_dispatch", "Dispatched efficiency work"},
+       {"efficiency_purge", "Deleted efficiency results"},
+       {"efficiency_self_export", "Exported a prompt from their own finding"}
      ]},
     {"Other commands",
      [

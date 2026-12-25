@@ -88,27 +88,20 @@ defmodule Ixway.Efficiency.IssueImpact do
   end
 
   defp children(scope, issue, bounds) do
-    if Scope.allowed?(scope, issue.project_id) do
-      cutoff = DateTime.add(DateTime.utc_now(), -30, :day)
+    cutoff = DateTime.add(DateTime.utc_now(), -30, :day)
 
-      from(f in Finding,
-        join: k in "virtual_keys",
-        on: k.id == f.virtual_key_id and k.project_id == f.project_id,
-        join: p in "projects",
-        on: p.id == f.project_id and p.status == "active",
-        where:
-          f.issue_id == ^issue.id and f.project_id == ^issue.project_id and
-            f.type_id == ^issue.type_id and f.last_seen_at >= ^cutoff,
-        order_by: [desc: f.last_seen_at, asc: f.id],
-        limit: ^(@child_limit + 1)
-      )
-      |> within(:last_seen_at, bounds)
-      |> authority(scope, issue.project_id)
-      |> membership(issue)
-      |> all()
-    else
-      []
-    end
+    from(f in Finding,
+      join: k in subquery(Scope.visible_keys(scope, [issue.project_id])),
+      on: k.id == f.virtual_key_id and k.project_id == f.project_id,
+      where:
+        f.issue_id == ^issue.id and f.project_id == ^issue.project_id and
+          f.type_id == ^issue.type_id and f.last_seen_at >= ^cutoff,
+      order_by: [desc: f.last_seen_at, asc: f.id],
+      limit: ^(@child_limit + 1)
+    )
+    |> within(:last_seen_at, bounds)
+    |> membership(issue)
+    |> all()
   end
 
   @doc "Narrows an authorized evidence query to the report period."
@@ -121,16 +114,6 @@ defmodule Ixway.Efficiency.IssueImpact do
 
   def within(query, field, {from, to}),
     do: where(query, [r], field(r, ^field) >= ^from and field(r, ^field) < ^to)
-
-  defp authority(query, scope, project_id) do
-    where(
-      query,
-      [_f, k],
-      ^scope.system or ^(project_id in scope.aggregate_projects) or
-        (k.custody_kind == "personal" and
-           k.owner_user_id in type(^List.wrap(scope.self_owner), {:array, :binary_id}))
-    )
-  end
 
   defp membership(query, %{scope_kind: "individual", scope_subject_id: owner})
        when is_binary(owner) do

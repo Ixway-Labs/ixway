@@ -35,7 +35,9 @@ Below the tiles:
 - **Spend by model**: a donut of spend or tokens, or a table. A model opens
   your requests for it.
 - **Recent sessions**: your five latest, by purpose where labeled.
-- **Findings**: the count of open findings, linked to Personal **Findings**.
+- **Findings**: open findings last seen in the chosen period, linked to
+  Personal **Findings** for the same period. Findings are kept for 30 days, so
+  a longer period counts 30 days.
 
 <figure class="ix-shot"><img class="ix-shot-light" src="images/personal-overview-populated-light.webp" alt="Personal › Overview for the last 7 days: the Tokens, Spend, Requests, Saved vs baseline and Outputs tiles, with Spend by model (Chart and Table switch), Recent sessions and Findings below them." width="1440" loading="lazy"><img class="ix-shot-dark" src="images/personal-overview-populated-dark.webp" alt="Personal › Overview for the last 7 days: the Tokens, Spend, Requests, Saved vs baseline and Outputs tiles, with Spend by model (Chart and Table switch), Recent sessions and Findings below them." width="1440" loading="lazy"></figure>
 
@@ -90,6 +92,11 @@ Kinds and confidence are explained in
 **Personal › Findings** (`/me/findings`) lists efficiency findings last seen
 in your traffic: totals, **By type**, **Requests with findings per day**,
 then each finding. Narrow it with **Finding type**.
+
+You see findings about your own work whatever the organization's settings say
+about showing people. When a new one appears, the notification bell says so for
+seven days or until it is reviewed. The page opens on **7d**; a period longer
+than 30 days shows 30.
 
 A finding is a lead to review, not a measured saving. This page is
 read-only. Reviews happen on **Efficiency › Findings**, which readers who may

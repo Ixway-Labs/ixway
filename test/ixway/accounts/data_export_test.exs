@@ -316,6 +316,63 @@ defmodule Ixway.Accounts.DataExportTest do
     end
   end
 
+  test "the export carries efficiency findings about the person's own work, nobody else's", f do
+    project = Ixway.MyUsageFixtures.project()
+
+    Repo.insert_all(
+      AccessGrant,
+      for user <- [f.user, f.other] do
+        now = DateTime.utc_now(:second)
+
+        %{
+          user_id: user.id,
+          project_id: project.id,
+          role: "member",
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+    )
+
+    seeds =
+      for caller <- [Scope.for_user(f.user), Scope.for_user(f.other), nil],
+          do: Ixway.EfficiencyFixtures.seed(project: project, caller: caller)
+
+    owner = Access.scope(AccountsFixtures.user_fixture(%{role: "owner"}))
+
+    {:ok, _} =
+      Ixway.Efficiency.analyze(owner, project.id,
+        since: hd(seeds).since,
+        until: List.last(seeds).until
+      )
+
+    [mine, theirs, shared] =
+      for seed <- seeds,
+          do: Repo.get_by!(Ixway.Efficiency.Finding, virtual_key_id: seed.key.id)
+
+    # Seeing everybody's findings does not put them in the owner's own export.
+    for {scope, expected} <- [
+          {f.scope, [mine]},
+          {Scope.for_user(f.other), [theirs]},
+          {owner, []}
+        ] do
+      {:ok, snapshot} = DataExport.prepare(scope)
+      {:ok, page} = DataExport.page(scope, snapshot.id, 1)
+
+      rows = fn kind -> for %{"category" => ^kind, "data" => data} <- page.records, do: data end
+      findings = rows.("efficiency_finding")
+      assert Enum.map(findings, & &1["id"]) == Enum.map(expected, & &1.id)
+
+      assert Enum.map(rows.("efficiency_recommendation"), & &1["id"]) ==
+               Enum.map(expected, & &1.issue_id)
+
+      encoded = Jason.encode!(page.records)
+      for other <- [mine, theirs, shared] -- expected, do: refute(encoded =~ other.id)
+      refute encoded =~ "Required reference material"
+      for row <- findings, do: refute(Map.has_key?(row, "group_key"))
+    end
+  end
+
   test "a shared project grant exports only this account's grant, irrespective of other project content",
        f do
     project_record = Ixway.MyUsageFixtures.project()
@@ -367,7 +424,7 @@ defmodule Ixway.Accounts.DataExportTest do
 
     assert Map.keys(page.inventory.included) |> Enum.sort() ==
              Enum.sort(
-               ~w(account cloud_agent_connection cloud_agent_run company_signin_recovery external_identity project_grant unit_grant personal_key passkey mcp_credential security_event news_read news_dismissal news_reaction news_view)a
+               ~w(account cloud_agent_connection cloud_agent_run company_signin_recovery efficiency_finding efficiency_recommendation external_identity project_grant unit_grant personal_key passkey mcp_credential security_event news_read news_dismissal news_reaction news_view)a
              )
 
     refute Map.has_key?(page.inventory.included, :request)

@@ -562,17 +562,10 @@ defmodule Ixway.MyUsage do
   ## Findings
 
   @doc """
-  My efficiency findings: recommendations whose evidence is my own personal
-  custody. Reads through `Ixway.Efficiency`, narrowed to individual
-  recommendations about me, so an owner's deployment-wide issues stay out.
-  """
-  @spec findings(caller :: Scope.t() | nil) :: {:ok, [map()]} | {:error, atom()}
-  def findings(caller), do: Efficiency.issues(caller, limit: 50, own_only: true)
-
-  @doc """
   The findings behind my recommendations, with their tool, size and re-send
-  figures: `Ixway.Efficiency.overview/2` narrowed to recommendations about me,
-  for the same reason as `findings/1`. `opts[:type_id]` narrows the type.
+  figures: `Ixway.Efficiency.overview/2` narrowed to recommendations whose
+  evidence is my own personal custody, so an owner's view of everybody else's
+  stays out. `opts[:type_id]` narrows the type.
   `opts[:bounds]` selects findings last seen during the period and limits
   their supporting request measurements to that same period.
   """
@@ -584,6 +577,19 @@ defmodule Ixway.MyUsage do
         caller,
         Keyword.merge(Keyword.take(opts, [:type_id, :bounds]), own_only: true)
       )
+
+  @doc """
+  How many of my findings are open in the period: neither the finding nor its
+  recommendation has been reviewed. The same period on Personal › Findings
+  lists them.
+  """
+  @spec open_findings(caller :: Scope.t() | nil, bounds :: {DateTime.t(), DateTime.t()}) ::
+          non_neg_integer()
+  defdelegate open_findings(caller, bounds), to: Efficiency.Own, as: :open
+
+  @doc "How many of my open findings Ixway first saw in the last seven days."
+  @spec new_findings(caller :: Scope.t() | nil) :: non_neg_integer()
+  defdelegate new_findings(caller), to: Efficiency.Own, as: :new
 
   ## Detail admission (ADR-0214, ADR-0215, ADR-0301)
 

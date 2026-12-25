@@ -25,6 +25,15 @@ defmodule Ixway.Accounts.DataExport do
      ~w(id org_unit_id expires_at inserted_at updated_at)},
     {:personal_key, "virtual_keys", "owner_user_id = $1 AND custody_kind = 'personal'",
      ~w(id project_id inserted_at)},
+    # Results of Ixway's own detection (ADR-0304), by custody: findings on the
+    # person's personal keys and recommendations held for them.
+    {:efficiency_finding,
+     "(SELECT f.* FROM efficiency_findings f JOIN virtual_keys k ON k.id = f.virtual_key_id AND k.project_id = f.project_id WHERE k.custody_kind = 'personal' AND k.owner_user_id = $1) AS owned_findings",
+     "true",
+     ~w(id project_id issue_id type_id type_version review_state verification_state first_seen_at last_seen_at inserted_at)},
+    {:efficiency_recommendation, "efficiency_issues",
+     "scope_kind = 'individual' AND scope_subject_id = $1",
+     ~w(id project_id type_id review_state inserted_at updated_at)},
     {:passkey, "account_passkeys", "user_id = $1", ~w(id name inserted_at last_used_at)},
     {:mcp_credential, "mcp_tokens", "user_id = $1",
      ~w(id scopes status expires_at last_used_at revoked_at inserted_at oauth_client_id oauth_resource)},
@@ -103,6 +112,13 @@ defmodule Ixway.Accounts.DataExport do
     remove_reference_with_account: ~w(tayori_entries),
     review_for_third_party_information:
       ~w(ask_questions dashboards principals saved_queries saved_query_pins saved_views),
+    # Findings reach a person through their key, recommendations through
+    # `scope_subject_id`, neither a foreign key to accounts. Both are in the
+    # export; the measurements, scans and review notes around them are not.
+    # All expire thirty days after the last observed request, and turning
+    # efficiency detection off deletes them.
+    expire_with_efficiency_evidence:
+      ~w(efficiency_assessments efficiency_comparisons efficiency_findings efficiency_issue_reviews efficiency_issues efficiency_occurrences efficiency_reviews efficiency_runs efficiency_scans),
     # No user key. Linkable to a person only through request -> key, as the
     # ledger is: organization configuration (an MCP server's origin, transport
     # and auth mode, ADR-0296), excluded from the export and deleted with its
@@ -119,12 +135,14 @@ defmodule Ixway.Accounts.DataExport do
       excluded: [
         "Passwords, tokens, token hashes, OAuth refresh counters, factor secrets, provider assertions and private keys",
         "Browser session activity timestamps, idle limits and policy revisions used to enforce session expiry",
+        "Measurements behind your efficiency findings, and review notes, which another person may have written",
         "Other people's records, shared request or response content and organization-wide activity",
         "MCP servers declared in requests: organization configuration attributed to a key, not a person",
         "Bill of materials declarations: organization configuration naming no person; who changed them is in operator_setting_changes"
       ],
       retained: [
         "Downloading leaves source records unchanged. Audit and financial history follow installation retention settings.",
+        "Efficiency findings and recommendations about your work are included. They are deleted thirty days after the last request behind them, or when efficiency detection is turned off. A download prepared before then keeps its copy for its one-day life.",
         "Shared inference assignments, dispatch IDs, key reservations and receipts belong to the tenant. Issuing a key grants no personal export or erasure authority over that history.",
         "Billing proposals, approvals and lifecycle events keep the user ID of the person who proposed or approved them. Database triggers reject updates and deletes of these records and no retention setting removes them, so the ID stays with the installation's financial history after offboarding.",
         "Product news you read, dismissed, reacted to or viewed is included and is deleted with your account. A news post addressed to you is kept for the installation without your ID in its audience. A post you published keeps your user ID as its publisher."

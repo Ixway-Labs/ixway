@@ -98,8 +98,8 @@ defmodule Ixway.MCP.Toolsets.EfficiencyTest do
       assert tool.annotations["openWorldHint"] == false
     end
 
-    assert Enum.find(Toolset.tools(), &(&1.name == "get_improvement_prompt")).required_action ==
-             :export_aggregate
+    # Members see the prompt tool; the prompt itself is decided per finding.
+    assert Enum.map(Toolset.tools(), & &1.required_action) == List.duplicate(:query_read, 3)
   end
 
   test "list_findings returns my findings in the token's projects, unknown money null", ctx do
@@ -165,20 +165,10 @@ defmodule Ixway.MCP.Toolsets.EfficiencyTest do
     assert message =~ "No finding"
   end
 
-  test "get_improvement_prompt needs export, stays in the token's projects, adds the review table",
+  test "get_improvement_prompt fills in my own work, stays in the token's projects, adds the review table",
        ctx do
     only_a = context(ctx.scope, ctx.alice.user.id, [ctx.a.id])
     args = %{"finding_id" => ctx.alice_a.issue_id}
-
-    assert {:error, message} = Toolset.call("get_improvement_prompt", args, only_a)
-    assert message =~ "aggregate export"
-
-    for grant <- ctx.alice.grants,
-        do: grant |> Ecto.Changeset.change(export_aggregate: true) |> Repo.update!()
-
-    scope = Access.scope(%{id: ctx.alice.user.id})
-    only_a = context(scope, ctx.alice.user.id, [ctx.a.id])
-
     assert {:ok, prompt} = Toolset.call("get_improvement_prompt", args, only_a)
     assert prompt["context_kind"] == "issue"
     refute prompt["text"] =~ "Required reference material"
@@ -203,6 +193,21 @@ defmodule Ixway.MCP.Toolsets.EfficiencyTest do
                %{"type_id" => "ixway.tool_result_replay"},
                only_a
              )
+  end
+
+  test "another person's prompt still needs aggregate export", ctx do
+    [grant, _] = ctx.bob.grants ++ [nil]
+    grant |> Ecto.Changeset.change(role: "analyst", people_read: true) |> Repo.update!()
+    bob = context(Access.scope(%{id: ctx.bob.user.id}), ctx.bob.user.id, :all)
+    args = %{"finding_id" => ctx.alice_a.issue_id}
+
+    assert {:ok, _} = Toolset.call("get_finding", args, bob)
+    assert {:error, message} = Toolset.call("get_improvement_prompt", args, bob)
+    assert message =~ "aggregate export"
+
+    grant |> Repo.reload!() |> Ecto.Changeset.change(export_aggregate: true) |> Repo.update!()
+    bob = context(Access.scope(%{id: ctx.bob.user.id}), ctx.bob.user.id, :all)
+    assert {:ok, _} = Toolset.call("get_improvement_prompt", args, bob)
   end
 
   test "arguments are validated", ctx do

@@ -32,6 +32,7 @@ defmodule Ixway.Operator.SettingPresentation do
     "inference_debt" => "insights",
     "query" => "insights",
     "outputs" => "privacy",
+    "efficiency" => "privacy",
     "insights" => "privacy",
     "retention" => "privacy",
     "metrics" => "integrations",
@@ -59,7 +60,7 @@ defmodule Ixway.Operator.SettingPresentation do
     extract.gateway_key_secret extract.include_utility extract.include_compaction extract.call_policy extract.session_tier extract.ephemeral
     intel.embedder intel.model_repo intel.model_revision intel.contribute
     retention.raw_capture_days retention.forget_content_days retention.ledger_days
-    insights.individual_level insights.min_group_size insights.individual_narratives
+    insights.individual_level insights.min_group_size insights.individual_narratives efficiency.detection
     outputs.free_text outputs.external_links query.enabled query.prose_visible
     metrics.enabled metrics.scrape_token_secret metrics.otlp_endpoint metrics.otlp_bearer_secret
     execution.export_endpoint execution.export_bearer_secret
@@ -335,6 +336,8 @@ defmodule Ixway.Operator.SettingPresentation do
      "Smaller groups appear only within their parent group's total."},
     {"insights.individual_narratives", "Show narratives on person pages",
      "Include session purposes and narratives on a named person's page."},
+    {"efficiency.detection", "Efficiency detection",
+     "Choose which projects Ixway analyzes for avoidable work. Off deletes stored findings."},
     {"retention.raw_capture_days", "Raw body retention",
      "Delete full request and response captures after this age. Stored blocks have a separate policy."},
     {"retention.forget_content_days", "Stored block retention",
@@ -478,6 +481,7 @@ defmodule Ixway.Operator.SettingPresentation do
     "inference_debt" => {"intelligence", "advanced"},
     "query" => {"intelligence", "ask"},
     "outputs" => {"data", nil},
+    "efficiency" => {"data", nil},
     "insights" => {"data", nil},
     "retention" => {"data", nil},
     "metrics" => {"instance", "integrations"},
@@ -611,6 +615,22 @@ defmodule Ixway.Operator.SettingPresentation do
     do:
       "Sessions stop getting summaries, purposes and outcomes. Turn and call labels continue. " <>
         "Summaries already written stay."
+
+  def consequence("efficiency.detection", "off"),
+    do:
+      "Detection stops for every project. Stored findings, recommendations, their reviews and " <>
+        "scan history are deleted and cannot be recovered."
+
+  def consequence("efficiency.detection", "selected"),
+    do:
+      "Only projects somebody turned on are analyzed. Findings already stored for other " <>
+        "projects stay until they expire."
+
+  def consequence("efficiency.detection", _all),
+    do:
+      "Every active project is analyzed unless it is turned off or in privacy mode. Findings " <>
+        "are stored for each person's work; each person sees their own, and access and " <>
+        "insight settings decide who else does."
 
   def consequence("retention.raw_capture_days", days) when is_integer(days),
     do:

@@ -184,6 +184,10 @@ you dismissed, reacted to or viewed, by post ID. Deleting your account deletes
 them. A news post addressed to you is kept for the installation without your ID
 in its audience; one addressed only to you is hidden from every reader instead.
 A post you published keeps your user ID as its publisher.
+Efficiency findings on your personal keys and the recommendations held for you
+are included, with their type, review state and dates. The measurements behind
+them and reviewers' notes are not. Both are deleted 30 days after the last
+request behind them, or when efficiency detection is turned off.
 Passkey records include the device name, registration time and most recent use.
 An OAuth connection's MCP credential record includes the connector's published
 client ID and the control endpoint it can use. Account offboarding revokes the
@@ -215,7 +219,8 @@ audit and backup retention policies still apply. Downloaded files are private.
 ## Privacy mode {: #privacy-mode}
 <!-- doc: summary="Per-key and per-project privacy mode: no stored bodies and no labels for that traffic, and what it still records." keys="" keywords="privacy mode private key project no labels no capture compliance opt out insight quality" access="" -->
 
-**Privacy mode** prevents new body storage and insight labeling. It is
+**Privacy mode** prevents new body storage, insight labeling and efficiency
+detection. It is
 set on one inference key, or on a project
 for every key in it, and is off by default (ADR-0280). With it on:
 
@@ -224,6 +229,8 @@ for every key in it, and is off by default (ADR-0280). With it on:
 - **Nothing is labeled.** No turn, call or session summaries, from memory or
   from storage, including text another key happened to store. There are no
   outputs either.
+- **No efficiency findings.** Detection skips it, and findings stored earlier
+  are hidden at once and deleted by the daily cleanup.
 - **No routing judge or router service reads it.** Background judges
   receive no projection for private traffic (ADR-0283). On the request path,
   the Classifier, Task intent and External strategies skip their judge or
@@ -460,6 +467,9 @@ and Outputs pages mark the row and say once which setting withheld it, with
 a link here for someone who can configure privacy. A session that was never
 labeled has no purpose to withhold, so it is not marked.
 
+None of the three hides your own work from you: Personal pages and your own
+[efficiency findings](#efficiency-detection) ignore them.
+
 Suppression hides rows, never money. A folded unit's spend stays in the total
 above the table, and a withheld row is replaced by a line saying what was
 withheld and why.
@@ -471,11 +481,63 @@ group size becomes 10 and narratives on person pages turn off. It leaves
 **Show individual people** as it was, but a floor of 10 already withholds
 person rows. It changes nothing about capture, retention or labeling.
 
+It does not stop [efficiency detection](#efficiency-detection) either: ixway
+keeps looking for findings, and each person still sees their own. To stop
+detection, set **Efficiency detection** to **Off**.
+
 ### When a change applies {: #visibility-changes}
 
 These settings, and **Include summaries in queries** below, are read from the
 settings store each time a result is delivered. A change withdraws results
 already on screen in Explore and Ask before anything more is shown.
+
+## Efficiency detection {: #efficiency-detection}
+<!-- doc: summary="Which projects ixway analyzes for efficiency findings, who sees each finding, and what turning detection off deletes." keys="efficiency.detection" keywords="efficiency findings detection scan off opt out project privacy delete purge roll-up shared patterns own findings" access="configure_privacy" -->
+
+**Efficiency detection** (`efficiency.detection`) decides which projects ixway
+analyzes for efficiency findings: large tool results
+sent again and again, tool definitions, and repeated failed calls. It runs for
+the organization, not for a person, and reads request structure, never stored
+text.
+
+| Value | Ixway analyzes |
+|---|---|
+| Every project (`all`, the default) | Every active project nobody turned off |
+| Projects turned on (`selected`) | Only projects somebody turned on |
+| Off (`off`) | Nothing, and deletes what it had found |
+
+An installation that upgraded from a release without this setting starts on
+**Projects turned on**, so nothing new is analyzed until you choose it. A project
+whose recurring scans had already stopped stays off until somebody turns it on. Whoever
+may configure a project turns it on or off on the Findings page. A key or
+project in [privacy mode](#privacy-mode) is never analyzed, and findings stored
+before it entered privacy mode are hidden at once and deleted by the daily
+cleanup, with a private project's scan history.
+
+**Off** hides every finding at once. A background job then deletes findings,
+recommendations, their reviews and scan history. They cannot be recovered. An
+account export prepared earlier keeps its copy for its 24 hours. Turning off a
+single project stops new scans there; its findings expire within 30 days.
+
+Detection and visibility are separate. Who sees a finding is decided each time
+it is read:
+
+| Reader | Sees |
+|---|---|
+| Anyone signed in | Findings on their own personal keys, whatever the person-level settings say |
+| Reader with aggregate and people access, while **Show individual people** is on and the minimum group size is 1 | Everyone's findings in those projects |
+| Organization-wide reader: owner, operator, leader, finance or security admin, not limited to a unit | Findings on shared service keys in projects whose aggregates they read, and **Shared across people** |
+
+**Shared across people** says how many people on one harness have the same type
+of finding. A row needs at least five people, or the minimum group size rounded
+up to a multiple of five if that is larger. They must be a quarter of those
+active on the harness in 30 days, and at least three active people must be
+without the finding. Only projects ixway analyzes count. The number is rounded down to a multiple of five and the
+share is a range. New work changes rows once a day, at midnight UTC. Privacy
+mode, switching a project and expiry can change them sooner. Nobody is named, and
+a withheld group is left out without a mention.
+
+With **Enable Explore and query API** off, nobody sees findings, but detection continues.
 
 ## Query prose {: #query-prose}
 <!-- doc: summary="Include summaries in queries: whether summaries, purposes and narratives reach Data Explorer, the query API and Ask." keys="query.prose_visible" keywords="prose summaries purposes narratives explore query ask content policy" access="configure_privacy" -->
@@ -513,6 +575,6 @@ under the gateway capability, and compression under the instance capability.
 
 On a managed install, the host owns the retention windows, the sweep bounds,
 the capture limit and compression. You can turn capture on or off and set the
-output and person-visibility settings. Writes to host-owned values are
+output, person-visibility and efficiency detection settings. Writes to host-owned values are
 refused. Visible host-owned settings render locked as **managed by your host**;
 host-hidden settings are omitted.

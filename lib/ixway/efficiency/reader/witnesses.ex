@@ -1,8 +1,12 @@
 defmodule Ixway.Efficiency.Reader.Witnesses do
   @moduledoc """
-  Threshold witnesses across the fixed authorized window, batched by page
+  Threshold witnesses across the fixed window, batched by page
   candidate groups. `read/5` and `group/1` are replay's; page footprints and
   group-bounded selection are shared by every method.
+
+  The page's groups narrow the exposures before replay's materialized anchor
+  query sees them. Filtering only the finished rows would rebuild every
+  exposure in the window for each page.
   """
   import Ecto.Query
   alias Ixway.Efficiency.Reader
@@ -35,18 +39,28 @@ defmodule Ixway.Efficiency.Reader.Witnesses do
     Enum.reverse(rows)
   end
 
-  @doc "Loads threshold witnesses for the page's groups across the entire authorized window."
+  @doc "Loads threshold witnesses for the page's groups across the entire window."
   @spec read(Ecto.Query.t(), [map()], map(), DateTime.t(), DateTime.t()) :: %{
           optional(tuple()) => [map()]
         }
   def read(_base, [], _config, _since, _until), do: %{}
 
   def read(base, rows, config, since, until) do
-    predicate = rows |> Enum.uniq_by(&group/1) |> Enum.reduce(dynamic(false), &predicate/2)
+    groups = Enum.uniq_by(rows, &group/1)
+    predicate = Enum.reduce(groups, dynamic(false), &predicate/2)
+    keys = values(groups, :virtual_key_id)
+    sessions = values(groups, :session_id)
+    agents = values(groups, :agent_id)
+    uses = values(groups, :use_hash)
+    results = values(groups, :block_hash)
 
     query =
       Reader.rows_query(base, config, fn exposures ->
         exposures
+        |> where([exposure: r], r.virtual_key_id in ^keys)
+        |> where([exposure: r], r.derived_session_id in ^sessions)
+        |> where([replay_call: call], call.agent_id in ^agents and call.use_block_hash in ^uses)
+        |> where([content: c], c.hash in ^results)
         |> where([exposure: r], r.requested_at >= ^since and r.requested_at < ^until)
         |> where([exposure: r], r.request_class in ["main", "subagent"])
         |> where([exposure: r], is_nil(r.shape_outcome) or r.shape_outcome != "shaped")
@@ -82,6 +96,8 @@ defmodule Ixway.Efficiency.Reader.Witnesses do
     |> Enum.map(&Map.delete(&1, :witness_rank))
     |> Enum.group_by(&group/1)
   end
+
+  defp values(rows, field), do: rows |> Enum.map(&Map.fetch!(&1, field)) |> Enum.uniq()
 
   defp predicate(row, predicate) do
     dynamic(

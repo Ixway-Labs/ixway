@@ -300,10 +300,8 @@ defmodule Ixway.Efficiency.RequestOccurrenceTest do
   end
 
   describe "request-kind paging" do
-    test "does not consume the position limit or position budgets", ctx do
-      %{scope: scope, f: f} = ctx
-
-      assert {:ok, page} = read(scope, f, method: RequestFixture, position_limit: 1)
+    test "does not consume the position limit or position budgets", %{f: f} do
+      assert {:ok, page} = read(f, method: RequestFixture, position_limit: 1)
       assert length(page.rows) == 8
       assert page.exhausted and is_nil(page.next_cursor)
       assert page.coverage["position_limit_reached"] == false
@@ -312,25 +310,22 @@ defmodule Ixway.Efficiency.RequestOccurrenceTest do
       assert page.coverage["complete_requests_scanned"] == 4
 
       # The same limit does bound an input-position method on the same traffic.
-      assert {:ok, bounded} = read(scope, f, position_limit: 1)
+      assert {:ok, bounded} = read(f, position_limit: 1)
       assert bounded.coverage["position_limit_reached"] == true
       assert bounded.coverage["partial"] == true
       refute bounded.exhausted
     end
 
-    test "pages by request and never splits a request across pages", ctx do
-      %{scope: scope, f: f} = ctx
-      pages = pages(scope, f, method: RequestFixture, request_limit: 2)
+    test "pages by request and never splits a request across pages", %{f: f} do
+      pages = pages(f, method: RequestFixture, request_limit: 2)
       assert length(pages) == 2
       assert Enum.map(pages, &length(&1.rows)) == [4, 4]
       assert Enum.map(pages, & &1.coverage["complete_requests_scanned"]) == [2, 2]
       assert_whole_requests(pages)
     end
 
-    test "a group cap and a byte cap end a page on a whole request", ctx do
-      %{scope: scope, f: f} = ctx
-
-      grouped = pages(scope, f, method: RequestFixture, witness_group_limit: 2)
+    test "a group cap and a byte cap end a page on a whole request", %{f: f} do
+      grouped = pages(f, method: RequestFixture, witness_group_limit: 2)
       assert length(grouped) == 2
       assert Enum.map(grouped, &length(&1.rows)) == [4, 4]
 
@@ -343,12 +338,12 @@ defmodule Ixway.Efficiency.RequestOccurrenceTest do
 
       # Find a byte budget that fits more than one row but fewer than all, so a
       # cap lands mid-request for at least one page.
-      {:ok, full} = read(scope, f, method: RequestFixture)
+      {:ok, full} = read(f, method: RequestFixture)
       size = :erlang.external_size(hd(full.rows))
       base = :erlang.external_size(Map.put(full, :rows, [])) + 2048
       limit = base + 3 * size + div(size, 2)
 
-      capped = pages(scope, f, method: RequestFixture, metadata_byte_limit: max(limit, 4096))
+      capped = pages(f, method: RequestFixture, metadata_byte_limit: max(limit, 4096))
       assert length(capped) > 1
       assert hd(capped).coverage["metadata_byte_limit_reached"] == true
       assert_whole_requests(capped)
@@ -377,21 +372,20 @@ defmodule Ixway.Efficiency.RequestOccurrenceTest do
     end
   end
 
-  defp read(scope, f, opts),
+  defp read(f, opts),
     do:
       Reader.read(
-        scope,
         f.project.id,
         Keyword.merge([since: f.since, until: f.until, paged: true], opts)
       )
 
-  defp pages(scope, f, opts), do: pages(scope, f, opts, [], 0)
+  defp pages(f, opts), do: pages(f, opts, [], 0)
 
-  defp pages(_scope, _f, _opts, _pages, count) when count > 20,
+  defp pages(_f, _opts, _pages, count) when count > 20,
     do: flunk("cursor failed to make progress")
 
-  defp pages(scope, f, opts, acc, count) do
-    assert {:ok, snapshot} = read(scope, f, opts)
+  defp pages(f, opts, acc, count) do
+    assert {:ok, snapshot} = read(f, opts)
 
     if snapshot.exhausted do
       Enum.reverse([snapshot | acc])
@@ -399,7 +393,6 @@ defmodule Ixway.Efficiency.RequestOccurrenceTest do
       refute snapshot.next_cursor == opts[:cursor]
 
       pages(
-        scope,
         f,
         Keyword.put(opts, :cursor, snapshot.next_cursor),
         [snapshot | acc],

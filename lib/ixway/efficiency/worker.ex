@@ -1,8 +1,8 @@
 defmodule Ixway.Efficiency.Worker do
   @moduledoc """
   One bounded analysis page on the dedicated efficiency queue. Resumable jobs
-  name a durable scan/checkpoint revision; Scans resolves its current manual
-  session or opted-in recurring custodian and commits progress with evidence.
+  name a durable scan/checkpoint revision; Scans checks that detection may still
+  run and commits progress with evidence.
 
   Legacy one-snapshot jobs retain their initiating session/service revision.
   Oban uniqueness coalesces identical arguments across nodes; database locks

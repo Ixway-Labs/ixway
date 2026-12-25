@@ -362,12 +362,15 @@ defmodule Ixway.Efficiency.RetryStreak do
   end
 
   # Read-time state of the attempts: the same operation may have succeeded
-  # since the finding was recorded, which is reported, never hidden.
+  # since the finding was recorded, which is reported, never hidden. Equal
+  # result text under somebody else's key is not part of this finding.
   @attempts_sql """
   WITH attempts AS (
     SELECT DISTINCT t.agent_id, t.tool_name, t.input_sha256, t.result_sha256, t.result_block_hash
     FROM logical_tool_calls t
-    WHERE t.result_block_hash = ANY($1::bytea[]) AND t.is_error = true AND NOT t.has_nested
+    JOIN sessions s ON s.id = t.session_id
+    WHERE s.virtual_key_id IN (SELECT r.virtual_key_id FROM gateway_requests r WHERE r.id = ANY($2::uuid[]))
+      AND t.result_block_hash = ANY($1::bytea[]) AND t.is_error = true AND NOT t.has_nested
   ), operations AS (
     SELECT DISTINCT agent_id, tool_name, input_sha256 FROM attempts
   )
@@ -390,7 +393,12 @@ defmodule Ixway.Efficiency.RetryStreak do
 
         _ ->
           %{rows: [[attempts, operations, errors, unknown, recovered, tools]]} =
-            Repo.query!(@attempts_sql, [Enum.map(occurrences, & &1.block_hash) |> Enum.uniq()],
+            Repo.query!(
+              @attempts_sql,
+              [
+                occurrences |> Enum.map(& &1.block_hash) |> Enum.uniq(),
+                Enum.map(requests, &Ecto.UUID.dump!(&1.id))
+              ],
               timeout: 5_000
             )
 

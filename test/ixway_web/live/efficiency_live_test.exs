@@ -8,7 +8,7 @@ defmodule IxwayWeb.EfficiencyLiveTest do
 
   alias Ixway.{Access, Efficiency, EfficiencyFixtures, MyUsageFixtures, Repo}
   alias Ixway.Accounts.{AccessGrant, Scope}
-  alias Ixway.Efficiency.{Finding, Occurrence, Scan}
+  alias Ixway.Efficiency.{Finding, Method, Occurrence, Scan}
   alias Ixway.Observe.Blocks.Sequence
   alias Ixway.Observe.RequestRecord
   alias Ixway.Operator.Settings
@@ -416,26 +416,30 @@ defmodule IxwayWeb.EfficiencyLiveTest do
            )
   end
 
-  test "selecting a project queues a scoped background scan", ctx do
-    {:ok, view, _html} = open_live(ctx.conn, ~p"/efficiency")
+  test "a project's configurer asks Ixway to scan it now; members have no such button", ctx do
+    {:ok, member, _html} = open_live(ctx.conn, ~p"/efficiency?project_id=#{ctx.project.id}")
+    refute has_element?(member, "#efficiency-scan")
+    render_click(member, "scan", %{})
+    assert has_element?(member, "#efficiency-error", "permission to configure it")
+    refute Repo.exists?(Scan)
+
+    operator = user_fixture()
+    {:ok, view, _html} = open_live(log_in_user(ctx.conn, operator), ~p"/efficiency")
+    assert has_element?(view, "#efficiency-scan[disabled]")
 
     view
     |> form("#efficiency-filter", filter: %{project_id: [ctx.project.id], status: []})
     |> render_change()
 
+    render_async(view, 5_000)
     refute has_element?(view, "#efficiency-scan[disabled]")
     view |> element("#efficiency-scan") |> render_click()
-    assert render(view) =~ "Background scan queued"
-    jobs = Repo.all(Oban.Job) |> Enum.filter(&(&1.worker == "Ixway.Efficiency.Worker"))
+    assert render(view) =~ "Scan queued"
 
-    assert Enum.any?(
-             jobs,
-             &(&1.args["project_id"] == ctx.project.id and
-                 &1.args["authority_actor_id"] == ctx.user.id and
-                 is_binary(&1.args["scan_id"]))
-           )
-
-    refute Enum.any?(jobs, &(&1.args["project_id"] == ctx.hidden.id))
+    scans = Repo.all(Scan)
+    assert length(scans) == length(Method.type_ids())
+    assert Enum.all?(scans, &(&1.project_id == ctx.project.id and &1.mode == "manual"))
+    assert Enum.all?(scans, &(&1.actor["authority_actor_id"] == operator.id))
   end
 
   test "authorized project scan history shows fixed windows and honest completion", ctx do
@@ -453,7 +457,6 @@ defmodule IxwayWeb.EfficiencyLiveTest do
         positions: 640,
         completed_at: completed,
         coverage: %{
-          "read_policy_window_clipped" => true,
           "requests_without_derived_identity" => 2,
           "requests_excluded_transformed" => 1,
           "requests_with_unknown_transport" => 3
@@ -474,7 +477,6 @@ defmodule IxwayWeb.EfficiencyLiveTest do
            )
 
     assert has_element?(view, "#efficiency-scans", "Fixed window:")
-    assert has_element?(view, "#efficiency-scans", "Read policy narrowed the eligible history")
     assert has_element?(view, "#efficiency-scans", "2 requests without reconstructed identity")
 
     assert has_element?(
@@ -483,7 +485,7 @@ defmodule IxwayWeb.EfficiencyLiveTest do
              "does not certify an absence of inefficiency"
            )
 
-    assert has_element?(view, "#efficiency-schedule-status", "Not enabled")
+    assert has_element?(view, "#efficiency-schedule-status", "On.")
 
     Repo.update!(
       Ecto.Changeset.change(Repo.reload!(scan),
@@ -507,33 +509,37 @@ defmodule IxwayWeb.EfficiencyLiveTest do
     assert has_element?(view, "#efficiency-scans", "incomplete: last attempt failed")
   end
 
-  test "a current manager enables recurring scans, detects stale changes and pauses", ctx do
+  test "a current manager turns a project off and on, and a stale page is refused", ctx do
     operator = user_fixture()
     caller = Access.scope(operator)
     conn = log_in_user(ctx.conn, operator)
     path = ~p"/efficiency?project_id=#{ctx.project.id}"
     {:ok, first, _html} = open_live(conn, path)
     {:ok, stale, _html} = open_live(conn, path)
-    assert has_element?(first, "#efficiency-schedule-toggle", "Enable recurring scans")
-    assert has_element?(first, "#efficiency-project-coverage", "hourly at :07 UTC")
-    assert has_element?(first, "#efficiency-project-coverage", "nightly at 02:17 UTC")
+    assert has_element?(first, "#efficiency-schedule-toggle", "Turn off for this project")
+    assert has_element?(first, "#efficiency-project-coverage", ":07 UTC each hour")
+    assert has_element?(first, "#efficiency-project-coverage", "02:17 UTC")
 
     first |> form("#efficiency-schedule") |> render_submit()
     render_async(first, 5_000)
-    assert has_element?(first, "#efficiency-schedule-status", "Enabled")
-    assert has_element?(first, "#efficiency-schedule-toggle", "Pause recurring scans")
+    assert has_element?(first, "#efficiency-schedule-status", "turned it off for this project")
+    assert has_element?(first, "#efficiency-schedule-toggle", "Turn on for this project")
+    refute has_element?(first, "#efficiency-project-coverage", "checked hourly")
+    # Without its key the panel would close each time the page reloads its data.
+    assert has_element?(first, "details#efficiency-project-coverage[data-disclosure-key]")
 
-    assert {:ok, %{schedule: %{enabled: true}, scans: [_ | _]}} =
+    assert {:ok, %{schedule: %{enabled: false}, detection: :project_off, scans: []}} =
              Efficiency.coverage(caller, ctx.project.id)
 
     stale |> form("#efficiency-schedule") |> render_submit()
-    assert has_element?(stale, "#efficiency-error", "Another change updated this schedule")
+    assert has_element?(stale, "#efficiency-error", "Another change updated this project")
 
     first |> form("#efficiency-schedule") |> render_submit()
     render_async(first, 5_000)
-    assert has_element?(first, "#efficiency-schedule-status", "Paused")
-    assert has_element?(first, "#efficiency-schedule-toggle", "Enable recurring scans")
-    assert {:ok, %{schedule: %{enabled: false}}} = Efficiency.coverage(caller, ctx.project.id)
+    assert has_element?(first, "#efficiency-schedule-status", "On.")
+
+    assert {:ok, %{schedule: %{enabled: true}, scans: [_ | _]}} =
+             Efficiency.coverage(caller, ctx.project.id)
   end
 
   test "self readers cannot inspect project coverage or forge recurring scan changes", ctx do
@@ -553,38 +559,68 @@ defmodule IxwayWeb.EfficiencyLiveTest do
     assert has_element?(
              view,
              "#efficiency-error",
-             "Recurring scans require current project management authority"
+             "needs permission to configure this project"
            )
 
     assert {:ok, %{schedule: nil}} = Efficiency.coverage(caller, ctx.project.id)
     assert {:error, :forbidden} = Efficiency.coverage(Access.scope(ctx.user), ctx.project.id)
   end
 
-  test "an enabled schedule with revoked custodian access is shown as stopped", ctx do
+  test "detection outlives the grant of the person who turned it on", ctx do
     custodian = user_fixture(%{role: "member"})
 
     grant =
       Repo.insert!(%AccessGrant{
         user_id: custodian.id,
         project_id: ctx.project.id,
-        role: "project_admin",
-        people_read: true
+        role: "project_admin"
       })
 
+    path = ~p"/efficiency?project_id=#{ctx.project.id}"
+    {:ok, view, _html} = open_live(log_in_user(ctx.conn, custodian), path)
+    # Configuring a project does not open other people's findings or scans.
+    assert has_element?(view, "#efficiency-schedule-toggle")
+    assert has_element?(view, "#efficiency-scans-withheld")
+
     assert {:ok, _} =
-             Efficiency.configure_schedule(Access.scope(custodian), ctx.project.id,
-               enabled: true,
-               expected_revision: 0
-             )
+             Efficiency.configure_schedule(Access.scope(custodian), ctx.project.id, enabled: true)
 
     Repo.delete!(grant)
+    {:ok, view, _html} = open_live(log_in_user(ctx.conn, user_fixture()), path)
+    assert has_element?(view, "#efficiency-schedule-status", "On.")
+    assert has_element?(view, "#efficiency-schedule-toggle", "Turn off for this project")
+  end
+
+  test "the page says why a project is not analyzed", ctx do
     operator = user_fixture()
+    path = ~p"/efficiency?project_id=#{ctx.project.id}"
+    source = Ixway.SettingsFixtures.preserve_cached_settings(["efficiency.detection"])
+    {:ok, _} = Settings.put("efficiency.detection", "selected", nil, source)
+    {:ok, view, _html} = open_live(log_in_user(ctx.conn, operator), path)
 
-    {:ok, view, _html} =
-      open_live(log_in_user(ctx.conn, operator), ~p"/efficiency?project_id=#{ctx.project.id}")
+    assert has_element?(
+             view,
+             "#efficiency-schedule-status",
+             "only the projects somebody turns on"
+           )
 
-    assert has_element?(view, "#efficiency-schedule-status", "Stopped: authorization unavailable")
-    assert has_element?(view, "#efficiency-schedule-toggle", "Enable recurring scans")
+    assert has_element?(view, "#efficiency-schedule-toggle", "Turn on for this project")
+    assert has_element?(view, "#efficiency-scan[disabled]")
+
+    Repo.update!(Ecto.Changeset.change(Repo.reload!(ctx.project), privacy_mode: true))
+    view |> element("#efficiency-refresh") |> render_click()
+    render_async(view, 5_000)
+    assert has_element?(view, "#efficiency-schedule-status", "privacy mode")
+    refute has_element?(view, "#efficiency-schedule-toggle")
+  end
+
+  test "only organization-wide readers are told about shared patterns", ctx do
+    {:ok, owner, _html} = open_live(log_in_user(ctx.conn, user_fixture()), ~p"/efficiency")
+    assert has_element?(owner, "#efficiency-shared-empty")
+
+    {:ok, member, _html} = open_live(ctx.conn, ~p"/efficiency")
+    refute has_element?(member, "#efficiency-shared")
+    refute render(member) =~ "Shared across people"
   end
 
   test "full project analysts can read coverage without schedule management controls", ctx do

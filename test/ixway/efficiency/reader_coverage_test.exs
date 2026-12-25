@@ -10,11 +10,9 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
     %{scope: Scope.for_user(AccountsFixtures.user_fixture(%{role: "owner"}))}
   end
 
-  test "a four-request finding qualifies across one-request pages with deduplicated witnesses", %{
-    scope: scope
-  } do
+  test "a four-request finding qualifies across one-request pages with deduplicated witnesses" do
     f = EfficiencyFixtures.seed()
-    pages = pages(scope, f, request_limit: 1)
+    pages = pages(f, request_limit: 1)
     assert length(pages) == 4
     assert Enum.all?(pages, &(length(Replay.candidates(&1, &1.config)) == 1))
     assert Enum.map(pages, & &1.coverage["complete_requests_scanned"]) == [1, 1, 1, 1]
@@ -30,14 +28,14 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
       inc: [len: 1]
     )
 
-    [incomplete] = pages(scope, f, [])
+    [incomplete] = pages(f, [])
     assert MapSet.new(incomplete.rows, & &1.request_id) == MapSet.new(Enum.drop(f.ids, -1))
     assert Replay.candidates(incomplete, incomplete.config) == []
   end
 
-  test "hourly selection witnesses earlier requests across the hourly boundary", %{scope: scope} do
+  test "hourly selection witnesses earlier requests across the hourly boundary" do
     f = EfficiencyFixtures.seed()
-    [last] = pages(scope, f, selection_since: DateTime.add(f.since, 4))
+    [last] = pages(f, selection_since: DateTime.add(f.since, 4))
     assert last.coverage["eligible_requests_selected"] == 1
     assert last.coverage["page_positions"] == 1
     assert last.coverage["threshold_witness_positions"] == 3
@@ -45,10 +43,10 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
     assert candidate.metrics["distinct_input_requests"] == 4
   end
 
-  test "position continuation never skips the rest of a large inherited request", %{scope: scope} do
+  test "position continuation never skips the rest of a large inherited request" do
     f = EfficiencyFixtures.seed()
     add_result_positions(f, 3)
-    pages = pages(scope, f, position_limit: 1, request_limit: 2)
+    pages = pages(f, position_limit: 1, request_limit: 2)
     assert Enum.sum(Enum.map(pages, & &1.coverage["page_positions"])) == 7
     assert Enum.sum(Enum.map(pages, & &1.coverage["complete_requests_scanned"])) == 4
     assert length(footprint(pages)) == 7
@@ -56,25 +54,23 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
     assert Enum.all?(pages, &(length(Replay.candidates(&1, &1.config)) == 1))
   end
 
-  test "four positions in one request are still not four request witnesses", %{scope: scope} do
+  test "four positions in one request are still not four request witnesses" do
     f = EfficiencyFixtures.seed(requests: 1)
     add_result_positions(f, 3)
-    pages = pages(scope, f, request_limit: 1, position_limit: 1)
+    pages = pages(f, request_limit: 1, position_limit: 1)
     assert Enum.sum(Enum.map(pages, & &1.coverage["page_positions"])) == 4
     assert Enum.sum(Enum.map(pages, & &1.coverage["complete_requests_scanned"])) == 1
     assert Enum.all?(pages, &(Replay.candidates(&1, &1.config) == []))
   end
 
-  test "equal request timestamps use UUID ordering without dropping or repeating positions", %{
-    scope: scope
-  } do
+  test "equal request timestamps use UUID ordering without dropping or repeating positions" do
     f = EfficiencyFixtures.seed()
 
     Repo.update_all(from(r in RequestRecord, where: r.id in ^f.ids),
       set: [requested_at: DateTime.add(f.since, 1)]
     )
 
-    pages = pages(scope, f, request_limit: 1)
+    pages = pages(f, request_limit: 1)
     assert length(pages) == 4
     assert Enum.sum(Enum.map(pages, & &1.coverage["page_positions"])) == 4
     assert length(footprint(pages)) == 4
@@ -83,12 +79,10 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
   end
 
   @tag :regression
-  test "more than five hundred requests are fully covered without quadratic fixtures", %{
-    scope: scope
-  } do
+  test "more than five hundred requests are fully covered without quadratic fixtures" do
     f = EfficiencyFixtures.seed(since: DateTime.add(DateTime.utc_now(), -900))
     f = clone_inherited_requests(f, 501)
-    pages = pages(scope, f, request_limit: 100, position_limit: 100)
+    pages = pages(f, request_limit: 100, position_limit: 100)
     page_sizes = [100, 100, 100, 100, 100, 5]
     assert length(footprint(pages)) == 505
     assert Enum.map(pages, & &1.coverage["complete_requests_scanned"]) == page_sizes
@@ -96,9 +90,7 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
     assert Enum.map(pages, & &1.coverage["threshold_witness_positions"]) == [0, 4, 4, 4, 4, 4]
   end
 
-  test "group cap stops at the first omitted group, then continuation includes it", %{
-    scope: scope
-  } do
+  test "group cap stops at the first omitted group, then continuation includes it" do
     first = EfficiencyFixtures.seed(since: DateTime.add(DateTime.utc_now(), -120))
 
     second =
@@ -109,60 +101,56 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
       )
 
     f = %{first | until: second.until}
-    pages = pages(scope, f, witness_group_limit: 1)
+    pages = pages(f, witness_group_limit: 1)
     assert length(pages) == 2
     assert hd(pages).coverage["witness_group_limit_reached"]
     assert length(footprint(pages)) == 8
     assert Enum.sum(Enum.map(pages, & &1.coverage["complete_requests_scanned"])) == 8
   end
 
-  test "metadata cap returns a continuation, or a clear no-progress budget refusal", %{
-    scope: scope
-  } do
+  test "metadata cap returns a continuation, or a clear no-progress budget refusal" do
     f = EfficiencyFixtures.seed(requests: 8)
-    assert {:error, :insufficient_metadata_budget} = read(scope, f, metadata_byte_limit: 4096)
-    {:ok, full} = read(scope, f, [])
+    assert {:error, :insufficient_metadata_budget} = read(f, metadata_byte_limit: 4096)
+    {:ok, full} = read(f, [])
 
     budget =
       :erlang.external_size(%{full | rows: []}) + 2048 +
         6 * :erlang.external_size(hd(full.rows))
 
-    pages = pages(scope, f, metadata_byte_limit: budget)
+    pages = pages(f, metadata_byte_limit: budget)
     assert Enum.all?(pages, &(:erlang.external_size(&1) <= budget))
     assert length(footprint(pages)) == 8
     assert Enum.any?(pages, & &1.coverage["metadata_byte_limit_reached"])
   end
 
-  test "cursor rejects mismatched configuration or windows and malformed values", %{scope: scope} do
+  test "cursor rejects mismatched configuration or windows and malformed values" do
     f = EfficiencyFixtures.seed()
-    {:ok, first} = read(scope, f, request_limit: 1)
-    assert {:error, :invalid_cursor} = read(scope, f, cursor: first.next_cursor, request_limit: 2)
+    {:ok, first} = read(f, request_limit: 1)
+    assert {:error, :invalid_cursor} = read(f, cursor: first.next_cursor, request_limit: 2)
 
     assert {:error, :invalid_cursor} =
-             read(scope, %{f | until: DateTime.add(f.until, 1)},
+             read(%{f | until: DateTime.add(f.until, 1)},
                cursor: first.next_cursor,
                request_limit: 1
              )
 
-    assert {:error, :invalid_cursor} = read(scope, f, cursor: %{"binding" => false})
-    assert {:error, :invalid_selection_window} = read(scope, f, selection_since: "invalid")
+    assert {:error, :invalid_cursor} = read(f, cursor: %{"binding" => false})
+    assert {:error, :invalid_selection_window} = read(f, selection_since: "invalid")
   end
 
-  test "a fresh retained-window pass revisits late pairing, counts and reset-accretion", %{
-    scope: scope
-  } do
+  test "a fresh retained-window pass revisits late pairing, counts and reset-accretion" do
     f = EfficiencyFixtures.seed()
     call = Repo.one!(ToolCall)
     Repo.update!(Ecto.Changeset.change(call, result_message_id: nil))
 
     assert [] ==
-             pages(scope, f, request_limit: 1) |> Enum.flat_map(&Replay.candidates(&1, &1.config))
+             pages(f, request_limit: 1) |> Enum.flat_map(&Replay.candidates(&1, &1.config))
 
     Repo.update!(
       Ecto.Changeset.change(Repo.reload!(call), result_message_id: call.result_message_id)
     )
 
-    before = pages(scope, f, request_limit: 1)
+    before = pages(f, request_limit: 1)
     [candidate] = Replay.candidates(hd(before), hd(before).config)
 
     Repo.update_all(from(c in ContentBlock, where: c.block_type == "tool_result"),
@@ -172,28 +160,27 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
     session = Repo.get!(RequestRecord, hd(f.ids)).derived_session_id
     :ok = Accretion.reset(session)
     Enum.each(f.ids, fn id -> :ok = Derive.perform(%Oban.Job{args: %{"request_id" => id}}) end)
-    after_reset = pages(scope, f, request_limit: 1)
+    after_reset = pages(f, request_limit: 1)
     [rebuilt] = Replay.candidates(hd(after_reset), hd(after_reset).config)
     assert rebuilt.group_key == candidate.group_key
     assert rebuilt.metrics["local_token_occurrences"] == 400
     assert footprint(before) == footprint(after_reset)
   end
 
-  defp read(scope, f, opts),
+  defp read(f, opts),
     do:
       Reader.read(
-        scope,
         f.project.id,
         Keyword.merge([since: f.since, until: f.until, paged: true], opts)
       )
 
-  defp pages(scope, f, opts), do: pages(scope, f, opts, [], 0)
+  defp pages(f, opts), do: pages(f, opts, [], 0)
 
-  defp pages(_scope, _f, _opts, _pages, count) when count > 100,
+  defp pages(_f, _opts, _pages, count) when count > 100,
     do: flunk("cursor failed to make progress")
 
-  defp pages(scope, f, opts, pages, count) do
-    assert {:ok, snapshot} = read(scope, f, opts)
+  defp pages(f, opts, pages, count) do
+    assert {:ok, snapshot} = read(f, opts)
 
     if snapshot.exhausted do
       Enum.reverse([snapshot | pages])
@@ -201,7 +188,6 @@ defmodule Ixway.Efficiency.ReaderCoverageTest do
       refute snapshot.next_cursor == opts[:cursor]
 
       pages(
-        scope,
         f,
         Keyword.put(opts, :cursor, snapshot.next_cursor),
         [snapshot | pages],

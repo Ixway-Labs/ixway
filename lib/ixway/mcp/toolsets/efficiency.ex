@@ -10,13 +10,14 @@ defmodule Ixway.MCP.Toolsets.Efficiency do
     * `get_finding` — one recommendation with its occurrence summary and
       example metadata (`Ixway.Efficiency.issue/2`). No evidence content.
     * `get_improvement_prompt` — the metadata-only prompt
-      (`Ixway.Efficiency.PromptDelivery.preview/3`, which checks
-      `export_aggregate` and audits the export) plus its workflow steps and the
-      review-table instruction.
+      (`Ixway.Efficiency.PromptDelivery.preview/3`, which admits the holder's own
+      work, checks `export_aggregate` for everything else and audits the export)
+      plus its workflow steps and the review-table instruction.
 
-  `Ixway.Efficiency.Scope` decides disclosure (individual-level insight,
-  minimum group size, custody); this module only narrows the projects to the
-  token's limit. Unknown money stays null.
+  `Ixway.Efficiency.Scope` decides disclosure (custody, individual-level
+  insight, minimum group size); this module only narrows the projects to the
+  token's limit. Organization roll-ups (`Ixway.Efficiency.Rollup`) are not
+  served here. Unknown money stays null.
   """
   @behaviour Ixway.MCP.Toolset
 
@@ -368,8 +369,8 @@ defmodule Ixway.MCP.Toolsets.Efficiency do
 
   defp message(:forbidden),
     do:
-      "Your current access does not allow this. Improvement prompts for a finding also need " <>
-        "aggregate export on its project."
+      "Your current access does not allow this. Improvement prompts for a finding about " <>
+        "somebody else's or shared work also need aggregate export on its project."
 
   defp message(:invalid_limit), do: "limit must be an integer from 1 to 50"
   defp message(:invalid_target), do: "Name a finding, an example or a type."
@@ -389,8 +390,9 @@ defmodule Ixway.MCP.Toolsets.Efficiency do
           "dismissed, resolved); limit 1-50 (default 20). Each finding has its id, type id and " <>
           "version, catalog claim, review state and revision, verification state, first and " <>
           "last seen, bounded metrics with coverage, and avoidable_cost_usd and " <>
-          "verified_savings_usd, null when unknown (never zero). Individual findings appear " <>
-          "only where the installation discloses individual-level insight. No evidence content.",
+          "verified_savings_usd, null when unknown (never zero). Other people's findings " <>
+          "appear only where the installation discloses individual-level insight; your own " <>
+          "always do. No evidence content.",
       input_schema: %{
         "type" => "object",
         "properties" => %{
@@ -464,7 +466,8 @@ defmodule Ixway.MCP.Toolsets.Efficiency do
           "with workflow_steps for reviewing the change in this repository and harness. " <>
           "Before changing anything, show the person the review_table (file, current, " <>
           "proposed, why, expected effect with unknowns, rollback) and wait for approval. A " <>
-          "finding's prompt needs aggregate export on its project; the export is audited.",
+          "prompt about your own work needs nothing more; any other finding's prompt needs " <>
+          "aggregate export on its project. The export is audited.",
       input_schema: %{
         "type" => "object",
         "properties" => %{
@@ -484,7 +487,7 @@ defmodule Ixway.MCP.Toolsets.Efficiency do
         "required" => ["text", "workflow_steps", "review_table"]
       },
       grant_scope: :findings,
-      required_action: :export_aggregate,
+      required_action: :query_read,
       annotations: Support.annotations("Get an improvement prompt")
     }
   end

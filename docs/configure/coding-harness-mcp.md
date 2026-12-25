@@ -47,7 +47,10 @@ your current access. A token never carries more than you hold.
 | Settings, read-only (`admin:read`) | Read setup status and redacted configuration, explain routing, search this guide | `setup_status`, `get_settings`, `list_providers`, `list_models`, `list_projects`, `list_keys`, `explain_routing`, `list_routing_profiles`, `list_subscription_pools`, `list_judges`, `list_experiments`, `list_prices`, `recent_changes`, `search_docs` |
 | Settings, by plan (`admin:plan`) | Propose changes for you to approve, and ask you for a provider key | `list_operations`, `plan_changes`, `get_plan`, `list_plans`, `apply_plan`, `withdraw_plan`, `request_credential_entry`, `credential_entry_status` |
 
-Reads never return captured content, provider keys or other secrets.
+Reads never return captured content, provider keys or other secrets. An
+improvement prompt about your own work needs no extra permission. One about
+somebody else's or shared work also needs **Export aggregate** on its project.
+Every populated prompt is audited.
 
 A plan can change instance and gateway settings, projects and their models,
 providers and backends, prices, routing profiles and defaults, subscription

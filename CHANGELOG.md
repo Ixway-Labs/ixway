@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+- **Behaviour change: Ixway looks for efficiency findings on the organization's
+  behalf, and permissions decide who sees them:** a recurring scan used to run
+  with the access of the person who enabled it, so it stopped when they left,
+  and a minimum group size above 1 stopped detection and hid people's own
+  findings from them. See
+  [Efficiency detection](docs/configure/data-and-privacy.md#efficiency-detection)
+  and [the decision](docs/adr/architecture-decisions.md#adr-0304).
+  - **Efficiency detection** (`efficiency.detection`,
+    `IXWAY_EFFICIENCY_DETECTION`) is **Every project** on a new installation.
+    **An upgraded installation starts on Projects turned on**: projects with
+    recurring scans keep them and nothing else is analyzed until an owner
+    widens it. Scans that had already stopped do not restart. **Off** hides findings at once and deletes them with their
+    reviews and scan history.
+  - Keys and projects in privacy mode are no longer analyzed. Findings stored
+    for them are hidden at once and deleted by the daily cleanup.
+  - Everybody sees findings on their own personal keys, whatever **Show
+    individual people** and **Minimum visible group size** say. Findings on
+    shared service keys show to organization-wide readers.
+  - Owners, operators, leaders, finance and security admins who read the whole
+    organization see **Shared across people**: finding types common on one
+    harness, for at least five people, rounded and without names.
+  - Copying the improvement prompt for your own finding no longer needs
+    **Export aggregate**, on the page or through the harness tools.
+  - **Scan project** is now **Ask Ixway to scan now** and needs permission to
+    configure the project and a recent sign-in. Members can no longer start a
+    scan of their own requests; the hourly scan covers them.
+- **New findings in your own work show in the notification bell** for seven
+  days or until reviewed. The open-findings count on Personal › Overview now
+  covers the period you chose, as the page it links to does; it always counted
+  30 days while the page opened on 7.
+- **Your account export includes efficiency findings** on your personal keys
+  and the recommendations held for you.
+- **Efficiency scans cost much less:** the nightly pass no longer rereads the
+  whole retained window, a project without new requests is not scanned, and two
+  slow detection queries read far fewer rows.
 - **Behaviour change: item references without a `type` are stored state:**
   OpenAI lets an `item_reference` input item omit its `type` or send it as
   null, so `{"id": "msg_…"}` alone is a reference. Ixway recognised only the

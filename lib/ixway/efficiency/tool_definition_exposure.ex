@@ -132,19 +132,59 @@ defmodule Ixway.Efficiency.ToolDefinitionExposure do
   @impl Ixway.Efficiency.Method
   def witnesses(_base, [], _config, _since, _until), do: %{}
 
+  # A definition is usually sent on every turn, so its first requests are among
+  # the key's first requests: look there before reading the whole window. Only
+  # groups that fall short of the threshold there cost a full pass. The result
+  # is the same either way, the earliest requests of each group.
   def witnesses(base, rows, config, since, until) do
     groups = rows |> Enum.map(&witness_group/1) |> Enum.uniq()
-    hashes = groups |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+    found = base |> earliest(groups, since, until) |> first_requests(groups, config)
+    enough = config["min_input_requests"]
+    short = Enum.reject(groups, &(length(Map.get(found, &1, [])) >= enough))
+
+    base |> eligible(since, until) |> first_requests(short, config) |> then(&Map.merge(found, &1))
+  end
+
+  @earliest_requests 40
+
+  # Each key's first requests in the window, one bounded index probe per key.
+  defp earliest(base, groups, since, until) do
+    keys = groups |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+
+    probe =
+      base
+      |> eligible(since, until)
+      |> where([request: r], r.virtual_key_id == parent_as(:key).id)
+      |> order_by([request: r], asc: r.requested_at, asc: r.id)
+      |> limit(@earliest_requests)
+
+    from k in "virtual_keys",
+      as: :key,
+      inner_lateral_join: r in subquery(probe),
+      on: true,
+      where: k.id in type(^keys, {:array, :binary_id}),
+      select: r
+  end
+
+  defp eligible(base, since, until) do
+    base
+    |> where([request: r], r.requested_at >= ^since and r.requested_at < ^until)
+    |> where([request: r], r.request_class in ["main", "subagent"])
+    |> where([request: r], is_nil(r.shape_outcome) or r.shape_outcome != "shaped")
+    |> where([request: r], is_nil(r.egress_path) or r.egress_path == "passthrough")
+  end
+
+  defp first_requests(_requests, [], _config), do: %{}
+
+  defp first_requests(requests, groups, config) do
+    {keys, hashes} = Enum.unzip(groups)
     predicate = Enum.reduce(groups, dynamic(false), &group_predicate/2)
 
     query =
-      rows_query(base, config, fn exposures ->
+      rows_query(requests, config, fn exposures ->
         exposures
-        |> where([content: c], c.hash in ^hashes)
-        |> where([exposure: r], r.requested_at >= ^since and r.requested_at < ^until)
-        |> where([exposure: r], r.request_class in ["main", "subagent"])
-        |> where([exposure: r], is_nil(r.shape_outcome) or r.shape_outcome != "shaped")
-        |> where([exposure: r], is_nil(r.egress_path) or r.egress_path == "passthrough")
+        |> where([exposure: r], r.virtual_key_id in type(^Enum.uniq(keys), {:array, :binary_id}))
+        |> where([content: c], c.hash in ^Enum.uniq(hashes))
         |> exclude(:order_by)
       end)
 

@@ -12,9 +12,10 @@ defmodule IxwayWeb.EfficiencyLive do
   import IxwayWeb.ClipboardComponents, only: [copy_block: 1]
 
   import IxwayWeb.EfficiencyLive.Details
+  import IxwayWeb.EfficiencyLive.Organization
 
-  alias Ixway.{Efficiency, Workspace}
-  alias Ixway.Efficiency.Method
+  alias Ixway.{Access, Efficiency, Workspace}
+  alias Ixway.Efficiency.{Method, Rollup}
   alias Ixway.Query.Filter
 
   alias IxwayWeb.{AccessPolicy, Drill, Filters, FindingsOverview, ScopeLine, TimeText}
@@ -56,6 +57,8 @@ defmodule IxwayWeb.EfficiencyLive do
        read_at: nil,
        overview: nil,
        coverage: nil,
+       rollup: nil,
+       can_scan?: Access.projects(socket.assigns.current_scope, :project_configure) != [],
        coverage_unavailable: false,
        scans_count: 0,
        schedule_form: to_form(%{}, as: "schedule"),
@@ -166,15 +169,13 @@ defmodule IxwayWeb.EfficiencyLive do
         {:noreply,
          socket
          |> load(socket.assigns.filter_form.params)
-         |> put_flash(:info, "Background scan queued. Refresh to follow its progress.")}
-
-      {:error, _reason} ->
-        {:noreply,
-         assign(
-           socket,
-           :error,
-           "Select an authorized project and sign in again if needed to scan."
+         |> put_flash(
+           :info,
+           "Scan queued. New findings appear here for the people allowed to see them."
          )}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, :error, scan_error(reason))}
     end
   end
 
@@ -189,8 +190,8 @@ defmodule IxwayWeb.EfficiencyLive do
       {:ok, _schedule} ->
         message =
           if enabled == "true",
-            do: "Recurring scans enabled. Initial backfill queued.",
-            else: "Recurring scans paused."
+            do: "Efficiency detection is on for this project. The first scan is queued.",
+            else: "Efficiency detection is off for this project."
 
         {:noreply, socket |> load(socket.assigns.filter_form.params) |> put_flash(:info, message)}
 
@@ -199,7 +200,7 @@ defmodule IxwayWeb.EfficiencyLive do
          assign(
            socket,
            :error,
-           "Another change updated this schedule. Refresh before submitting again."
+           "Another change updated this project. Refresh before submitting again."
          )}
 
       {:error, _} ->
@@ -207,7 +208,7 @@ defmodule IxwayWeb.EfficiencyLive do
          assign(
            socket,
            :error,
-           "Recurring scans require current project management authority, full project visibility and recent authentication."
+           "Turning detection on or off needs permission to configure this project and a recent sign-in."
          )}
     end
   end
@@ -314,6 +315,16 @@ defmodule IxwayWeb.EfficiencyLive do
       {:noreply,
        assign(socket, :error, "This form could not be submitted. Reload and try again.")}
 
+  defp scan_error(:detection_off),
+    do: "Efficiency detection is off for this project, so there is nothing to scan."
+
+  defp scan_error(:busy),
+    do: "Ixway is still deleting earlier findings. Try again in a few minutes."
+
+  defp scan_error(_reason),
+    do:
+      "Asking for a scan needs one selected project, permission to configure it and a recent sign-in."
+
   # The reads run in a task so the page frame, filters and heading render at
   # once. A newer `start_async(:read, …)` replaces the current ref and
   # LiveView drops a result whose ref is stale, so an earlier request cannot
@@ -400,10 +411,19 @@ defmodule IxwayWeb.EfficiencyLive do
         people = Efficiency.people(scope, project_id: opts[:project_id])
 
         {:list, {:ok, findings}, project_coverage(scope, single_project(project_id)), overview,
-         people}
+         people, rollup(scope)}
 
       {:error, _} = error ->
-        {:list, error, nil, nil, []}
+        {:list, error, nil, nil, [], nil}
+    end
+  end
+
+  # Nil for everybody who does not read the whole organization, so the page
+  # does not mention what they cannot see.
+  defp rollup(scope) do
+    case Rollup.read(scope) do
+      {:ok, rollup} -> rollup
+      {:error, :forbidden} -> nil
     end
   end
 
@@ -489,12 +509,13 @@ defmodule IxwayWeb.EfficiencyLive do
     )
   end
 
-  defp apply_read(socket, {:list, {:ok, findings}, coverage, overview, people}) do
+  defp apply_read(socket, {:list, {:ok, findings}, coverage, overview, people, rollup}) do
     socket
     |> assign(
       overview: overview,
       overview_admitted: FindingsOverview.admitted(socket.assigns.current_scope, overview),
       people: people,
+      rollup: rollup,
       detail: nil,
       issue_detail: nil,
       evidence: nil,
@@ -599,7 +620,6 @@ defmodule IxwayWeb.EfficiencyLive do
 
   defp apply_coverage(socket, {:ok, coverage}) do
     schedule = coverage.schedule
-    active = schedule_active?(schedule)
     expected = if schedule, do: schedule.revision, else: 0
 
     socket
@@ -610,7 +630,8 @@ defmodule IxwayWeb.EfficiencyLive do
     )
     |> assign(
       :schedule_form,
-      to_form(%{"enabled" => to_string(not active), "expected_revision" => expected},
+      to_form(
+        %{"enabled" => to_string(coverage.detection != :on), "expected_revision" => expected},
         as: "schedule"
       )
     )
@@ -623,20 +644,6 @@ defmodule IxwayWeb.EfficiencyLive do
     |> stream(:scans, [], reset: true)
   end
 
-  defp schedule_active?(nil), do: false
-  defp schedule_active?(schedule), do: schedule.enabled and schedule.authorized
-
-  defp schedule_state(nil), do: "Not enabled"
-  defp schedule_state(%{enabled: false}), do: "Paused"
-  defp schedule_state(%{authorized: false}), do: "Stopped: authorization unavailable"
-  defp schedule_state(_schedule), do: "Enabled"
-
-  defp scan_state(%{status: status, last_error: error})
-       when status in ["pending", "running"] and not is_nil(error),
-       do: "incomplete: last attempt failed"
-
-  defp scan_state(scan), do: state(scan.status)
-
   defp unavailable(socket) do
     socket
     |> assign(
@@ -647,7 +654,10 @@ defmodule IxwayWeb.EfficiencyLive do
       prompt_preview: nil,
       error: "This finding or project is unavailable with your current access.",
       findings_count: 0,
+      overview: nil,
+      people: [],
       coverage: nil,
+      rollup: nil,
       coverage_unavailable: false,
       scans_count: 0
     )
@@ -748,8 +758,8 @@ defmodule IxwayWeb.EfficiencyLive do
         >
           <:info label="About efficiency findings">
             Large tool results, tool definitions and retried calls worth reviewing. Experimental
-            leads: repeated exposure alone does not establish waste or recoverable savings.
-            Everything here is within your access.
+            leads: repeated exposure alone does not establish waste or recoverable savings. Ixway
+            looks for them across the organization; you see the ones your access allows.
           </:info>
         </.page_heading>
         <p
@@ -870,13 +880,15 @@ defmodule IxwayWeb.EfficiencyLive do
             />
             <button id="efficiency-refresh" type="button" phx-click="refresh" class="btn btn-sm">Refresh</button>
             <button
+              :if={@can_scan?}
               id="efficiency-scan"
               type="button"
               phx-click="scan"
-              disabled={is_nil(single_project(@filter_form.params["project_id"]))}
+              disabled={not scannable?(@coverage)}
+              title={if not scannable?(@coverage), do: "Select one project with detection on"}
               class="btn btn-sm btn-primary"
-              phx-disable-with="Queuing…"
-            >Scan project</button>
+              phx-disable-with="Asking…"
+            >Ask Ixway to scan now</button>
           </.form>
           <div :if={@loading?} id="efficiency-loading" class="space-y-2" role="status">
             <span class="sr-only">Loading…</span>
@@ -889,7 +901,7 @@ defmodule IxwayWeb.EfficiencyLive do
             id="efficiency-coverage-withheld"
             class="text-sm text-base-content/60"
           >
-            Project-wide scan coverage requires full project visibility. Your findings remain limited to your current access.
+            People who configure this project decide whether Ixway analyzes it.
           </p>
           <.empty_state
             :if={@findings_count == 0 and not @loading?}
@@ -919,7 +931,7 @@ defmodule IxwayWeb.EfficiencyLive do
               <caption class="px-4 py-3 text-left text-xs text-base-content/60">
                 Showing up to 50 finding groups within your access.
                 <.info label="About these findings">
-                  Token exposure estimates the stored representation locally. Groups collect related evidence. Attribution estimates each result’s share of recorded input cost. Avoidable spend and savings remain unknown. Background scans page through a fixed window of up to 30 retained days under current policy.
+                  Token exposure estimates the stored representation locally. Groups collect related evidence. Attribution estimates each result’s share of recorded input cost. Avoidable spend and savings remain unknown. Ixway scans up to 30 retained days in the background.
                 </.info>
               </caption>
               <thead>
@@ -1002,108 +1014,18 @@ defmodule IxwayWeb.EfficiencyLive do
               </tbody>
             </table>
           </div>
-          <details
+          <.project_detection
             :if={not @loading? && @coverage}
-            id="efficiency-project-coverage"
-            class="rounded-box border border-base-300 bg-base-100 p-5 space-y-4"
-          >
-            <summary class="cursor-pointer font-semibold">Project scans and schedule</summary>
-            <div class="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 class="font-semibold">Project scan coverage</h2>
-                <p id="efficiency-schedule-status" class="mt-1 text-sm">
-                  Recurring scans: {schedule_state(@coverage.schedule)}
-                </p>
-              </div>
-              <.form
-                :if={@coverage.can_manage}
-                for={@schedule_form}
-                id="efficiency-schedule"
-                phx-submit="schedule"
-              >
-                <.input field={@schedule_form[:enabled]} type="hidden" />
-                <.input field={@schedule_form[:expected_revision]} type="hidden" />
-                <button
-                  id="efficiency-schedule-toggle"
-                  class="btn btn-sm"
-                  phx-disable-with="Saving…"
-                >{if schedule_active?(@coverage.schedule),
-                  do: "Pause recurring scans",
-                  else: "Enable recurring scans"}</button>
-              </.form>
-            </div>
-            <p class="text-sm text-base-content/70">
-              Incremental hourly, full nightly.
-              <.info label="About recurring scans">
-                When enabled, incremental scans run hourly at :07 UTC and full refreshes nightly at 02:17 UTC. Enabling queues an initial backfill. Scans stop when the authorizing account loses the required access or the project is archived.
-              </.info>
-            </p>
-            <dl :if={@coverage.schedule} class="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt class="text-base-content/60">Incremental coverage through</dt><dd>
-                  {stamp_at(@coverage.schedule.last_incremental_end)}
-                </dd>
-              </div>
-              <div>
-                <dt class="text-base-content/60">Last full refresh</dt><dd>
-                  {stamp_at(@coverage.schedule.last_refresh_at)}
-                </dd>
-              </div>
-            </dl>
-            <p class="text-xs text-base-content/60">
-              Latest 10 scans.
-              <.info label="About scan completion">
-                Use Refresh to update scan status. Completion means the selected retained window was traversed. It does not certify an absence of inefficiency or that unavailable history was inspected.
-              </.info>
-            </p>
-            <p
-              :if={@scans_count == 0}
-              id="efficiency-scans-empty"
-              class="text-sm text-base-content/60"
-            >
-              No scan history is available for this project.
-            </p>
-            <div id="efficiency-scans" phx-update="stream" class="space-y-3">
-              <article
-                :for={{dom_id, scan} <- @streams.scans}
-                id={dom_id}
-                class="rounded-box border border-base-300 p-3 text-sm"
-              >
-                <div class="flex justify-between gap-2">
-                  <h3 class="font-medium">{state(scan.mode)} scan</h3><span class="badge badge-outline">{scan_state(
-                    scan
-                  )}</span>
-                </div>
-                <p class="mt-2">
-                  {delimit(scan.pages)} pages · {delimit(scan.requests)} selected requests · {delimit(
-                    scan.positions
-                  )} selected input positions
-                </p>
-                <p class="mt-1 text-xs text-base-content/60">
-                  Fixed window: {stamp_at(scan.window_start)} to {stamp_at(scan.window_end)}. Requested selection starts {stamp_at(
-                    scan.selection_start
-                  )}.
-                </p>
-                <p :if={scan.coverage["read_policy_window_clipped"]} class="mt-2 text-warning">
-                  Read policy narrowed the eligible history in this scan.
-                </p>
-                <p :if={map_size(scan.coverage) > 0} class="mt-1 text-xs text-base-content/60">
-                  Last page evidence: {display(scan.coverage["requests_without_derived_identity"])} requests without reconstructed identity; {display(
-                    scan.coverage["requests_excluded_transformed"]
-                  )} transformed requests excluded; {display(
-                    scan.coverage["requests_with_unknown_transport"]
-                  )} with unknown transport.
-                </p>
-                <p :if={scan.coverage["retention_coverage"]} class="mt-1 text-xs text-base-content/60">
-                  {scan.coverage["retention_coverage"]}
-                </p>
-                <p :if={scan.completed_at} class="mt-1 text-xs text-base-content/60">
-                  Completed {stamp_at(scan.completed_at)}.
-                </p>
-                <p :if={scan.last_error} class="mt-2 text-warning">{scan.last_error}</p>
-              </article>
-            </div>
-          </details>
+            coverage={@coverage}
+            form={@schedule_form}
+            scans={@streams.scans}
+            scans_count={@scans_count}
+          />
+          <.shared_patterns
+            :if={not @loading? and @rollup != nil}
+            rollup={@rollup}
+            type_labels={@type_labels}
+          />
         </section>
 
         <section

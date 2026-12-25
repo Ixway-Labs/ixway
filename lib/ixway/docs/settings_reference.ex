@@ -39,6 +39,8 @@ defmodule Ixway.Docs.SettingsReference do
       "The model Ask calls through this gateway; unset resolves Ask off. Needs an active role: ask key.",
     "ask.result_row_cap" =>
       "The most rows a tool result carries to the model; a cut result says truncated.",
+    "efficiency.detection" =>
+      "Which projects Ixway analyzes for efficiency findings: all active projects, only the selected ones, or off. Off deletes stored findings, recommendations and scan history.",
     "execution.export_bearer_secret" =>
       "The name of an encrypted credential in the secrets vault; never the plaintext value.",
     "execution.export_endpoint" =>

@@ -1,60 +1,59 @@
 defmodule Ixway.Efficiency.Reader do
   @moduledoc """
-  Authorized metadata-only snapshots for one type's method (`:type_id`,
+  Metadata-only snapshots of a project's traffic for detection, using one type's method (`:type_id`,
   replay by default); this module also holds replay's row query. Request, position, window and SQL
   execution caps are hard bounds; a limited snapshot explicitly reports partial
   coverage. Input reconstruction is the ADR-0146 view, never physical suffixes.
   Labels are attached references only. Content, previews and narrative text are
   deliberately absent, including when a block's payload has been forgotten.
+
+  `Ixway.Efficiency.Detection` decides whether a project is read at all. A
+  snapshot covers the whole project, so it is for detection only and never
+  shown to a person; what a reader sees comes from `Ixway.Efficiency.Scope`.
+
   Scheduled scans use `paged: true`: an earliest-first keyset cursor covers the
   fixed window without dropping positions at caps. A page carries separately
   counted threshold witnesses from across that window, so a four-request finding
   can qualify even when the page selects only one request. An hourly
   `selection_since` narrows traversal, never its threshold evidence window.
-  Nightly scans restart the retained window to revisit late derivation.
+  A nightly refresh restarts from the earliest late-derived request.
 
   The original unpaged API remains a bounded newest-first diagnostic snapshot;
   it never claims to have covered the requested window.
   """
 
   import Ecto.Query
-  alias Ixway.Efficiency.{Method, Replay, Scope}
+  alias Ixway.Efficiency.{Detection, Method, Replay}
   alias Ixway.Efficiency.Reader.Page
   alias Ixway.Observe.{ContentBlock, ToolCall}
   alias Ixway.Observe.Extract.{CallInsight, LabeledCall}
-  alias Ixway.Query.Scope, as: QueryScope
   alias Ixway.Repo
 
-  @doc "Read one bounded window, refreshing caller authority before and after selection."
-  @spec read(QueryScope.t(), Ecto.UUID.t(), keyword()) :: {:ok, map()} | {:error, term()}
-  def read(scope, project_id, opts \\ []) do
-    scope = QueryScope.refresh(scope)
-
-    with true <- Scope.allowed?(scope, project_id),
+  @doc "Read one bounded window, checking that detection may run before and after selection."
+  @spec read(project_id :: Ecto.UUID.t(), opts :: keyword()) :: {:ok, map()} | {:error, term()}
+  def read(project_id, opts \\ []) do
+    with true <- Detection.active?(project_id),
          {:ok, config, since, until} <- configuration(opts) do
-      result = read_transaction(scope, project_id, config, since, until, opts)
-
-      if Scope.allowed?(QueryScope.refresh(scope), project_id) and QueryScope.current?(scope),
-        do: result,
-        else: {:error, :forbidden}
+      result = read_transaction(project_id, config, since, until, opts)
+      if Detection.active?(project_id), do: result, else: {:error, :forbidden}
     else
       false -> {:error, :forbidden}
       error -> error
     end
   end
 
-  defp read_transaction(scope, project_id, config, since, until, opts) do
+  defp read_transaction(project_id, config, since, until, opts) do
     Repo.transaction(fn ->
       if Keyword.get(opts, :paged, false),
-        do: Page.read(scope, project_id, config, since, until, opts),
-        else: snapshot(scope, project_id, config, since, until)
+        do: Page.read(project_id, config, since, until, opts),
+        else: snapshot(project_id, config, since, until)
     end)
   end
 
-  defp snapshot(scope, project_id, config, since, until) do
+  defp snapshot(project_id, config, since, until) do
     Repo.query!("SET LOCAL statement_timeout = '15000ms'")
     Repo.query!("SET LOCAL lock_timeout = '1000ms'")
-    base = Scope.requests(scope, project_id)
+    base = Detection.requests(project_id)
     limit = config["request_limit"]
 
     requests =
@@ -108,7 +107,7 @@ defmodule Ixway.Efficiency.Reader do
         "partial" =>
           length(requests) > limit or (kind == :input_position and length(rows) > position_limit),
         "population" =>
-          "authorized main/subagent requests; complete reconstructed inputs; paired results",
+          "analyzed main/subagent requests; complete reconstructed inputs; paired results",
         "scope" =>
           "bounded window only; missing custody excluded; no organization prevalence claim",
         "left_censored" => true,

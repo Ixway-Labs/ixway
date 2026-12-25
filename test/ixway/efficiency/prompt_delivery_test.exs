@@ -79,26 +79,50 @@ defmodule Ixway.Efficiency.PromptDeliveryTest do
            ) == 2
   end
 
-  test "readable personal findings require a separate current export grant", ctx do
+  test "a person's own filled-in prompt needs no export grant and has its own audit action",
+       ctx do
     project = EfficiencyFixtures.seed().project
     user = user_fixture(%{role: "member", people_read: false, content_read: false})
-
-    grant =
-      Repo.insert!(%AccessGrant{user_id: user.id, project_id: project.id, role: "member"})
-
+    Repo.insert!(%AccessGrant{user_id: user.id, project_id: project.id, role: "member"})
     caller = Access.scope(user)
     f = EfficiencyFixtures.seed(project: project, caller: caller)
     finding = analyze(ctx.owner, f)
-    assert {:ok, _} = Efficiency.issue(caller, finding.issue_id)
 
     for {kind, id} <- [issue: finding.issue_id, finding: finding.id] do
-      assert {:error, :forbidden} = Efficiency.improvement_prompt(caller, kind, id)
+      assert {:ok, prompt} = Efficiency.improvement_prompt(caller, kind, id)
+      assert prompt.context_kind == kind
     end
 
-    grant = grant |> Ecto.Changeset.change(export_aggregate: true) |> Repo.update!()
-    assert {:ok, _} = Efficiency.improvement_prompt(caller, :issue, finding.issue_id)
-    grant |> Ecto.Changeset.change(export_aggregate: false) |> Repo.update!()
-    assert {:error, :forbidden} = Efficiency.improvement_prompt(caller, :issue, finding.issue_id)
+    assert [%{outcome: "allowed"}, %{outcome: "allowed"}] = audits(user, "efficiency_self_export")
+    assert audits(user, "export_aggregate") == []
+  end
+
+  test "reading somebody else's finding still does not allow exporting it", ctx do
+    project = EfficiencyFixtures.seed().project
+    colleague = user_fixture(%{role: "member"})
+    Repo.insert!(%AccessGrant{user_id: colleague.id, project_id: project.id, role: "member"})
+    f = EfficiencyFixtures.seed(project: project, caller: Access.scope(colleague))
+    finding = analyze(ctx.owner, f)
+
+    # An organization owner without the bit reads everything, their own included.
+    reader =
+      Access.scope(user_fixture(%{role: "owner", people_read: true, export_aggregate: false}))
+
+    own = EfficiencyFixtures.seed(project: project, caller: reader)
+    own_finding = analyze(ctx.owner, own)
+    assert {:ok, _} = Efficiency.issue(reader, finding.issue_id)
+
+    for {kind, id} <- [issue: finding.issue_id, finding: finding.id] do
+      assert {:error, :forbidden} = Efficiency.improvement_prompt(reader, kind, id)
+    end
+
+    assert [%{outcome: "denied"}, %{outcome: "denied"}] = audits(reader.user, "export_aggregate")
+    assert {:ok, _} = Efficiency.improvement_prompt(reader, :issue, own_finding.issue_id)
+    assert {:ok, _} = Efficiency.improvement_prompt(reader, :finding, own_finding.id)
+  end
+
+  defp audits(user, action) do
+    Repo.all(from a in AccessAudit, where: a.actor_id == ^user.id and a.action == ^action)
   end
 
   test "export permission cannot grant cross-project access and stale callers lose access", ctx do
@@ -167,7 +191,16 @@ defmodule Ixway.Efficiency.PromptDeliveryTest do
 
   defp analyze(caller, f) do
     {:ok, _} = Efficiency.analyze(caller, f.project.id, since: f.since, until: f.until)
-    {:ok, [finding | _]} = Efficiency.list(caller, project_id: f.project.id)
-    finding
+    {:ok, findings} = Efficiency.list(caller, project_id: f.project.id)
+    ids = Enum.map(findings, & &1.id)
+
+    id =
+      Repo.one!(
+        from row in Ixway.Efficiency.Finding,
+          where: row.id in ^ids and row.virtual_key_id == ^f.key.id,
+          select: row.id
+      )
+
+    Enum.find(findings, &(&1.id == id))
   end
 end

@@ -1,26 +1,30 @@
 defmodule Ixway.Efficiency.Reader.Page do
   @moduledoc """
-  Resumable earliest-first coverage of a fixed authorized window. Threshold
+  Resumable earliest-first coverage of a fixed window. Threshold
   witnesses cross page and hourly selection boundaries, while the position
   cursor advances only over page evidence actually included in the snapshot.
   A request-kind method (`Method.occurrence_kind/1`) pages and budgets by
   request: it never consumes the position limit or the combined-position budget,
   and a partial page ends on a whole request so its cursor is a request cursor.
-  A cap never means an omitted population was scanned. A fresh nightly cursor
-  revisits late derivation, reingest and enrichment in the retained window.
+  A cap never means an omitted population was scanned. A nightly refresh cursor
+  revisits requests derived late or again inside the retained window.
   """
   import Ecto.Query
-  alias Ixway.Efficiency.{Method, Replay, Scope}
+  alias Ixway.Efficiency.{Detection, Method, Replay}
   alias Ixway.Efficiency.Reader.{Cursor, Witnesses}
-  alias Ixway.Query.ReadPolicy
   alias Ixway.Repo
 
   # `opts[:method]` names a method outside the registry; only tests use it, to
   # exercise a kind no registered type has yet.
-  @doc "Reads the next bounded page of positions and evidence for an authorized scan window."
-  @spec read(Ixway.Query.Scope.t(), String.t(), map(), DateTime.t(), DateTime.t(), keyword()) ::
-          map()
-  def read(scope, project_id, config, since, until, opts) do
+  @doc "Reads the next bounded page of positions and evidence for a scan window."
+  @spec read(
+          project_id :: String.t(),
+          config :: map(),
+          since :: DateTime.t(),
+          until :: DateTime.t(),
+          opts :: keyword()
+        ) :: map()
+  def read(project_id, config, since, until, opts) do
     selection_since = Keyword.get(opts, :selection_since, since)
 
     unless valid_selection?(selection_since, since, until),
@@ -37,7 +41,7 @@ defmodule Ixway.Efficiency.Reader.Page do
 
     Repo.query!("SET LOCAL statement_timeout = '15000ms'")
     Repo.query!("SET LOCAL lock_timeout = '1000ms'")
-    base = Scope.requests(scope, project_id)
+    base = Detection.requests(project_id)
     window = where(base, [request: r], r.requested_at >= ^since and r.requested_at < ^until)
     window = where(window, [request: r], r.request_class in ["main", "subagent"])
     requests = requests(window, selection_since, cursor, config)
@@ -55,15 +59,6 @@ defmodule Ixway.Efficiency.Reader.Page do
 
     snapshot =
       envelope(method, project_id, config, since, until, selected, supported, selection_since)
-
-    policy = scope.read_policy || ReadPolicy.current()
-    floor = DateTime.add(DateTime.utc_now(), -policy["query.max_window_days"], :day)
-
-    snapshot =
-      put_in(
-        snapshot.coverage["read_policy_window_clipped"],
-        DateTime.compare(since, floor) == :lt
-      )
 
     packed = pack(method, kind, snapshot, grouped, witnesses, config["metadata_byte_limit"])
     finish(kind, snapshot, requests, selected, raw, grouped, packed, binding)
@@ -141,7 +136,7 @@ defmodule Ixway.Efficiency.Reader.Page do
         "requests_without_derived_identity" =>
           Enum.count(selected, &(is_nil(&1.derived_session_id) or is_nil(&1.derived_agent_id))),
         "population" =>
-          "authorized main/subagent requests; complete reconstructed inputs; paired results",
+          "analyzed main/subagent requests; complete reconstructed inputs; paired results",
         "left_censored" => true,
         "right_censored" => true,
         "retention_coverage" =>

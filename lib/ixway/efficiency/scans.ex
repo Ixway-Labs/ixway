@@ -1,72 +1,58 @@
 defmodule Ixway.Efficiency.Scans do
   @moduledoc """
-  Resumable, off-path scans with explicit recurring authority (ADR-0202).
+  Resumable, off-path scans that Ixway runs for the organization (ADR-0304).
 
-  Manual work retains its initiating session. Recurring work uses a separately
-  opted-in human custodian, refreshed without a browser session on every page and
-  import. Losing project administration, disclosure or account access stops work.
-  No service credential is minted and no universal read scope is used.
+  `Ixway.Efficiency.Detection` decides which projects are analyzed. No person's
+  grants are borrowed: a scan reads the whole project's metadata, writes only
+  findings, and every later read checks its own reader. A person can turn a
+  project on or off and ask for a scan now; both need a recent sign-in and
+  permission to configure the project.
 
   Reads happen outside the authority lock. Evidence, checkpoint revision and the
-  next Oban job commit together under that lock and a scan row lock. Replayed jobs
-  cannot advance another worker's checkpoint. Hourly dispatch also recovers an
-  unfinished traversal after exhausted job retries. Nightly traversal revisits
-  all retained requests, including ones derived behind an earlier cursor.
+  next Oban job commit together under a shared lock and a scan row lock, after
+  detection is checked again. Replayed jobs cannot advance another worker's
+  checkpoint. A page without findings advances its checkpoint and writes no run
+  or audit entry.
 
   Each scan runs one registered type's method, recorded in its options (scans
-  without a `type_id` predate other types and run replay). A schedule runs one
-  scan per registered type and mode. Each successful method resumes from its
-  own window end. The schedule displays the furthest completed incremental
-  window. Blocked methods can recover their missing coverage at nightly refresh.
+  without a `type_id` predate other types and run replay).
+  `Ixway.Efficiency.Dispatch` decides when recurring scans start.
   """
   require Logger
   import Ecto.Query
   alias Ixway.{Access, Commands, Repo}
-  alias Ixway.Accounts.Scope, as: AccountScope
-  alias Ixway.Efficiency.{Method, Reader, Scan, Schedule, Scope, Store, Worker}
+  alias Ixway.Efficiency.{Detection, Method, Purge, Reader, Scan, Schedule, Scope, Store, Worker}
   alias Ixway.Query.Scope, as: QueryScope
 
   @active ~w(pending running)
+  @window_days 30
   @option_keys ~w(request_limit position_limit metadata_byte_limit witness_group_limit)a
+  @scan_fields ~w(id mode status pages requests positions window_start window_end selection_start completed_at last_error coverage)a
 
-  @doc "Reports scan progress and coverage gaps for a project the caller can inspect."
+  @doc """
+  Whether the project is analyzed, for people who may configure it, with scan
+  progress for readers who may see every person's findings in the project. A
+  private project, and every project while the organization has detection off,
+  reports its state alone: earlier scans would describe hidden traffic.
+  """
   @spec coverage(term(), String.t()) :: {:ok, map()} | {:error, atom()}
   def coverage(caller, project_id) do
     scope = Scope.for_caller(caller, project_id)
+    full = Scope.people?(scope, project_id)
 
-    if full_scope?(scope, project_id) do
-      schedule = Repo.get_by(Schedule, project_id: project_id)
-      cutoff = DateTime.add(DateTime.utc_now(), -30, :day)
+    configurable = configurable?(caller, project_id)
 
-      scans =
-        Repo.all(
-          from s in Scan,
-            where: s.project_id == ^project_id and s.window_end >= ^cutoff,
-            order_by: [desc: s.inserted_at, desc: s.id],
-            limit: 10
-        )
+    if full or configurable do
+      state = Detection.state(project_id)
+      shown = state in [:on, :project_off, :not_selected]
 
       result = %{
-        schedule: schedule_status(schedule),
-        scans:
-          Enum.map(
-            scans,
-            &Map.take(&1, [
-              :id,
-              :mode,
-              :status,
-              :pages,
-              :requests,
-              :positions,
-              :window_start,
-              :window_end,
-              :selection_start,
-              :completed_at,
-              :last_error,
-              :coverage
-            ])
-          ),
-        can_manage: manager?(caller, project_id, true)
+        detection: state,
+        schedule: if(shown, do: schedule_status(Repo.get_by(Schedule, project_id: project_id))),
+        scans: if(full and shown, do: recent_scans(project_id), else: []),
+        progress_visible: full and shown,
+        configurable: configurable,
+        can_manage: manager?(caller, project_id)
       }
 
       if QueryScope.current?(scope), do: {:ok, result}, else: {:error, :forbidden}
@@ -75,7 +61,19 @@ defmodule Ixway.Efficiency.Scans do
     end
   end
 
-  @doc "Updates recurring scan authority and settings for a project."
+  defp recent_scans(project_id) do
+    cutoff = DateTime.add(DateTime.utc_now(), -@window_days, :day)
+
+    Repo.all(
+      from s in Scan,
+        where: s.project_id == ^project_id and s.window_end >= ^cutoff,
+        order_by: [desc: s.inserted_at, desc: s.id],
+        limit: 10
+    )
+    |> Enum.map(&Map.take(&1, @scan_fields))
+  end
+
+  @doc "Turns detection on or off for one project, under the organization's setting."
   @spec configure(term(), String.t(), keyword()) :: {:ok, map()} | {:error, atom()}
   def configure(caller, project_id, opts) do
     enabled = Keyword.get(opts, :enabled)
@@ -84,8 +82,8 @@ defmodule Ixway.Efficiency.Scans do
     if is_boolean(enabled) and is_integer(revision) do
       Commands.run(
         caller,
-        &manager?(&1, project_id, true),
-        fn -> configure_checked(caller, project_id, enabled, revision) end,
+        &manager?(&1, project_id),
+        fn -> configure_checked(project_id, enabled, revision) end,
         fn -> {:error, :forbidden} end,
         %{action: :efficiency_schedule, project_id: project_id}
       )
@@ -94,39 +92,7 @@ defmodule Ixway.Efficiency.Scans do
     end
   end
 
-  @doc "Trusted deployment maintenance only: provision explicitly selected human custody without borrowing a browser session."
-  @spec configure_for_custodian(term(), String.t(), String.t(), keyword()) ::
-          {:ok, map()} | {:error, atom()}
-  def configure_for_custodian(
-        %AccountScope{actor_type: :system, role: "deployment_operator"} = operator,
-        custodian_id,
-        project_id,
-        opts
-      ) do
-    enabled = Keyword.get(opts, :enabled)
-    revision = Keyword.get(opts, :expected_revision, 0)
-
-    if is_boolean(enabled) and is_integer(revision) do
-      Commands.run(
-        operator,
-        fn current ->
-          Access.allowed?(current, :maintenance_run) and
-            manager?(Access.scope(%{id: custodian_id}), project_id, false)
-        end,
-        fn ->
-          configure_checked(Access.scope(%{id: custodian_id}), project_id, enabled, revision)
-        end,
-        fn -> {:error, :forbidden} end,
-        %{action: :efficiency_schedule_provision, project_id: project_id, resource: custodian_id}
-      )
-    else
-      {:error, :invalid_schedule}
-    end
-  end
-
-  def configure_for_custodian(_, _, _, _), do: {:error, :forbidden}
-
-  defp configure_checked(caller, project_id, enabled, revision) do
+  defp configure_checked(project_id, enabled, revision) do
     row =
       Repo.one(from s in Schedule, where: s.project_id == ^project_id, lock: "FOR UPDATE")
 
@@ -135,7 +101,6 @@ defmodule Ixway.Efficiency.Scans do
         (row || %Schedule{project_id: project_id})
         |> Ecto.Changeset.change(
           enabled: enabled,
-          custodian_id: caller.actor_id,
           revision: revision + 1,
           last_incremental_end: nil
         )
@@ -150,9 +115,9 @@ defmodule Ixway.Efficiency.Scans do
         ]
       )
 
-      if enabled do
+      if Detection.active?(project_id) and not Purge.pending?() do
         now = DateTime.utc_now()
-        Enum.each(Method.all(), &start_scheduled!(updated, &1, "incremental", now))
+        Enum.each(Method.all(), &start!(updated, &1, "incremental", now))
       end
 
       {:ok, schedule_status(updated)}
@@ -162,19 +127,40 @@ defmodule Ixway.Efficiency.Scans do
   end
 
   @doc """
-  Create a bounded manual traversal of one type (`:type_id`, replay by
-  default); called inside Efficiency's checked command.
+  Whether the caller may turn detection on or off for the project and ask for a
+  scan: a signed-in person with recent sign-in and `project_configure`.
+  """
+  @spec manager?(caller :: term(), project_id :: String.t()) :: boolean()
+  def manager?(caller, project_id) do
+    current = Access.current(caller)
+
+    not is_nil(current) and current.actor_type == :human and
+      Access.allowed?(current, :project_configure, project_id)
+  end
+
+  # The same people before a fresh sign-in, so the page can show the control.
+  defp configurable?(caller, project_id) do
+    current = Access.current(caller)
+
+    not is_nil(current) and current.actor_type == :human and
+      project_id in Access.projects(current, :project_configure)
+  end
+
+  @doc """
+  Create a bounded traversal of one type (`:type_id`, replay by default) that a
+  person asked for; called inside Efficiency's checked command. The scan records
+  who asked and runs under detection's own authority.
   """
   @spec enqueue_manual(term(), String.t(), keyword()) :: {:ok, Oban.Job.t()} | {:error, term()}
   def enqueue_manual(caller, project_id, opts) do
-    actor = Commands.actor(caller)
     until = Keyword.get(opts, :until, DateTime.utc_now())
 
     since =
       Keyword.get(opts, :since) ||
-        if(match?(%DateTime{}, until), do: DateTime.add(until, -30, :day))
+        if(match?(%DateTime{}, until), do: DateTime.add(until, -@window_days, :day))
 
-    with true <- not is_nil(actor) and not is_nil(Commands.actor_scope(actor)),
+    with :on <- Detection.state(project_id),
+         false <- Purge.pending?(),
          {:ok, config, _, _} <-
            Reader.configuration(Keyword.merge(opts, paged: true, since: since, until: until)) do
       method = Method.for_config(config)
@@ -182,7 +168,7 @@ defmodule Ixway.Efficiency.Scans do
       scan =
         Repo.insert!(%Scan{
           project_id: project_id,
-          actor: actor,
+          actor: Commands.actor(caller) || %{},
           mode: "manual",
           window_start: since,
           window_end: until,
@@ -192,51 +178,10 @@ defmodule Ixway.Efficiency.Scans do
 
       {:ok, enqueue_page!(scan)}
     else
-      false -> {:error, :forbidden}
+      true -> {:error, :busy}
+      state when is_atom(state) -> {:error, :detection_off}
       error -> error
     end
-  end
-
-  @doc "Dispatch at most 100 schedules, returning the next project-independent schedule cursor."
-  @spec dispatch(String.t(), String.t() | nil, DateTime.t()) :: String.t() | nil
-  def dispatch(mode, after_id \\ nil, now \\ DateTime.utc_now())
-      when mode in ~w(incremental refresh) do
-    query = from s in Schedule, where: s.enabled, order_by: s.id, limit: 101
-    query = if after_id, do: where(query, [s], s.id > ^after_id), else: query
-    rows = Repo.all(query)
-
-    Enum.each(Enum.take(rows, 100), &dispatch_one(&1, mode, now))
-
-    if length(rows) > 100, do: Enum.at(rows, 99).id
-  end
-
-  defp dispatch_one(schedule, mode, now) do
-    case schedule_caller(schedule) do
-      nil ->
-        :ok
-
-      caller ->
-        Commands.run(
-          caller,
-          &manager?(&1, schedule.project_id, false),
-          fn -> dispatch_current(schedule, mode, now) end,
-          fn -> :ok end,
-          %{action: :efficiency_dispatch, project_id: schedule.project_id}
-        )
-    end
-  rescue
-    error in [Postgrex.Error, DBConnection.ConnectionError] ->
-      Logger.warning("efficiency schedule dispatch deferred: #{inspect(error.__struct__)}")
-      :ok
-  end
-
-  defp dispatch_current(schedule, mode, now) do
-    current = Repo.get!(Schedule, schedule.id)
-
-    if current.enabled and current.revision == schedule.revision,
-      do: Enum.each(Method.all(), &resume_or_start!(current, &1, mode, now))
-
-    :ok
   end
 
   @doc "Process one checkpoint revision; duplicate and completed jobs are harmless."
@@ -247,10 +192,15 @@ defmodule Ixway.Efficiency.Scans do
     result
   rescue
     error in [Postgrex.Error, DBConnection.ConnectionError] ->
-      Logger.warning("efficiency scan database attempt failed: #{inspect(error.__struct__)}")
+      Logger.warning("efficiency scan database attempt failed: #{database_error(error)}")
       record_failure(id, revision, {:error, :database_failure})
       {:error, :database_failure}
   end
+
+  @doc "Names a database failure for the log: the server's code only, since a full message can quote stored values."
+  @spec database_error(error :: Exception.t()) :: String.t()
+  def database_error(%Postgrex.Error{postgres: %{code: code}}), do: "Postgrex.Error #{code}"
+  def database_error(error), do: inspect(error.__struct__)
 
   defp execute_page(id, revision) do
     with %Scan{status: status, revision: ^revision} = scan when status in @active <-
@@ -259,18 +209,33 @@ defmodule Ixway.Efficiency.Scans do
          true <-
            Map.get(scan.options, "method_version", method.method_version()) ==
              method.method_version(),
-         caller when not is_nil(caller) <- scan_caller(scan),
-         scope = Scope.for_caller(caller, scan.project_id),
-         {:ok, snapshot} <- Reader.read(scope, scan.project_id, reader_options(scan)) do
-      commit_page(caller, scope, scan, snapshot)
+         :ok <- schedule_current(scan),
+         {:ok, snapshot} <- Reader.read(scan.project_id, reader_options(scan)) do
+      commit_page(scan, method, snapshot)
     else
       nil -> {:discard, :forbidden}
       false -> {:discard, :method_changed}
       :error -> {:discard, :method_changed}
       %Scan{} -> :ok
       {:error, :forbidden} -> {:discard, :forbidden}
+      {:error, :schedule_changed} -> {:discard, :schedule_changed}
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  # Turning a project off and on again starts a new traversal, so work queued
+  # under the earlier choice stops.
+  defp schedule_current(%Scan{schedule_id: nil}), do: :ok
+
+  defp schedule_current(scan) do
+    current? =
+      Repo.exists?(
+        from s in Schedule,
+          where: s.id == ^scan.schedule_id and s.project_id == ^scan.project_id,
+          where: s.revision == ^scan.schedule_revision
+      )
+
+    if current?, do: :ok, else: {:error, :schedule_changed}
   end
 
   defp record_failure(id, revision, {kind, reason}) when kind in [:error, :discard] do
@@ -278,6 +243,7 @@ defmodule Ixway.Efficiency.Scans do
       if reason in [
            :forbidden,
            :method_changed,
+           :schedule_changed,
            :insufficient_metadata_budget,
            :stale_evidence,
            :invalid_detector_config,
@@ -299,44 +265,41 @@ defmodule Ixway.Efficiency.Scans do
 
   defp record_failure(_id, _revision, _result), do: :ok
 
-  defp commit_page(caller, scope, scan, snapshot) do
-    Commands.run(
-      caller,
-      fn _ -> QueryScope.current?(scope) and not is_nil(scan_caller(scan)) end,
-      fn -> commit_current(caller, scan, snapshot) end,
-      fn -> {:discard, :forbidden} end,
-      %{action: :efficiency_scan, project_id: scan.project_id}
-    )
+  defp commit_page(scan, method, snapshot) do
+    candidates = method.candidates(snapshot, snapshot.config)
+
+    case Detection.commit(scan.project_id, fn -> commit_current(scan, snapshot, candidates) end) do
+      {:error, reason} when reason in [:forbidden, :schedule_changed] -> {:discard, reason}
+      result -> result
+    end
   end
 
-  defp commit_current(caller, scan, snapshot) do
+  defp commit_current(scan, snapshot, candidates) do
     Repo.query!("SET LOCAL statement_timeout = '5000ms'")
     Repo.query!("SET LOCAL lock_timeout = '1000ms'")
     current = Repo.one!(from s in Scan, where: s.id == ^scan.id, lock: "FOR UPDATE")
 
-    if current.revision == scan.revision and current.status in @active,
-      do: persist_page(caller, current, snapshot),
-      else: :ok
+    if current.revision == scan.revision and current.status in @active do
+      with :ok <- schedule_current(current),
+           :ok <- persist_page(current, snapshot, candidates),
+           do: advance!(current, snapshot)
+    else
+      :ok
+    end
   end
 
-  defp persist_page(caller, scan, snapshot) do
+  defp persist_page(_scan, _snapshot, []), do: :ok
+
+  defp persist_page(scan, snapshot, candidates) do
     %{rows: [[locked]]} =
       Repo.query!("SELECT pg_try_advisory_xact_lock(hashtextextended($1, 182))", [
         "efficiency:" <> scan.project_id
       ])
 
     if locked do
-      method = Method.for_config(snapshot.config)
-
-      case Store.persist(
-             Access.current(caller),
-             snapshot,
-             method.candidates(snapshot, snapshot.config),
-             "builtin"
-           ) do
-        {:ok, _} -> advance!(scan, snapshot)
-        {:error, reason} -> {:error, reason}
-      end
+      with {:ok, _} <-
+             Store.persist(snapshot, candidates, "builtin", scan.actor["authority_actor_id"]),
+           do: Detection.audit(:efficiency_scan, scan.project_id)
     else
       {:error, :busy}
     end
@@ -391,57 +354,25 @@ defmodule Ixway.Efficiency.Scans do
     end
   end
 
-  defp resume_or_start!(schedule, method, mode, now) do
-    latest =
-      Repo.one(
-        from s in Scan,
-          where: s.schedule_id == ^schedule.id and s.schedule_revision == ^schedule.revision,
-          where: s.mode == ^mode,
-          where:
-            fragment("coalesce(?->>'type_id', ?)", s.options, ^Method.default().type_id()) ==
-              ^method.type_id(),
-          order_by: [desc: s.status in ^@active, desc: s.window_end, desc: s.inserted_at],
-          limit: 1
-      )
-
-    case latest do
-      %{status: status} = scan when status in @active ->
-        enqueue_page!(scan)
-
-      _ when mode == "incremental" ->
-        since =
-          case latest do
-            %{status: "complete", window_end: until} -> until
-            _ -> schedule.last_incremental_end
-          end
-
-        if new_activity?(schedule, since, now),
-          do: start_scheduled!(schedule, method, mode, now, since)
-
-      _ ->
-        start_scheduled!(schedule, method, mode, now)
-    end
-  end
-
-  defp new_activity?(_schedule, nil, _now), do: true
-
-  defp new_activity?(schedule, since, now) do
-    scope = Scope.for_caller(schedule_caller(schedule), schedule.project_id)
-
-    Scope.requests(scope, schedule.project_id)
-    |> where([request: r], r.requested_at >= ^since and r.requested_at < ^now)
-    |> Repo.exists?()
-  end
-
-  defp start_scheduled!(schedule, method, mode, now, frontier \\ nil) do
-    since = DateTime.add(now, -30, :day)
-
-    selection = if frontier, do: Enum.max([since, frontier], DateTime), else: since
+  @doc """
+  Starts a recurring scan of one type over the retained window, reading only
+  requests from `selection_start` on. Called inside a checked transaction.
+  """
+  @spec start!(
+          schedule :: Schedule.t(),
+          method :: module(),
+          mode :: String.t(),
+          now :: DateTime.t(),
+          selection_start :: DateTime.t() | nil
+        ) :: Oban.Job.t()
+  def start!(schedule, method, mode, now, selection_start \\ nil) do
+    since = DateTime.add(now, -@window_days, :day)
+    selection = if selection_start, do: Enum.max([since, selection_start], DateTime), else: since
 
     {:ok, config, _, _} =
       Reader.configuration(paged: true, since: since, until: now, type_id: method.type_id())
 
-    scan =
+    enqueue_page!(
       Repo.insert!(%Scan{
         options: Map.put(config, "method_version", method.method_version()),
         project_id: schedule.project_id,
@@ -452,62 +383,21 @@ defmodule Ixway.Efficiency.Scans do
         window_end: now,
         selection_start: selection
       })
-
-    enqueue_page!(scan)
+    )
   end
 
-  defp enqueue_page!(scan) do
-    scan.actor
-    |> Map.merge(%{
-      "scan_id" => scan.id,
-      "page_revision" => scan.revision,
-      "project_id" => scan.project_id
-    })
+  @doc "Queues the scan's next page; an identical queued job is reused."
+  @spec enqueue_page!(scan :: Scan.t()) :: Oban.Job.t()
+  def enqueue_page!(scan) do
+    %{"scan_id" => scan.id, "page_revision" => scan.revision, "project_id" => scan.project_id}
     |> Worker.new()
     |> Oban.insert!()
   end
 
-  defp scan_caller(%Scan{schedule_id: nil} = scan), do: Commands.actor_scope(scan.actor)
-
-  defp scan_caller(scan) do
-    case Repo.get(Schedule, scan.schedule_id) do
-      %Schedule{enabled: true, revision: revision, project_id: project} = schedule
-      when revision == scan.schedule_revision and project == scan.project_id ->
-        schedule_caller(schedule)
-
-      _ ->
-        nil
-    end
-  end
-
-  defp schedule_caller(schedule) do
-    caller = Access.scope(%{id: schedule.custodian_id})
-    if schedule.enabled and manager?(caller, schedule.project_id, false), do: caller
-  end
-
-  defp manager?(caller, project_id, assured) do
-    current = Access.current(caller)
-
-    current && current.actor_type == :human &&
-      full_scope?(Scope.for_caller(current, project_id), project_id) &&
-      if(assured,
-        do: Access.allowed?(current, :project_configure, project_id),
-        else: project_id in Access.projects(current, :project_configure)
-      )
-  end
-
-  defp full_scope?(scope, project_id),
-    do:
-      Scope.allowed?(scope, project_id) and project_id in scope.aggregate_projects and
-        scope.people
-
   defp schedule_status(nil), do: nil
 
   defp schedule_status(schedule),
-    do:
-      schedule
-      |> Map.take([:enabled, :revision, :last_incremental_end, :last_refresh_at])
-      |> Map.put(:authorized, not is_nil(schedule_caller(schedule)))
+    do: Map.take(schedule, [:enabled, :revision, :last_incremental_end, :last_refresh_at])
 
   defp reader_options(scan) do
     method = Method.for_config(scan.options)

@@ -1,5 +1,5 @@
 defmodule Ixway.Efficiency.Scheduler do
-  @moduledoc "Hourly new-work dispatch and nightly retained-window refresh, coordinated by PostgreSQL."
+  @moduledoc "Runs `Ixway.Efficiency.Dispatch` hourly for new requests and nightly for late ones, in pages of projects."
   use Oban.Worker,
     queue: :default,
     max_attempts: 3,
@@ -9,7 +9,7 @@ defmodule Ixway.Efficiency.Scheduler do
       states: [:available, :scheduled, :executing, :retryable]
     ]
 
-  alias Ixway.Efficiency.Scans
+  alias Ixway.Efficiency.Dispatch
 
   @impl Oban.Worker
   def timeout(_job), do: 60_000
@@ -18,7 +18,7 @@ defmodule Ixway.Efficiency.Scheduler do
   def perform(%Oban.Job{args: args}) do
     mode = Map.get(args, "mode", "incremental")
 
-    case Scans.dispatch(mode, args["after_id"]) do
+    case Dispatch.run(mode, args["after_id"]) do
       nil ->
         :ok
 

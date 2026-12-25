@@ -460,7 +460,8 @@ time and keep asserted identities distinct from authority.
 ### ADR-0066
 
 Individual disclosure controls also constrain per-person reports. Evaluate them
-together with scope and capabilities under [ADR-0214](#adr-0214).
+together with scope and capabilities under [ADR-0214](#adr-0214). [ADR-0304](#adr-0304) settles the self-view for efficiency
+findings: the controls never hide a person's own.
 [Current grants and disclosure](core-and-authority.md#current-grants-and-disclosure)
 
 ### ADR-0067
@@ -1550,19 +1551,22 @@ evidence.
 ### ADR-0201
 
 Tie replay findings to current occurrences and retain independent review of the
-proposed improvement.
+proposed improvement. [ADR-0304](#adr-0304) moves the disclosure checks from
+detection to reading and lets a person see their own findings under any floor.
 [Evidence for improvement](intelligence-and-privacy.md#evidence-for-improvement)
 
 ### ADR-0202
 
 Resume scans over retained evidence with a bounded cadence to avoid restarting the
-whole history.
+whole history. [ADR-0304](#adr-0304) reverses the rule that a scan borrows the
+authority of the person who enabled it, and replaces the full nightly reread.
 [Evidence for improvement](intelligence-and-privacy.md#evidence-for-improvement)
 
 ### ADR-0203
 
 Combine recommendations within their evidence and custody scope. A shared pattern
-cannot widen disclosure.
+cannot widen disclosure. [ADR-0304](#adr-0304) supplies the separate policy that
+organization-wide patterns needed.
 [Evidence for improvement](intelligence-and-privacy.md#evidence-for-improvement)
 
 ### ADR-0204
@@ -1574,7 +1578,8 @@ requires.
 ### ADR-0205
 
 Sending an improvement prompt outside the installation is an explicit export of
-metadata.
+metadata. [ADR-0304](#adr-0304) drops the aggregate-export requirement for a
+prompt about the person's own work.
 [Capture and privacy](intelligence-and-privacy.md#capture-and-privacy)
 
 ### ADR-0206
@@ -2153,7 +2158,8 @@ A configured backend can label eligible calls from memory and summarize sessions
 ### ADR-0280
 
 Privacy mode on a key or project prevents new body storage and labeling. Structural
-and accounting evidence remains.
+and accounting evidence remains. [ADR-0304](#adr-0304) extends it to efficiency
+detection.
 [Capture and privacy](intelligence-and-privacy.md#capture-and-privacy)
 
 ### ADR-0281
@@ -2350,3 +2356,51 @@ Keep route price approvals and historical verification. Decline new savings-shar
 agreements, statements and adjustments. This limits the approval workflow in
 [ADR-0132](#adr-0132).
 [Financial history](usage-and-accounting.md#financial-history)
+
+### ADR-0304
+
+Detect efficiency findings for the organization. Permissions decide only what each
+reader sees.
+[Who detection works for](intelligence-and-privacy.md#who-detection-works-for)
+
+**Problem.** A scan ran with the grants of the person who enabled it and stopped when
+they left. It also obeyed the display settings, so a minimum group size above one
+stopped detection and hid people's findings about their own work from them.
+
+- **1** Detection asks whether Ixway may analyze a project: the organization's
+  `efficiency.detection` setting, the project's own choice, and privacy mode. It
+  ignores personal grants, `insights.*` and `query.enabled`. This reverses the
+  borrowed authority in [ADR-0202](#adr-0202) and moves the disclosure checks of
+  [ADR-0201](#adr-0201) to reading.
+- **2** Detection acts under an identity that labels audit entries and holds no
+  access. It stays inside one installation's organization, reads metadata only and
+  writes no row a reader can open without their own check.
+- **3** People always see findings on their own personal keys. Other people's need
+  aggregate and people access, individual insight and a floor of one. Findings on
+  shared keys name nobody and show to organization-wide readers. This settles the
+  self-view [ADR-0066](#adr-0066) left open.
+- **4** Organization roll-ups show to organization-wide readers only, as banded
+  counts over at least `max(5, insights.min_group_size)` people, in steps of five,
+  and a quarter of those active on the harness, while at least three active people
+  are unaffected. Only analyzed projects count. New work moves them once a day.
+  They carry no names, totals or mention of
+  what was withheld. This is the policy [ADR-0203](#adr-0203) required first.
+- **5** A prompt about the person's own work needs no aggregate-export permission.
+  Every other populated prompt still does, amending [ADR-0205](#adr-0205). Both are
+  audited, under different actions.
+- **6** Turning detection off hides results at once and deletes them. Keys and
+  projects in privacy mode are never analyzed, extending [ADR-0280](#adr-0280).
+- **7** New installations detect in every active project. An installation that
+  upgrades keeps the projects it was still scanning until an owner widens it.
+- **8** Recurring scans start only where requests changed. The nightly pass rereads
+  from the earliest request processed late, not the whole retained window.
+
+**Rejected.** Keeping a person as custodian ties the organization's results to one
+account and copies that person's disclosure rules into storage. Filtering at
+detection time makes a later policy change miss or expose what was already stored.
+A fixed service account would need standing read access to everything.
+
+**Consequences.** Findings about a person can exist before anybody may read them, so
+every read surface must pass through one custody filter and be tested against it. The
+owner's switch, not a missing grant, is what stops analysis. Consent for fingerprints
+([ADR-0193](#adr-0193)) and labeling ([ADR-0279](#adr-0279)) is unchanged.

@@ -10,7 +10,7 @@ defmodule Ixway.Demo.Analytics do
   import Ecto.Query
   alias Ixway.{Commands, Efficiency, Repo}
   alias Ixway.Demo.{Catalog, Personas, Safety}
-  alias Ixway.Efficiency.{Finding, Occurrence, Reader, Scan, Scans}
+  alias Ixway.Efficiency.{Finding, Occurrence, Reader, Scan}
   alias Ixway.Efficiency.Replay, as: Detector
   alias Ixway.Execution.Project
   alias Ixway.Observe.{RequestRecord, Session, ToolCall}
@@ -134,18 +134,18 @@ defmodule Ixway.Demo.Analytics do
 
   defp retire_scan(_scan), do: :ok
 
+  # The replay that asked for this scan is gone. Close it so its queued page
+  # does nothing and this replay starts from a clean traversal.
   defp block_stale_scan(scan) do
-    case Scans.perform(scan.id, scan.revision) do
-      {:discard, :forbidden} ->
-        pending()
-        |> Enum.filter(&(&1.args["scan_id"] == scan.id))
-        |> Enum.each(&Oban.cancel_job(&1.id))
+    {1, _} =
+      Repo.update_all(
+        from(s in Scan, where: s.id == ^scan.id and s.revision == ^scan.revision),
+        set: [status: "blocked", last_error: "superseded", updated_at: DateTime.utc_now()]
+      )
 
-        :ok
-
-      _ ->
-        {:error, :incomplete_analytics_scan}
-    end
+    pending()
+    |> Enum.filter(&(&1.args["scan_id"] == scan.id))
+    |> Enum.each(&Oban.cancel_job(&1.id))
   end
 
   defp select_scan(scans, caller, project, since, until) do

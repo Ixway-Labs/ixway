@@ -3,8 +3,10 @@ defmodule Ixway.Efficiency do
   Experimental, scoped Efficiency Insights (ADR-0201, ADR-0203).
 
   The public boundary accepts the authenticated account caller, never a project
-  name or content digest as authority. Analysis is an explicit bounded Oban job;
-  no settlement or proxy process calls this module. Type, method/config, evidence,
+  name or content digest as authority. Ixway looks for findings on the
+  organization's behalf (`Ixway.Efficiency.Detection`), and each reader sees the
+  part of the results `Ixway.Efficiency.Scope` admits them to (ADR-0304). Analysis
+  is a bounded Oban job; no settlement or proxy process calls this module. Type, method/config, evidence,
   assessment and human review revisions are independent.
 
   `issues/2`, `issue/2` and `review_issue/3` serve consolidated recommendations.
@@ -15,13 +17,25 @@ defmodule Ixway.Efficiency do
   analysis runs (replay by default). The `"builtin"` source is always that
   type's own method. Other sources are compiled `Detector` implementations
   configured under `:sources` on this module. A source
-  sees an authorized metadata snapshot, and its candidates are checked against
+  sees a metadata snapshot, and its candidates are checked against
   locally recomputed measurements. This is not an external transport or consent
   contract. This initial contract cannot import generated prose or savings.
   """
   import Ecto.Query
   alias Ixway.{Access, Commands, Repo}
-  alias Ixway.Efficiency.{Catalog, Finding, Method, Presentation, Reader, Scans, Scope, Store}
+
+  alias Ixway.Efficiency.{
+    Catalog,
+    Detection,
+    Finding,
+    Method,
+    Presentation,
+    Reader,
+    Scans,
+    Scope,
+    Store
+  }
+
   alias Ixway.Query.Scope, as: QueryScope
 
   @spec issues(term(), keyword()) :: {:ok, [map()]} | {:error, atom()}
@@ -70,14 +84,18 @@ defmodule Ixway.Efficiency do
   @spec list(caller :: term(), opts :: keyword()) :: {:ok, [map()]} | {:error, atom()}
   def list(caller, opts \\ []) do
     scope = Scope.for_caller(caller, Keyword.get(opts, :project_id))
-    projects = Enum.filter(scope.projects, &Scope.allowed?(scope, &1))
+    projects = scope.projects
     limit = Keyword.get(opts, :limit, 25)
 
     if is_integer(limit) and limit in 1..50 do
       cutoff = DateTime.add(DateTime.utc_now(), -30, :day)
 
+      # Visibility is applied before LIMIT, so one person's results cannot be
+      # displaced by other owners' findings in the same project.
       query =
         from f in Finding,
+          join: k in subquery(Scope.visible_keys(scope, projects)),
+          on: k.id == f.virtual_key_id and k.project_id == f.project_id,
           where: f.project_id in ^projects and f.last_seen_at >= ^cutoff,
           order_by: [desc: f.last_seen_at, desc: f.id],
           limit: ^limit
@@ -86,21 +104,6 @@ defmodule Ixway.Efficiency do
         if Keyword.get(opts, :status) in ~w(open reviewed dismissed resolved),
           do: where(query, [f], f.review_state == ^opts[:status]),
           else: query
-
-      # Ownership is injected before LIMIT, so one person's results cannot be
-      # displaced by other owners' findings in the same project.
-      query =
-        where(
-          query,
-          [f],
-          f.project_id in ^scope.aggregate_projects or
-            fragment(
-              "EXISTS (SELECT 1 FROM virtual_keys k WHERE k.id = ? AND k.project_id = ? AND k.custody_kind = 'personal' AND k.owner_user_id = ?::uuid)",
-              f.virtual_key_id,
-              f.project_id,
-              type(^scope.self_owner, :binary_id)
-            )
-        )
 
       rows =
         Repo.all(query)
@@ -157,13 +160,17 @@ defmodule Ixway.Efficiency do
     end
   end
 
-  @doc "Schedules an authorized project scan with the selected method and window."
+  @doc """
+  Asks Ixway to scan the project now with the selected method and window. This
+  needs permission to configure the project and detection to be on for it; what
+  the caller may see of the results does not matter.
+  """
   @spec enqueue(caller :: term(), project_id :: String.t(), opts :: keyword()) ::
           {:ok, Oban.Job.t()} | {:error, term()}
   def enqueue(caller, project_id, opts \\ []) do
     Commands.run(
       caller,
-      &Scope.allowed?(Scope.for_caller(&1, project_id), project_id),
+      &Scans.manager?(&1, project_id),
       fn ->
         enqueue_job(caller, project_id, opts)
       end,
@@ -195,7 +202,11 @@ defmodule Ixway.Efficiency do
     to: Scans,
     as: :configure
 
-  @doc "Runs a project analysis and validates the proposed findings before import."
+  @doc """
+  Runs one bounded analysis now and validates the proposed findings before
+  import. It needs the same permission as `enqueue/3`, reads as detection, and
+  returns only the finding IDs the caller may open.
+  """
   @spec analyze(caller :: term(), project_id :: String.t(), opts :: keyword()) ::
           {:ok, map()} | {:error, term()}
   def analyze(caller, project_id, opts \\ []) do
@@ -208,27 +219,25 @@ defmodule Ixway.Efficiency do
     with {:ok, method} <- Method.fetch(Keyword.get(opts, :type_id)),
          module when is_atom(module) and not is_nil(module) <-
            if(source == "builtin", do: method, else: Map.get(sources, source)),
-         scope = Scope.for_caller(caller, project_id),
-         {:ok, snapshot} <- Reader.read(scope, project_id, opts) do
+         true <- Scans.manager?(caller, project_id),
+         {:ok, snapshot} <- Reader.read(project_id, opts) do
       candidates = module.candidates(snapshot, snapshot.config)
-      persist_analysis(caller, scope, snapshot, candidates, source)
+      persist_analysis(caller, snapshot, candidates, source)
     else
+      false -> {:error, :forbidden}
       nil -> {:error, :unknown_source}
       :error -> {:error, :unknown_type}
       error -> error
     end
   end
 
-  defp persist_analysis(caller, scope, snapshot, candidates, source) do
+  defp persist_analysis(caller, snapshot, candidates, source) do
     project_id = snapshot.project_id
     # Expensive selection runs outside the global authority lock. The short
     # import rechecks current authority and every occurrence under that lock.
     Commands.run(
       caller,
-      fn current ->
-        QueryScope.current?(scope) and
-          Scope.allowed?(Scope.for_caller(current, project_id), project_id)
-      end,
+      &(Scans.manager?(&1, project_id) and Detection.storable?(project_id)),
       fn ->
         Repo.query!("SET LOCAL statement_timeout = '5000ms'")
         Repo.query!("SET LOCAL lock_timeout = '1000ms'")
@@ -239,12 +248,32 @@ defmodule Ixway.Efficiency do
           ])
 
         if locked,
-          do: Store.persist(Access.current(caller), snapshot, candidates, source),
+          do: import_analysis(caller, snapshot, candidates, source),
           else: {:error, :busy}
       end,
       fn -> {:error, :forbidden} end,
       %{action: :efficiency_scan, project_id: project_id}
     )
+  end
+
+  defp import_analysis(caller, snapshot, candidates, source) do
+    current = Access.current(caller)
+
+    with {:ok, result} <- Store.persist(snapshot, candidates, source, current.actor_id) do
+      visible =
+        Scope.visible_keys(Scope.for_caller(current, snapshot.project_id), [snapshot.project_id])
+
+      ids =
+        Repo.all(
+          from f in Finding,
+            join: k in subquery(visible),
+            on: k.id == f.virtual_key_id,
+            where: f.id in ^result.finding_ids,
+            select: f.id
+        )
+
+      {:ok, %{result | finding_ids: Enum.filter(result.finding_ids, &(&1 in ids))}}
+    end
   end
 
   @spec review(caller :: term(), id :: String.t(), attrs :: map()) ::
