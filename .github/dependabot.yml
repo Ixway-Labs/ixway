@@ -1,6 +1,8 @@
 version: 2
 # Check once a week and batch each ecosystem's version updates into one pull
 # request, so dependency churn doesn't queue CI behind contributor work.
+# The prefix gives those pull requests a title the title check accepts;
+# Dependabot adds the colon.
 updates:
   - package-ecosystem: docker
     directory: /
@@ -11,6 +13,8 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
     cooldown:
       default-days: 0
 
@@ -23,6 +27,8 @@ updates:
     groups:
       mix:
         patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
     cooldown:
       default-days: 0
 
@@ -35,5 +41,7 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
     cooldown:
       default-days: 0
