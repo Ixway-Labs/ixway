@@ -27,7 +27,8 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
       `$ref` JSON pointer too, `type`, known `format` names and numeric limits;
     * in a tool's input schema only, `enum` and `const` values;
     * object keys and query parameter names that read like field names, wherever
-      they appear;
+      they appear. Tool arguments keyed by people or records show those keys, so
+      review an export before you publish it;
     * the prefix of an id, such as `toolu_`;
     * numeric fields the protocols define, such as `max_tokens`, `usage` and
       error codes, and a response's `created`, `created_at` and `completed_at`
@@ -46,11 +47,13 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   output anywhere.
 
   Each run redacts under a fresh random key that is never written down, so a
-  redacted value cannot be confirmed by redacting a guess. Anthropic's streamed
-  text is redacted per content block, not per delta, and re-split at the
-  original delta boundaries. Chat Completions and Responses deltas are redacted
-  one by one, so a delta that repeats, such as a common word, repeats its filler
-  too; weigh that before publishing such a stream.
+  redacted value cannot be confirmed by redacting a guess. In Anthropic, Chat
+  Completions and Responses streams, a text sent in pieces is redacted whole and
+  re-split, so a delta that repeats doesn't repeat its filler. Fields whose name
+  contains `logprob` or ends in `token_ids` are emptied there. Gemini's stream
+  events, a provider's other token fields, and the log probabilities of a reply
+  that wasn't streamed are redacted one by one, so a common word repeats its
+  filler; weigh that before publishing them.
 
   ## Usage
 

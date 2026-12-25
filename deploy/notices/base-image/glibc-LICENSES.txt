@@ -1,7 +1,7 @@
-Source: glibc's LICENSES, https://gitlab.com/gnutools/glibc/-/blob/30ff431b19ff87d122dcfab5b6f44fca7361f053/LICENSES
+Source: glibc's LICENSES, https://gitlab.com/gnutools/glibc/-/blob/21db70be62061aceded28ef1aa62606fde934463/LICENSES
 (glibc 2.44, the revision this image's glibc-2.44, glibc-2.44-locale-posix, ld-linux-2.44 and
 libcrypt1-2.44 packages are built from; source archive
-https://tarballs.cgr.dev/g/9390037ac2ec26cf74ce7c6709d852e0ce67205355e04fbdb9b9549f47a5bb40-30ff431b19ff87d122dcfab5b6f44fca7361f053.tar.gz).
+https://tarballs.cgr.dev/g/9390037ac2ec26cf74ce7c6709d852e0ce67205355e04fbdb9b9549f47a5bb40-21db70be62061aceded28ef1aa62606fde934463.tar.gz).
 
 This file contains the copying permission notices for various files in the
 GNU C Library distribution that have copyright owners other than the Free

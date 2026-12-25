@@ -6,6 +6,8 @@ defmodule Ixway.Gateway.Routing.Classifier.Projection do
   # turn boundaries, while the normalized request may join developer text and
   # convert tool traffic into a different dialect's block vocabulary.
 
+  alias Ixway.Dialect.Responses
+
   @doc "Extracts nonempty user text in turn order from the ingress shape."
   @spec user_texts(map()) :: [String.t()]
   def user_texts(%{"messages" => messages}) when is_list(messages) do
@@ -63,8 +65,8 @@ defmodule Ixway.Gateway.Routing.Classifier.Projection do
       %{"type" => "message", "role" => "user", "content" => content} ->
         [text(content)]
 
-      %{"role" => "user", "content" => content} = item when not is_map_key(item, "type") ->
-        [text(content)]
+      %{"role" => "user", "content" => content} = item ->
+        if Responses.untyped_message?(item), do: [text(content)], else: []
 
       _ ->
         []

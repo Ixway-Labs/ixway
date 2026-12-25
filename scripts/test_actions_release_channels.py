@@ -35,6 +35,9 @@ class ReleaseChannelTest(unittest.TestCase):
         # A legacy weekly release must not count as newer than the monthly scheme.
         self.git("tag", "--annotate", "--message", "legacy", "v2026.37.0")
         self.git("tag", "--annotate", "--message", "legacy", "v2026.50.0-nightly.4")
+        # The copied source may be prepared but not released yet. Here it counts as released.
+        if source.RELEASE.fullmatch(source.checked_in()):
+            self.git("tag", "--annotate", "--message", "current", "v" + source.checked_in())
         self.today = date(2099, 12, 15)
         self.digest = "sha256:" + "a" * 64
         self.sdk = "sha256:" + "b" * 64

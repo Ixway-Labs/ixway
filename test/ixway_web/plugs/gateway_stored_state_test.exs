@@ -251,6 +251,31 @@ defmodule IxwayWeb.Plugs.GatewayStoredStateTest do
     refute streamed.resp_body =~ ~s("store":true)
   end
 
+  @null_typed [
+    %{"type" => nil, "role" => "developer", "content" => "Be brief."},
+    %{"type" => nil, "role" => "user", "content" => "Is 391 prime?"},
+    %{"type" => nil, "id" => "msg_1", "role" => "assistant", "content" => "No."},
+    %{"type" => nil, "role" => "user", "content" => "And 397?"}
+  ]
+
+  test "messages with a null type reach a native Responses backend byte for byte",
+       %{token: token} do
+    body = Jason.encode!(%{"model" => "gpt-fixture", "input" => @null_typed})
+
+    assert post_raw(token, body).status == 200
+    assert_receive {:upstream, "/v1/responses", "Bearer native-key", ^body}
+  end
+
+  test "messages with a null type are translated, developer text included", %{token: token} do
+    assert post(token, %{"model" => "llama-fixture", "input" => @null_typed}).status == 200
+    assert_receive {:upstream, "/v1/chat/completions", _, sent}
+
+    messages = Jason.decode!(sent)["messages"]
+    assert Enum.map(messages, & &1["role"]) == ~w(system user assistant user)
+    assert sent =~ "Be brief."
+    assert sent =~ "And 397?"
+  end
+
   for {field, value} <- [
         {"previous_response_id", "resp_ixway_6f2b1c1e-0000-4000-8000-000000000000"},
         {"input", [%{"type" => "item_reference", "id" => "msg_ixway_6f2b_0"}]},

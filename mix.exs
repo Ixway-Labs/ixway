@@ -1,7 +1,7 @@
 defmodule Ixway.MixProject do
   use Mix.Project
 
-  @source_version "2026.50.0-nightly.4"
+  @source_version "2026.12.1"
 
   def project do
     [
@@ -130,7 +130,7 @@ defmodule Ixway.MixProject do
        override: true},
       # Internal agent execution; proxy egress continues to use ReqLLM directly.
       # Public on Hex since 0.8.0 (Apache-2.0; ADR-0108).
-      {:lemieux, "~> 1.5.0"},
+      {:lemieux, "~> 1.6.0"},
       # ReqLLM includes LLMDB in its OTP application. Keeping this direct
       # dependency runtime-false lets ixway call its catalog API without
       # listing the same application both directly and as ReqLLM's included

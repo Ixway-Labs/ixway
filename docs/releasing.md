@@ -201,7 +201,8 @@ Each SDK keeps its own declared version inside the bundle.
 - **Refresh Wolfi inputs** runs weekly. It resolves the current Wolfi packages
   and OTP patch for both architectures, and opens a
   `build: refresh locked Wolfi packages and OTP` PR when the locks change.
-  Before merging, dispatch **Release image scan** on that PR's branch to
+  Packages pinned in `deploy/wolfi/*.yaml` stay at their pin until someone
+  removes it; OpenSSL is pinned until 4.0.5 is released. Before merging, dispatch **Release image scan** on that PR's branch to
   qualify the new locks natively.
 - **Release image scan** runs weekly on `main`, and on dispatch on any branch.
   It builds the release image for amd64, or for both architectures when
@@ -216,7 +217,9 @@ Each SDK keeps its own declared version inside the bundle.
   review. It suppresses only Grype's CPE-based match. Every image build fails
   once an entry has expired. Remove the entry when the locks pick up a fixed
   package or Wolfi's security data records the fix.
-- Dependabot proposes Mix, Docker and Actions updates on its own schedule.
+- Dependabot proposes Mix, Docker and Actions updates on its own schedule. The
+  Mix pull request covers the gateway and the Elixir SDK. Nothing proposes
+  updates for the SDK's npm and Python manifests.
 
 ## Optional AWS staging qualification
 

@@ -1,5 +1,5 @@
 ncurses (ncurses, ncurses-terminfo-base).
-Source: https://github.com/ThomasDickey/ncurses-snapshots/blob/4963a38f4099aa29f2c0d199e4b21c869aa6eecf/COPYING (ncurses 6.6 snapshot 20261212).
+Source: https://github.com/ThomasDickey/ncurses-snapshots/blob/b902df798c610f1f05ac649f32ba247d0bd4e0bf/COPYING (ncurses 6.6 snapshot 20261219).
 
 Copyright 2018-2025,2026 Thomas E. Dickey
 Copyright 1998-2017,2018 Free Software Foundation, Inc.

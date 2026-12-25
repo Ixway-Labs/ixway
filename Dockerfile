@@ -2,7 +2,7 @@
 ARG BUILD_TOOLS=local-wolfi-builder
 ARG ARCHIVE_TOOLS=local-wolfi-builder
 ARG RUNTIME_BASE_IMAGE=local-wolfi-runtime
-ARG VERSION=2026.50.0-nightly.4-local
+ARG VERSION=2026.12.1-local
 ARG REVISION=unknown
 ARG CREATED=unknown
 ARG TARGETARCH
@@ -14,7 +14,7 @@ FROM scratch AS apko-arm64
 ADD --checksum=sha256:6c09bddbb304da549efcb4ff8f0b0b1ccc392422af3918e8ca87b4147443804f https://github.com/chainguard-dev/apko/releases/download/v1.5.3/apko_1.5.3_linux_arm64.tar.gz /apko.tar.gz
 
 FROM apko-${TARGETARCH} AS apko-archive
-FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS locked-base
+FROM cgr.dev/chainguard/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS locked-base
 ARG TARGETARCH
 USER 0
 COPY --from=apko-archive /apko.tar.gz /tmp/

@@ -57,7 +57,7 @@ defmodule Ixway.Observe.Redactor.MaskedTypes do
   end
 
   defp walk(map, spec, _path, found)
-       when is_map(map) and spec in [:mask, :literal, :metadata],
+       when is_map(map) and spec in [:mask, :arguments, :literal, :metadata],
        do: found
 
   defp walk(other, {:each, spec}, path, found), do: walk(other, spec, path, found)
