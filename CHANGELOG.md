@@ -51,6 +51,25 @@
   classed as something else. References are now passed over when those messages
   are picked, and such requests are `compaction`, outside the thread. Requests
   with untyped references were already classed that way.
+- **Responses messages with a null `type` are read as messages:** an input
+  message sent as `{"type": null, "role": "user", …}` was skipped, where the
+  same message without a `type` was read. A translated backend never saw it,
+  `developer` and `system` instructions included, and recording, request
+  classes and routing left it out. Both spellings now mean the same everywhere.
+  What a native Responses backend receives is unchanged, and an item with an
+  `id`, a null `type` and no `role` is still an item reference.
+  - For clients that send a null `type`, a request with no tools, output cap or
+    schema that carries an earlier assistant message now counts as a main turn
+    in its thread, where it was a housekeeping probe. The compaction phrase is
+    now found in such messages, and one of them can be the first or last
+    message, so a few requests become `compaction` or stop being it.
+  - The stage strategy counts these messages towards a conversation's depth and
+    looks for its compaction marker in them, which selects the capable tier. The
+    classifier, System One and Task intent strategies read them.
+  - A conversation in progress at the upgrade was stored without them, so its
+    first turn afterwards is not a plain continuation of the one before and is
+    attributed more input tokens, once. Billed cost comes from provider usage
+    and does not change. Requests already recorded keep their class.
 - **Tool calls in Codex programs read braced surrogate pairs:** a character
   written as two braced escapes (`"\u{D83D}\u{DE80}"`), or as one fixed-width
   and one braced, was recorded as replacement characters, so the call did not
