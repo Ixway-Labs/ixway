@@ -27,6 +27,7 @@ defmodule IxwayWeb.SettingsLive do
 
   alias Ixway.{Access, Admin, ManagedPolicy}
   alias Ixway.Codex.Accounts, as: CodexAccounts
+  alias Ixway.Efficiency.Purge
   alias Ixway.Gateway.{Keys, Registry}
   alias Ixway.Observe.ShapeProjection
 
@@ -324,7 +325,7 @@ defmodule IxwayWeb.SettingsLive do
       assign(socket,
         platform_usage: platform_usage(scope),
         platform_usage_status: platform_usage_status(scope),
-        purge_overdue_since: Ixway.Efficiency.Purge.overdue_since(),
+        purge_overdue_since: Purge.overdue_since(),
         aibom: AIBOMDeclarationsEditor.load(),
         aibom_error: nil
       )

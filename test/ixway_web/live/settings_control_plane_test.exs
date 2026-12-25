@@ -4,6 +4,7 @@ defmodule IxwayWeb.SettingsControlPlaneTest do
   import Phoenix.LiveViewTest
   import IxwayWeb.ConfigureReview
 
+  alias Ixway.Efficiency.Purge
   alias Ixway.Operator.GatewayConfig
 
   alias Ixway.Operator.{
@@ -596,7 +597,7 @@ defmodule IxwayWeb.SettingsControlPlaneTest do
   end
 
   test "a detection deletion that does not finish warns the operator", %{conn: conn} do
-    :ok = Ixway.Efficiency.Purge.request()
+    :ok = Purge.request()
     {:ok, view, _html} = live(conn, ~p"/configure/data")
     refute has_element?(view, "#efficiency-purge-overdue")
 
