@@ -216,7 +216,9 @@ Each SDK keeps its own declared version inside the bundle.
   review. It suppresses only Grype's CPE-based match. Every image build fails
   once an entry has expired. Remove the entry when the locks pick up a fixed
   package or Wolfi's security data records the fix.
-- Dependabot proposes Mix, Docker and Actions updates on its own schedule.
+- Dependabot proposes Mix, Docker and Actions updates on its own schedule. The
+  Mix pull request covers the gateway and the Elixir SDK. Nothing proposes
+  updates for the SDK's npm and Python manifests.
 
 ## Optional AWS staging qualification
 

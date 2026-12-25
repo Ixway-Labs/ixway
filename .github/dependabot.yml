@@ -18,8 +18,10 @@ updates:
     cooldown:
       default-days: 0
 
+  # Both lockfiles share one pull request. The SDK's npm and Python manifests
+  # are left out, because each would add a weekly pull request of its own.
   - package-ecosystem: mix
-    directory: /
+    directories: ["/", "/sdk/elixir"]
     schedule:
       interval: weekly
       day: monday
