@@ -20,7 +20,9 @@ Do not commit raw captures. Do not run any of this against your real `HOME`.
    (25 KB opener, six Bash results, resume).
 6. **Export** (see "Capture instance"), then `python3 -I verify.py <dir> --session 1|2`.
    Run it on the **raw** export too: redaction destroys the compaction phrase, so that
-   check can only pass on raw data. Any LEAK row means: discard and redo, do not "fix" by hand.
+   check can only pass on raw data. Give the raw export its own `EXPORT_OUT`, and move
+   an earlier corpus of the same name away first, because the export refuses a directory
+   that already holds one. Any LEAK row means: discard and redo, do not "fix" by hand.
 7. Re-pin tests, regenerate the digest golden, rewrite
    `test/support/fixtures/sessions/README.md`, run `MIX_ENV=test mix precommit`.
 

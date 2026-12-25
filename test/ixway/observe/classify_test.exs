@@ -528,6 +528,87 @@ defmodule Ixway.Observe.ClassifyTest do
                Classify.classify(continuation.(Map.merge(linked, schema)), %{})
     end
 
+    test "an item reference is an earlier reply however its type is spelled" do
+      turn = %{"role" => "user", "content" => "and then?"}
+      body = fn items, extra -> Map.merge(%{"model" => "m", "input" => items}, extra) end
+
+      for reference <- [
+            %{"type" => "item_reference", "id" => "msg_1"},
+            %{"id" => "msg_1"},
+            %{"type" => nil, "id" => "msg_1"}
+          ] do
+        assert %{class: :main, method: :structural, in_thread?: true} =
+                 Classify.classify(body.([turn, reference, turn], %{}), %{})
+
+        # A reference in last place is not a reply already given.
+        assert %{class: :utility, subclass: :probe} =
+                 Classify.classify(body.([turn, reference], %{}), %{})
+
+        # The rules ahead of an earlier reply answer as they did.
+        schema = %{"text" => %{"format" => %{"type" => "json_schema", "schema" => %{}}}}
+
+        for {extra, context, expected} <- [
+              {%{"max_output_tokens" => 1}, %{}, {:utility, :probe, :structural}},
+              {%{"max_output_tokens" => 256}, %{}, {:utility, :one_shot, :structural}},
+              {%{"max_output_tokens" => 4096}, %{}, {:main, nil, :default}},
+              {%{"tools" => [%{"type" => "function", "name" => "read"}]}, %{},
+               {:main, nil, :default}},
+              {schema, %{}, {:utility, :structured, :structural}},
+              {%{}, %{agent_id: "helper"}, {:subagent, nil, :asserted_agent}},
+              {%{}, %{key_role: "extraction"}, {:ixway_extraction, nil, :key_role}}
+            ] do
+          verdict = Classify.classify(body.([turn, reference, turn], extra), context)
+          assert {verdict.class, verdict.subclass, verdict.method} == expected
+        end
+      end
+    end
+
+    test "no item reference takes a request out of compaction" do
+      put_phrases(compaction: ["create a detailed summary"])
+      user = &%{"role" => "user", "content" => &1}
+      phrase = user.("Your task is to create a detailed summary")
+      schema = %{"text" => %{"format" => %{"type" => "json_schema", "schema" => %{}}}}
+      tools = %{"tools" => [%{"type" => "function", "name" => "read"}]}
+
+      # The rule reads the phrase, not the intent: a message that only quotes it
+      # in one of these positions is read as a compaction too, as it always was
+      # in the first and last message.
+      for reference <- [
+            %{"type" => "item_reference", "id" => "msg_1"},
+            %{"id" => "msg_1"},
+            %{"type" => nil, "id" => "msg_1"}
+          ],
+          items <- [
+            [reference, phrase, user.("go")],
+            [user.("a"), phrase, reference],
+            [reference, reference, phrase, user.("go")],
+            [user.("a"), phrase, reference, reference],
+            [user.("a"), reference, phrase]
+          ],
+          extra <- [
+            %{},
+            tools,
+            schema,
+            %{"max_output_tokens" => 1},
+            %{"max_output_tokens" => 256},
+            %{"max_output_tokens" => 4096}
+          ] do
+        body = Map.merge(%{"model" => "m", "input" => items}, extra)
+
+        assert %{class: :compaction, method: :phrase, confidence: :high, in_thread?: false} =
+                 Classify.classify(body, %{}),
+               inspect(body)
+
+        # The rules ahead of the phrase still answer first.
+        assert %{class: :subagent} = Classify.classify(body, %{agent_id: "helper"})
+        assert %{class: :ixway_ask} = Classify.classify(body, %{key_role: "ask"})
+      end
+
+      # A phrase in the middle of the conversation is still not a compaction.
+      middle = %{"model" => "m", "input" => [user.("a"), phrase, user.("go")]}
+      assert %{class: :utility, subclass: :probe} = Classify.classify(middle, %{})
+    end
+
     test "an assistant prefill alone is not an earlier reply" do
       prefill = %{
         "model" => "m",

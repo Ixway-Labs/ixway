@@ -424,7 +424,10 @@ defmodule Ixway.Observe.Classify do
   defp contains_any?(text, phrases), do: Enum.any?(phrases, &String.contains?(text, &1))
 
   defp searchable_text(body) do
-    messages = body |> Map.get("messages") |> List.wrap()
+    # A reference carries no text of its own, so it must not stand where a
+    # compaction prompt would be the first or last message.
+    messages =
+      body |> Map.get("messages") |> List.wrap() |> Enum.reject(&item_reference?/1)
 
     [
       body |> Map.get("system") |> text_of(),
@@ -433,6 +436,12 @@ defmodule Ixway.Observe.Classify do
     ]
     |> Enum.join("\n")
   end
+
+  # As `Responses.block_sections/1` projects one, whatever its spelling.
+  defp item_reference?(%{"role" => "assistant", "content" => [%{"type" => "item_reference"}]}),
+    do: true
+
+  defp item_reference?(_message), do: false
 
   defp text_of(nil), do: ""
   defp text_of(value) when is_binary(value), do: value

@@ -88,6 +88,10 @@ defmodule Ixway.Gateway.Unreachable do
   defp skipped_error(%{access_programs_require_responses?: true}),
     do: {:not_found_error, "access_programs requires a native Responses backend for this model"}
 
+  # OpenAI lets a reference leave its type out, so a caller can send one, or a
+  # malformed message, without having written the word the refusal uses.
+  @untyped_reference ". An input item with an id and no type or role is read as an item_reference"
+
   # Codex alone keeps its own answer: the pool's documented contract, and the
   # status Codex clients already handle. Once any other candidate was skipped
   # for the same reason, the general limit is the honest one.
@@ -98,7 +102,7 @@ defmodule Ixway.Gateway.Unreachable do
        do:
          {:invalid_request_error,
           "Managed Codex pools require full conversation input; previous_response_id, " <>
-            "conversation and item_reference are not supported"}
+            "conversation and item_reference are not supported" <> @untyped_reference}
 
   defp skipped_error(%{codex_requires_full_history?: true}), do: stored_state_error()
   defp skipped_error(%{stored_state_requires_responses?: true}), do: stored_state_error()
@@ -110,7 +114,7 @@ defmodule Ixway.Gateway.Unreachable do
       {:not_found_error,
        "previous_response_id, conversation and item_reference continue context the provider " <>
          "stored, and no native Responses backend serves this model; send the full history " <>
-         "in input"}
+         "in input" <> @untyped_reference}
 
   # A skip reason that names the route's own limit, and the flag that makes
   # the refusal say so.

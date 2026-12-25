@@ -15,6 +15,7 @@ defmodule IxwayWeb.Plugs.Gateway do
   import Plug.Conn
 
   alias Ixway.Dialect.Gemini
+  alias Ixway.Dialect.Responses
   alias Ixway.Economics.Quotes
   alias Ixway.Economics.Tariffs
   alias Ixway.Egress
@@ -682,7 +683,8 @@ defmodule IxwayWeb.Plugs.Gateway do
           :invalid_request_error,
           "previous_response_id or item_reference names a response Ixway translated from " <>
             "another provider's API (an id such as resp_ixway_…); no provider stored it, so it " <>
-            "cannot be continued. Send the full history in input",
+            "cannot be continued. Send the full history in input. An input item with an id and " <>
+            "no type or role is read as an item_reference",
           request_id
         )
 
@@ -1306,8 +1308,7 @@ defmodule IxwayWeb.Plugs.Gateway do
   defp admit_stored_reference(_dialect_id, _parsed), do: :ok
 
   defp translated_item_reference?(input) when is_list(input),
-    do:
-      Enum.any?(input, &(match?(%{"type" => "item_reference"}, &1) and translated_id?(&1["id"])))
+    do: Enum.any?(input, &(Responses.item_reference?(&1) and translated_id?(&1["id"])))
 
   defp translated_item_reference?(_input), do: false
 

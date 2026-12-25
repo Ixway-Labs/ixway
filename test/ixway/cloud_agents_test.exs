@@ -125,6 +125,15 @@ defmodule Ixway.CloudAgentsTest do
       assert %Run{event_cursor: "event-4", state: "running"} = Repo.get!(Run, id)
     end
 
+    for body <- ["{}", "[]", ~s({"cursor":"event-9","status":"RUNNING"}), "1", ""] do
+      Req.Test.stub(__MODULE__, fn conn ->
+        conn |> put_resp_content_type("application/json") |> send_resp(200, body)
+      end)
+
+      assert {:error, :progress_unavailable} = CloudAgents.progress(scope, id)
+      assert %Run{event_cursor: "event-4", state: "running"} = Repo.get!(Run, id)
+    end
+
     assert_enqueued(worker: Worker, args: %{"id" => id})
 
     Req.Test.stub(__MODULE__, fn
@@ -205,6 +214,32 @@ defmodule Ixway.CloudAgentsTest do
              Repo.get!(Run, id)
 
     assert {:ok, _} = CloudAgents.submit(scope, Ecto.UUID.generate(), attrs)
+  end
+
+  test "a progress read succeeds only with a status event or an empty stream" do
+    id = Ecto.UUID.generate()
+
+    progress = fn status, type, body ->
+      Req.Test.stub(__MODULE__, fn conn ->
+        conn |> put_resp_content_type(type) |> send_resp(status, body)
+      end)
+
+      Client.progress(@credential, id, @run_id, "event-1")
+    end
+
+    assert progress.(200, "text/event-stream", status_event("event-2", "RUNNING")) ==
+             {:ok, %{cursor: "event-2", status: "RUNNING"}}
+
+    assert progress.(204, "text/event-stream", "") == {:ok, nil}
+    assert progress.(200, "application/json", "null") == {:ok, nil}
+
+    # A success that carries no status event is not progress, whatever JSON it is.
+    for body <- ["{}", "[]", "1", ~s({"cursor":"event-9","status":"RUNNING"}), ""] do
+      assert progress.(200, "application/json", body) == {:error, :unknown}, body
+    end
+
+    assert progress.(201, "application/json", "{}") == {:error, :unknown}
+    assert progress.(410, "application/json", "{}") == {:error, :stream_expired}
   end
 
   test "the real Req adapter builds create options without using a network socket",

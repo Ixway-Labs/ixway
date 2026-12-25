@@ -98,7 +98,13 @@ defmodule Ixway.CloudAgents.Client do
     if run_id?(run_id), do: request(key, :post, path(id, run_id) <> "/cancel")
   end
 
-  @doc "Resumes the status stream after the last accepted event for the specified run."
+  @doc """
+  Resumes the status stream after the last accepted event for the specified run.
+
+  `{:ok, nil}` means the provider had nothing to send: no content, or a JSON
+  `null`. Any other success response without a status event is an `:unknown`
+  error, whatever its body holds.
+  """
   @spec progress(
           key :: String.t(),
           id :: Ecto.UUID.t(),
@@ -116,10 +122,18 @@ defmodule Ixway.CloudAgents.Client do
         request_timeout: 5_000,
         receive_timeout: 5_000
       )
+      |> progress_result()
     else
       {:error, :unknown}
     end
   end
+
+  # `response/1` also decodes the JSON of the other calls, so a body that
+  # carried no status event can reach here as any decoded value.
+  defp progress_result({:ok, %{cursor: _, status: _}} = progress), do: progress
+  defp progress_result({:ok, nil}), do: {:ok, nil}
+  defp progress_result({:ok, _other}), do: {:error, :unknown}
+  defp progress_result({:error, _reason} = error), do: error
 
   @doc "Recognizes the provider states accepted by status polling and streaming."
   @spec run_status?(status :: term()) :: boolean()

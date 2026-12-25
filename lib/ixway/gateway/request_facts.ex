@@ -17,6 +17,8 @@ defmodule Ixway.Gateway.RequestFacts do
   long conversation cannot hide it behind the scan limit.
   """
 
+  alias Ixway.Dialect.Responses
+
   @containers ~w(messages input content)
   @state_keys ~w(previous_response_id conversation container)
   @tool_types ~w(tool_use tool_result function_call function_call_output custom_tool_call custom_tool_call_output)
@@ -108,7 +110,7 @@ defmodule Ixway.Gateway.RequestFacts do
   end
 
   defp item_reference?(input) when is_list(input),
-    do: Enum.any?(input, &match?(%{"type" => "item_reference"}, &1))
+    do: Enum.any?(input, &Responses.item_reference?/1)
 
   defp item_reference?(_input), do: false
 

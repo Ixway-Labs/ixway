@@ -383,6 +383,25 @@ defmodule Ixway.Dialect.Responses do
   end
 
   @doc """
+  True when an `input` item is a reference to an output item the provider
+  stored, rather than content the client sent.
+
+  OpenAI's schema requires only `id` on a reference: `type` may be omitted or
+  null, and every other item that can carry an `id` requires its `type`. An
+  untyped item with a `role` is never a reference, since clients replay a
+  reply's `id` beside its `role` and `content`. This says only what is a
+  reference: an item that is not one may still be skipped by the projections
+  below, as a message whose `type` is null is.
+  """
+  @spec item_reference?(item :: term()) :: boolean()
+  def item_reference?(%{"type" => type}) when is_binary(type), do: type == "item_reference"
+
+  def item_reference?(%{"id" => id} = item) when is_binary(id),
+    do: is_nil(item["type"]) and is_nil(item["role"])
+
+  def item_reference?(_item), do: false
+
+  @doc """
   Projects a Responses body into the `tools`/`system`/`messages` sections
   `Ixway.Observe.Blocks.walk/1` hashes.
 
@@ -434,13 +453,20 @@ defmodule Ixway.Dialect.Responses do
   # A client that stores its responses can resend an earlier output item as
   # a reference to its id (the Vercel AI SDK's default for assistant text,
   # reasoning and provider-executed tool calls). The provider expands it;
-  # only the id is on the wire. Observed as the raw item in an assistant
+  # only the id is on the wire. Observed as the item in an assistant
   # message, so the conversation keeps the turn it stands for: a later
   # request carries an earlier reply (classification), and the thread holds
-  # its place. Translation never sees it: a translated backend has no store
-  # to resolve it against.
-  defp classify_observed(%{"type" => "item_reference", "id" => id} = item) when is_binary(id),
-    do: {:message, %{"role" => "assistant", "content" => [item]}}
+  # its place. Its `type` is written out where the client left it off, so a
+  # reference is one block whether its `type` was sent, omitted or null; any
+  # other key it carries is kept and still tells two blocks apart. Translation
+  # never sees it: a translated backend has no store to resolve it against.
+  defp classify_observed(%{"id" => id} = item) when is_binary(id) do
+    if item_reference?(item),
+      do:
+        {:message,
+         %{"role" => "assistant", "content" => [Map.put(item, "type", "item_reference")]}},
+      else: classify(item)
+  end
 
   defp classify_observed(item), do: classify(item)
 

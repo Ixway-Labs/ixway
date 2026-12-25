@@ -21,7 +21,7 @@ defmodule Ixway.Observe.Settlement do
   asserts the ledger row is byte-identical to what that wrote.
   """
 
-  alias Ixway.Dialect.{Gemini, SSE}
+  alias Ixway.Dialect.{Gemini, Responses, SSE}
   alias Ixway.Execution.Project
   alias Ixway.Gateway.{Backend, CaptureContext, Key, Registry, RoutingDecision}
   alias Ixway.JSON.Object
@@ -624,9 +624,8 @@ defmodule Ixway.Observe.Settlement do
   def item_reference_id(%{"input" => input}, :responses) when is_list(input) do
     input
     |> Enum.reverse()
-    |> Enum.find_value(fn
-      %{"type" => "item_reference", "id" => id} when is_binary(id) -> id
-      _item -> nil
+    |> Enum.find_value(fn item ->
+      if Responses.item_reference?(item) and is_binary(item["id"]), do: item["id"]
     end)
     |> BoundedString.bound_or_nil()
   end

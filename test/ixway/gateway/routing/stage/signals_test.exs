@@ -441,6 +441,18 @@ defmodule Ixway.Gateway.Routing.Stage.SignalsTest do
       assert extract(search).recent_write_count == 0
     end
 
+    test "Responses: an item reference is one turn of depth however its type is spelled" do
+      turn = %{"role" => "user", "content" => "next"}
+
+      for reference <- [
+            %{"type" => "item_reference", "id" => "msg_1"},
+            %{"id" => "msg_1"},
+            %{"type" => nil, "id" => "msg_1"}
+          ] do
+        assert extract(responses([turn, reference, turn])).turn_depth == 3
+      end
+    end
+
     test "Responses: a developer instruction carrying the compaction phrase still latches" do
       body =
         responses([

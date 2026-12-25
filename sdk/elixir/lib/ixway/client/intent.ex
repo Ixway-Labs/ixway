@@ -27,8 +27,9 @@ defmodule Ixway.Client.Intent do
   @spec new(keyword()) :: {:ok, t()} | {:error, error()}
   def new(options \\ [])
 
-  def new(options) when is_list(options) do
-    with :ok <- known_options(options),
+  def new(options) do
+    with :ok <- keyword_options(options),
+         :ok <- known_options(options),
          {:ok, priority} <- optional_enum(options, :priority, ~w(interactive critical batch low)),
          {:ok, capability} <- enum(options, :capability, "standard", @capabilities),
          {:ok, dialect} <- dialect(options),
@@ -49,14 +50,16 @@ defmodule Ixway.Client.Intent do
     end
   end
 
-  def new(_options), do: {:error, {:options, :invalid}}
-
   @doc "Builds an intent request and raises when a constraint is invalid."
   @spec new!(keyword()) :: t()
   def new!(options \\ []) do
     case new(options) do
-      {:ok, intent} -> intent
-      {:error, {field, reason}} -> raise ArgumentError, "invalid #{field}: #{reason}"
+      {:ok, intent} ->
+        intent
+
+      # Interpolating a nil field would leave its name out of the message.
+      {:error, {field, reason}} ->
+        raise ArgumentError, "invalid #{Atom.to_string(field)}: #{reason}"
     end
   end
 
@@ -66,13 +69,18 @@ defmodule Ixway.Client.Intent do
     [model: intent.model, headers: intent.headers]
   end
 
+  defp keyword_options(options) do
+    if Keyword.keyword?(options), do: :ok, else: {:error, {:options, :invalid}}
+  end
+
   defp known_options(options) do
     allowed =
       ~w(capability dialect model residency latency priority max_cost_per_mtok required_capabilities)a
 
-    case Enum.find(Keyword.keys(options), &(&1 not in allowed)) do
-      nil -> :ok
-      field -> {:error, {field, :unknown}}
+    # nil is itself a possible key, so it cannot stand for "none found".
+    case Enum.reject(Keyword.keys(options), &(&1 in allowed)) do
+      [] -> :ok
+      [field | _rest] -> {:error, {field, :unknown}}
     end
   end
 

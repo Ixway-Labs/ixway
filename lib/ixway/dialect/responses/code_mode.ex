@@ -427,20 +427,17 @@ defmodule Ixway.Dialect.Responses.CodeMode do
   defp escape("0" <> rest), do: {<<0>>, rest}
   defp escape("\n" <> rest), do: {"", rest}
 
-  defp escape("u{" <> rest) do
-    with [hex, rest] <- :binary.split(rest, "}"),
-         {code, ""} <- hex_code(hex),
-         true <- code <= 0x10FFFF do
-      surrogate(code, rest)
-    else
-      _other -> {"u{", rest}
+  defp escape("u{" <> rest = source) do
+    case unicode(source) do
+      {:ok, code, rest} -> surrogate(code, rest)
+      :error -> {"u{", rest}
     end
   end
 
-  defp escape(<<"u", hex::binary-size(4), rest::binary>>) do
-    case hex_code(hex) do
-      {code, ""} -> surrogate(code, rest)
-      _other -> {"u" <> hex, rest}
+  defp escape(<<"u", hex::binary-size(4), rest::binary>> = source) do
+    case unicode(source) do
+      {:ok, code, rest} -> surrogate(code, rest)
+      :error -> {"u" <> hex, rest}
     end
   end
 
@@ -454,15 +451,35 @@ defmodule Ixway.Dialect.Responses.CodeMode do
   defp escape(<<c::utf8, rest::binary>>), do: {<<c::utf8>>, rest}
   defp escape(rest), do: {"", rest}
 
+  # The code a Unicode escape names, in either spelling, after its backslash.
+  defp unicode("u{" <> rest) do
+    with [hex, rest] <- :binary.split(rest, "}"),
+         {code, ""} when code <= 0x10FFFF <- hex_code(hex) do
+      {:ok, code, rest}
+    else
+      _other -> :error
+    end
+  end
+
+  defp unicode(<<"u", hex::binary-size(4), rest::binary>>) do
+    case hex_code(hex) do
+      {code, ""} -> {:ok, code, rest}
+      _other -> :error
+    end
+  end
+
+  defp unicode(_source), do: :error
+
   # Integer.parse/2 also accepts signs, which are invalid in an escape and
   # can produce a negative code point that cannot be encoded as UTF-8.
   defp hex_code(<<sign, _::binary>>) when sign in [?-, ?+], do: :error
   defp hex_code(hex), do: Integer.parse(hex, 16)
 
-  defp surrogate(high, <<"\\u", hex::binary-size(4), rest::binary>> = source)
-       when high in 0xD800..0xDBFF do
-    case hex_code(hex) do
-      {low, ""} when low in 0xDC00..0xDFFF ->
+  # JavaScript joins adjacent halves whichever way each one is spelled. What
+  # does not complete the pair is left to be read as its own escape.
+  defp surrogate(high, "\\" <> escaped = source) when high in 0xD800..0xDBFF do
+    case unicode(escaped) do
+      {:ok, low, rest} when low in 0xDC00..0xDFFF ->
         {<<0x10000 + (high - 0xD800) * 0x400 + (low - 0xDC00)::utf8>>, rest}
 
       _other ->

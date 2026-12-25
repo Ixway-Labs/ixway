@@ -49,7 +49,9 @@ defmodule Ixway.Gateway.RequestFactsTest do
           %{"input" => [turn], "previous_response_id" => "resp_1"},
           %{"input" => [turn], "conversation" => "conv_1"},
           %{"input" => [turn], "conversation" => %{"id" => "conv_1"}},
-          %{"input" => [%{"type" => "item_reference", "id" => "msg_1"}, turn]}
+          %{"input" => [%{"type" => "item_reference", "id" => "msg_1"}, turn]},
+          %{"input" => [%{"id" => "msg_1"}, turn]},
+          %{"input" => [%{"type" => nil, "id" => "msg_1"}, turn]}
         ] do
       assert RequestFacts.project(body).stored_state, inspect(body)
       assert RequestFacts.stored_state?(body)
@@ -60,7 +62,13 @@ defmodule Ixway.Gateway.RequestFactsTest do
           %{"input" => [turn]},
           %{"input" => "a bare string"},
           %{"input" => [turn], "previous_response_id" => nil, "conversation" => nil},
-          %{"input" => [turn], "store" => true}
+          %{"input" => [turn], "store" => true},
+          %{"input" => [Map.put(turn, "id", "msg_1")]},
+          %{"input" => [Map.merge(turn, %{"id" => "msg_1", "type" => nil})]},
+          %{"input" => [Map.merge(turn, %{"id" => "msg_1", "type" => "message"})]},
+          %{"input" => [%{"type" => "reasoning", "id" => "rs_1", "summary" => []}]},
+          %{"input" => [%{"type" => "function_call", "id" => "fc_1", "call_id" => "call_1"}]},
+          %{"input" => [%{"id" => nil}, %{"id" => 1}, %{}, "text", nil, turn]}
         ] do
       refute RequestFacts.project(body).stored_state, inspect(body)
       refute RequestFacts.stored_state?(body)
@@ -68,9 +76,10 @@ defmodule Ixway.Gateway.RequestFactsTest do
 
     refute RequestFacts.project(:not_a_map).stored_state
 
-    assert RequestFacts.project(%{
-             "input" => [%{"type" => "item_reference", "id" => "msg_1"}]
-           }).state_references == %{"item_reference" => true}
+    for item <- [%{"type" => "item_reference", "id" => "msg_1"}, %{"id" => "msg_1"}] do
+      assert RequestFacts.project(%{"input" => [item]}).state_references ==
+               %{"item_reference" => true}
+    end
   end
 
   test "an item_reference past the scan limit still counts as stored state" do
