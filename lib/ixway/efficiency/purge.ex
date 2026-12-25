@@ -15,7 +15,8 @@ defmodule Ixway.Efficiency.Purge do
   `Ixway.Efficiency.Detection.storable?/1` refuses every new result, so turning
   detection off twice in a row needs no second deletion. A failing deletion is
   retried at least hourly for weeks rather than given up, because giving up
-  would let new results join the old ones.
+  would let new results join the old ones. `overdue_since/1` is what tells an
+  operator about it.
   """
   use Oban.Worker,
     queue: :efficiency,
@@ -33,6 +34,7 @@ defmodule Ixway.Efficiency.Purge do
   @pending ~w(available scheduled executing retryable)
   @batch 200
   @budget_ms 20_000
+  @overdue_seconds 3_600
 
   @doc "Queues deletion of every result that exists now."
   @spec request() :: :ok
@@ -52,6 +54,22 @@ defmodule Ixway.Efficiency.Purge do
   def pending? do
     worker = Oban.Worker.to_string(__MODULE__)
     Repo.exists?(from j in Oban.Job, where: j.worker == ^worker and j.state in ^@pending)
+  end
+
+  @doc """
+  When the unfinished deletion was requested, if that is over an hour ago; nil
+  otherwise. It covers a deletion that keeps failing and one no worker picks up.
+  """
+  @spec overdue_since(now :: DateTime.t()) :: DateTime.t() | nil
+  def overdue_since(now \\ DateTime.utc_now()) do
+    worker = Oban.Worker.to_string(__MODULE__)
+    cutoff = DateTime.add(now, -@overdue_seconds)
+
+    Repo.one(
+      from j in Oban.Job,
+        where: j.worker == ^worker and j.state in ^@pending and j.inserted_at <= ^cutoff,
+        select: min(j.inserted_at)
+    )
   end
 
   @impl Oban.Worker

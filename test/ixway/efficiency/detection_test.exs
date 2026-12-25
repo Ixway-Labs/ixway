@@ -189,6 +189,17 @@ defmodule Ixway.Efficiency.DetectionTest do
     assert Purge.backoff(%Oban.Job{attempt: 500}) == 3_600
   end
 
+  test "a deletion unfinished after an hour is reported until it finishes", ctx do
+    put(ctx, "off")
+    now = DateTime.utc_now()
+    assert Purge.overdue_since(now) == nil
+    assert Purge.overdue_since(DateTime.add(now, 3_500)) == nil
+    assert %DateTime{} = Purge.overdue_since(DateTime.add(now, 3_700))
+
+    assert %{failure: 0} = Oban.drain_queue(queue: :efficiency)
+    assert Purge.overdue_since(DateTime.add(now, 3_700)) == nil
+  end
+
   test "a page read before the switch went off cannot be stored after it", ctx do
     Dispatch.run("incremental")
     [scan | _] = Repo.all(Scan)

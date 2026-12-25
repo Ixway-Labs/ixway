@@ -638,7 +638,7 @@
       "viewport": [1440, 2400],
       "clip": "#efficiency-list",
       "clip_padding": 16,
-      "alt": "The efficiency findings page: the Window picker, the Project, Review state, Type and Person filters with Refresh and the scan button, the Findings, Requests and Sessions tiles, By type and Requests with findings per day panels, the Re-sent tool results summary, and the findings table with its Large tool result replay group row.",
+      "alt": "The efficiency findings page: the Window picker, the Project, Review state, Type and Person filters with Refresh and the scan button, the Findings, Requests and Sessions tiles, By type and Requests with findings per day panels, the Re-sent tool results summary, the findings table with its Large tool result replay group row, and an empty Shared across people panel.",
       "owns": [
         "lib/ixway_web/live/efficiency_live.ex",
         "lib/ixway_web/live/efficiency_live/details.ex",

@@ -515,7 +515,10 @@ before it entered privacy mode are hidden at once and deleted by the daily
 cleanup, with a private project's scan history.
 
 **Off** hides every finding at once. A background job then deletes findings,
-recommendations, their reviews and scan history. They cannot be recovered. An
+recommendations, their reviews and scan history. They cannot be recovered. New
+scans wait until it finishes, even if you turn detection on again. If it has not
+finished after an hour, a warning appears at the top of this settings page; job errors are stored in the
+`errors` column of `oban_jobs`, under the worker `Ixway.Efficiency.Purge`. An
 account export prepared earlier keeps its copy for its 24 hours. Turning off a
 single project stops new scans there; its findings expire within 30 days.
 

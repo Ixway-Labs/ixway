@@ -324,6 +324,7 @@ defmodule IxwayWeb.SettingsLive do
       assign(socket,
         platform_usage: platform_usage(scope),
         platform_usage_status: platform_usage_status(scope),
+        purge_overdue_since: Ixway.Efficiency.Purge.overdue_since(),
         aibom: AIBOMDeclarationsEditor.load(),
         aibom_error: nil
       )
@@ -645,6 +646,7 @@ defmodule IxwayWeb.SettingsLive do
             can_manage_configuration={@can_manage_configuration}
             platform_usage={assigns[:platform_usage]}
             platform_usage_status={assigns[:platform_usage_status]}
+            purge_overdue_since={assigns[:purge_overdue_since]}
             aibom={assigns[:aibom]}
             aibom_error={assigns[:aibom_error]}
             drafts={@drafts}

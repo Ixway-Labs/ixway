@@ -18,6 +18,16 @@ defmodule IxwayWeb.Configure.DataArea do
   @impl true
   def tab(assigns) do
     ~H"""
+    <div
+      :if={@purge_overdue_since}
+      id="efficiency-purge-overdue"
+      role="status"
+      class="alert alert-warning alert-soft mb-4 text-sm"
+    >
+      <p>
+        Deleting efficiency findings, requested {IxwayWeb.TimeText.display(@purge_overdue_since)}, has not finished. New scans wait; job errors are in <code>oban_jobs</code>.
+      </p>
+    </div>
     <SettingRow.page
       :if={@page_rows != []}
       area={@area}

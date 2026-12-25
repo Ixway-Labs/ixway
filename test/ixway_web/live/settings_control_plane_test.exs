@@ -595,6 +595,16 @@ defmodule IxwayWeb.SettingsControlPlaneTest do
     end
   end
 
+  test "a detection deletion that does not finish warns the operator", %{conn: conn} do
+    :ok = Ixway.Efficiency.Purge.request()
+    {:ok, view, _html} = live(conn, ~p"/configure/data")
+    refute has_element?(view, "#efficiency-purge-overdue")
+
+    Repo.update_all(Oban.Job, set: [inserted_at: DateTime.add(DateTime.utc_now(), -2, :hour)])
+    {:ok, view, _html} = live(conn, ~p"/configure/data")
+    assert has_element?(view, "#efficiency-purge-overdue[role=status]", "has not finished")
+  end
+
   test "an unconfigured dropdown cannot crash or create an implicit override", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/configure/intelligence?tab=labeling")
     render_submit(view, "stage_setting", %{"setting" => %{"key" => "extract.backend"}})
