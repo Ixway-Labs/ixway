@@ -15,8 +15,8 @@ defmodule Ixway.Efficiency.Purge do
   `Ixway.Efficiency.Detection.storable?/1` refuses every new result, so turning
   detection off twice in a row needs no second deletion. A failing deletion is
   retried at least hourly for weeks rather than given up, because giving up
-  would let new results join the old ones. `overdue_since/1` is what tells an
-  operator about it.
+  would let new results join the old ones. `overdue_since/1` lets the
+  Data & Privacy settings page tell an owner or security admin about it.
   """
   use Oban.Worker,
     queue: :efficiency,
