@@ -201,7 +201,8 @@ Each SDK keeps its own declared version inside the bundle.
 - **Refresh Wolfi inputs** runs weekly. It resolves the current Wolfi packages
   and OTP patch for both architectures, and opens a
   `build: refresh locked Wolfi packages and OTP` PR when the locks change.
-  Before merging, dispatch **Release image scan** on that PR's branch to
+  Packages pinned in `deploy/wolfi/*.yaml` stay at their pin until someone
+  removes it; OpenSSL is pinned until 4.0.5 is released. Before merging, dispatch **Release image scan** on that PR's branch to
   qualify the new locks natively.
 - **Release image scan** runs weekly on `main`, and on dispatch on any branch.
   It builds the release image for amd64, or for both architectures when

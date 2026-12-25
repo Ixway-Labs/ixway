@@ -7,6 +7,10 @@ contents:
     - erlang-29-dev=29.2-r0
     - git
     - go-1.27=1.27.4-r0
+    # Remove this pin when OpenSSL releases 4.0.5 (scheduled for 2027-01-26), or
+    # sooner if a flaw in 4.0.4 is reachable in this image. Wolfi now builds
+    # untagged snapshots of the 4.0 branch in between.
+    - openssl-4.0-libssl=4.0.4-r4
 accounts:
   run-as: root
 environment:

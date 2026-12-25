@@ -88,6 +88,12 @@
   directory name is the masked session id. An unredacted export needs `--name`
   unless the session id is a plain file name. Lines of multiline stream events
   are kept, and large bodies take seconds rather than minutes.
+- **Container image: glibc fix for CVE-2026-146837:** the image's Wolfi
+  packages are refreshed. glibc moves to 2.44-r39, which fixes that High
+  advisory and CVE-2026-145112. OpenSSL stays at 4.0.4, the latest tagged
+  release of its 4.0 series; nothing in the image uses this package for what
+  three advisories concern, which OpenSSL rates Low and fixes in the coming
+  4.0.5.
 - **Exported Chat Completions and Responses streams mask each text whole:**
   the fixture export masked these streams delta by delta, so a delta that
   repeated, such as a common word, repeated its filler, and a tool call's
