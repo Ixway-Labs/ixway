@@ -89,6 +89,12 @@
   and one braced, was recorded as replacement characters, so the call did not
   match the same call made directly. It is now one character, as JavaScript
   reads it. Requests already recorded keep the input they were stored with.
+- **Seeding unchanged Epoch AI scores again adds no rows:** scores that Epoch
+  publishes without a version or a date were stored under the day of the seed,
+  so seeding or refreshing on a later day stored them all again, and both copies
+  counted. A score is now stored again only when it changed or has a newer date,
+  and it then replaces the earlier one. When one archive holds several dated
+  runs of a model on a benchmark, only the newest counts from the first seed on.
 - **Behaviour change: exports of captured sessions as test fixtures mask by
   default and refuse unsafe directories:** the command contributors use to turn
   captured traffic into redacted fixtures now keeps text or a number only where

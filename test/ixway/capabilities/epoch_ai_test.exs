@@ -10,7 +10,7 @@ defmodule Ixway.Capabilities.Source.EpochAITest do
   use Ixway.DataCase, async: false
 
   alias Ixway.Capabilities
-  alias Ixway.Capabilities.{Aliases, ModelAlias, Score}
+  alias Ixway.Capabilities.{Aliases, ModelAlias, Score, SeedWorker}
   alias Ixway.Capabilities.Source.EpochAI
   alias Ixway.CapabilityFixtures
   alias Ixway.Gateway.Capability
@@ -215,17 +215,21 @@ defmodule Ixway.Capabilities.Source.EpochAITest do
                Repo.get_by(Score, model_ref: "claude-opus-5", benchmark_id: "gpqa_diamond")
     end
 
-    test "a version column reaches benchmark_version, and the zip date fills in otherwise" do
+    test "a version column reaches benchmark_version, and a fixed word fills in otherwise" do
       {:ok, _} = ingest(zip_date: ~D[2026-09-05])
 
       livebench = Repo.one(from s in Score, where: s.benchmark_id == "livebench_coding", limit: 1)
       assert livebench.benchmark_version == "LiveBench-2024-11-25"
 
       gpqa = Repo.get_by(Score, model_ref: "claude-opus-5", benchmark_id: "gpqa_diamond")
-      # `gpqa_diamond.csv` carries `Started at`, so its version falls back to
-      # the zip date while its `observed_at` does not.
-      assert gpqa.benchmark_version == "2026-09-05"
+      # `gpqa_diamond.csv` has no version but carries `Started at`, so only
+      # `deepswe_external.csv`, which has neither, takes the archive's date.
+      assert gpqa.benchmark_version == "unversioned"
       assert DateTime.to_date(gpqa.observed_at) == ~D[2026-08-06]
+
+      deepswe = Repo.get_by(Score, model_ref: "claude-sonnet-5", benchmark_id: "deepswe")
+      assert deepswe.benchmark_version == "unversioned"
+      assert DateTime.to_date(deepswe.observed_at) == ~D[2026-09-05]
     end
 
     test "two harnesses on one date fold to the best score rather than colliding" do
@@ -247,6 +251,126 @@ defmodule Ixway.Capabilities.Source.EpochAITest do
       assert second.inserted == 0
       assert second.superseded == 0
       assert Repo.aggregate(Score, :count) == first.inserted
+    end
+
+    test "the same data in an archive built on a later day inserts nothing new" do
+      {:ok, first} = ingest(file: built({{2026, 9, 5}, {4, 0, 0}}))
+      a_day_passes()
+      stored = Repo.all(from s in Score, order_by: s.id)
+
+      assert {:ok, %{inserted: 0, superseded: 0}} =
+               ingest(file: built({{2026, 9, 6}, {4, 0, 0}}))
+
+      assert first.inserted == length(stored)
+      assert Repo.all(from s in Score, order_by: s.id) == stored
+    end
+
+    test "nor does it when an operator refreshes the source" do
+      requests = :counters.new(1, [])
+      defaults = Req.default_options()
+      on_exit(fn -> Application.put_env(:req, :default_options, defaults) end)
+
+      # A new build dates every entry anew, so each fetch here is a day later.
+      Req.default_options(
+        plug: fn conn ->
+          :counters.add(requests, 1, 1)
+          day = :counters.get(requests, 1)
+
+          Plug.Conn.send_resp(
+            conn,
+            200,
+            CapabilityFixtures.zip_built({{2026, 9, day}, {4, 0, 0}})
+          )
+        end
+      )
+
+      job = %Oban.Job{args: %{"source" => "epoch_ai"}}
+      assert :ok = SeedWorker.perform(job)
+      stored = Repo.aggregate(Score, :count)
+      assert stored > 0
+
+      a_day_passes()
+      assert :ok = SeedWorker.perform(job)
+      assert :counters.get(requests, 1) >= 2
+      assert Repo.aggregate(Score, :count) == stored
+      refute Repo.exists?(from s in Score, where: not is_nil(s.superseded_at))
+    end
+
+    test "a score without a date takes the archive's, and today's when it has none" do
+      {:ok, _} = ingest(file: built({{2026, 9, 5}, {4, 0, 0}}))
+      assert observed("deepswe") == [~U[2026-09-05 04:00:00.000000Z]]
+
+      Repo.delete_all(Score)
+      before = DateTime.utc_now()
+      {:ok, first} = ingest(file: built({{1980, 1, 1}, {0, 0, 0}}))
+      assert first.inserted > 0
+      assert [stamp] = observed("deepswe")
+      assert DateTime.compare(stamp, before) != :lt
+
+      assert {:ok, %{inserted: 0, superseded: 0}} =
+               ingest(file: built({{1980, 1, 1}, {0, 0, 0}}))
+    end
+
+    test "an archive stamped ahead of now counts as built now" do
+      {:ok, _} = ingest(file: built({{2090, 1, 1}, {0, 0, 0}}))
+      assert [stamp] = observed("deepswe")
+      assert DateTime.compare(stamp, DateTime.utc_now()) != :gt
+    end
+
+    test "a changed archive replaces the scores that changed, and only those" do
+      day = &{{2026, 9, &1}, {4, 0, 0}}
+
+      # One score with no date of its own, and one corrected under the same date.
+      changed =
+        CapabilityFixtures.files()
+        |> Map.update!(
+          "deepswe_external.csv",
+          &swap(&1, "sonnet-5_max,0.55,", "sonnet-5_max,0.6,")
+        )
+        |> Map.update!("gpqa_diamond.csv", fn csv ->
+          swap(
+            csv,
+            "claude-opus-5,0.9292929292929293,0.9292929292929293",
+            "claude-opus-5,0.5,0.5"
+          )
+        end)
+
+      {:ok, first} = ingest(file: built(day.(5)))
+      assert {:ok, %{inserted: 2, superseded: 2}} = ingest(file: built(day.(6), changed))
+      assert {:ok, %{inserted: 0, superseded: 0}} = ingest(file: built(day.(7), changed))
+
+      live = from s in Score, where: is_nil(s.superseded_at)
+      assert Repo.aggregate(live, :count) == first.inserted
+
+      assert %{score_raw: 0.6} =
+               Repo.get_by(live,
+                 benchmark_id: "deepswe",
+                 variant: "max",
+                 model_ref: "claude-sonnet-5"
+               )
+
+      assert %{score_raw: 0.5} =
+               Repo.get_by(live, benchmark_id: "gpqa_diamond", model_ref: "claude-opus-5")
+
+      # Both live rows now have the later archive's date, so the earlier archive
+      # doesn't change them back.
+      assert {:ok, %{inserted: 0, superseded: 0}} = ingest(file: built(day.(5)))
+    end
+
+    test "one archive's older run of a model doesn't count beside its newer one" do
+      older =
+        CapabilityFixtures.file("gpqa_diamond.csv")
+        |> String.split("\n")
+        |> Enum.find(&String.starts_with?(&1, "claude-opus-5,"))
+        |> swap("2026-08-06T22:21:07.000Z", "2026-08-01T00:00:00.000Z")
+        |> swap("claude-opus-5,0.9292929292929293,0.9292929292929293", "claude-opus-5,0.99,0.99")
+
+      files = Map.update!(CapabilityFixtures.files(), "gpqa_diamond.csv", &(&1 <> older <> "\n"))
+
+      {:ok, _} = ingest(file: built({{2026, 9, 5}, {4, 0, 0}}, files))
+
+      assert %{score_raw: 0.9292929292929293} =
+               Repo.get_by(Score, benchmark_id: "gpqa_diamond", model_ref: "claude-opus-5")
     end
 
     test "a later observation supersedes the earlier one for the same grain" do
@@ -277,16 +401,42 @@ defmodule Ixway.Capabilities.Source.EpochAITest do
   end
 
   defp ingest(opts \\ []) do
-    CapabilityFixtures.with_zip(fn path -> EpochAI.ingest([file: path] ++ opts) end)
+    CapabilityFixtures.with_zip(fn path -> EpochAI.ingest(Keyword.merge([file: path], opts)) end)
   end
 
-  defp file_opts do
+  defp built(date, files \\ nil), do: saved(CapabilityFixtures.zip_built(date, files))
+
+  # The clock can't be moved, so whatever was stored under today's date is moved
+  # to yesterday's. A seed that uses today's date then finds none of its rows.
+  defp a_day_passes do
+    today = Date.utc_today()
+
+    Repo.update_all(from(s in Score, where: s.benchmark_version == ^Date.to_iso8601(today)),
+      set: [benchmark_version: today |> Date.add(-1) |> Date.to_iso8601()]
+    )
+  end
+
+  defp observed(benchmark) do
+    Repo.all(
+      from s in Score, where: s.benchmark_id == ^benchmark, distinct: true, select: s.observed_at
+    )
+  end
+
+  # Fails when there is nothing to swap, so a test can't pass on unchanged data.
+  defp swap(text, from, to) do
+    assert text =~ from
+    String.replace(text, from, to)
+  end
+
+  defp file_opts, do: [file: saved(CapabilityFixtures.zip())]
+
+  defp saved(archive) do
     path =
       Path.join(System.tmp_dir!(), "ixway-epoch-seed-#{System.unique_integer([:positive])}.zip")
 
-    File.write!(path, CapabilityFixtures.zip())
+    File.write!(path, archive)
     on_exit(fn -> File.rm(path) end)
-    [file: path]
+    path
   end
 
   # Anchored off now so "newer supersedes older" cannot become a claim about
