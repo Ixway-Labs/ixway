@@ -509,7 +509,7 @@ defmodule Ixway.Observe.Redactor.Positions do
   # the call it answers.
   def field(:block, block, field) when field in ["content", "summary"] do
     if block["type"] in [nil, "message"] and block["role"] not in ["tool", "function"] and
-         not Enum.any?(~w(tool_use_id tool_call_id call_id), &is_map_key(block, &1)),
+         not Enum.any?(~w(tool_use_id tool_call_id call_id), &(block[&1] != nil)),
        do: {:each, :block},
        else: {:each, :result}
   end

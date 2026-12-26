@@ -491,6 +491,27 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
     end
   end
 
+  test "they are left out of a message that sends a call id as null" do
+    entry = %{"token" => "again", "bytes" => [97], "logprob" => -0.5}
+    part = %{"type" => "output_text", "text" => "again", "logprobs" => [entry, entry]}
+
+    for id <- ~w(tool_use_id tool_call_id call_id) do
+      message = %{"role" => "assistant", "content" => [part], id => nil}
+      item = Map.put(message, "type", "message")
+
+      events = [
+        event("response.completed", %{"response" => %{"output" => [item]}}),
+        chunk([%{"index" => 0, "message" => message}])
+      ]
+
+      assert [%{"response" => %{"output" => [item]}}, %{"choices" => [%{"message" => message}]}] =
+               redacted(events)
+
+      assert %{"content" => [%{"logprobs" => []}]} = item
+      assert %{"content" => [%{"logprobs" => []}]} = message
+    end
+  end
+
   test "a caller's own field of such a name stays, in tools, schemas and tool input" do
     schema = %{
       "type" => "object",

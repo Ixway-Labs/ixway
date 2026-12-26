@@ -95,6 +95,8 @@
   counted. A score is now stored again only when it changed or has a newer date,
   and it then replaces the earlier one. When one archive holds several dated
   runs of a model on a benchmark, only the newest counts from the first seed on.
+  An installation that seeded before this change keeps the rows it stored under
+  a day, and they go on counting until they are removed.
 - **Behaviour change: exports of captured sessions as test fixtures mask by
   default and refuse unsafe directories:** the command contributors use to turn
   captured traffic into redacted fixtures now keeps text or a number only where
