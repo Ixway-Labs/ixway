@@ -43,6 +43,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-apko
       - uses: ./.github/actions/setup-grype
+      - name: Free unused toolchains on a GitHub-hosted amd64 runner
+        if: runner.environment == 'github-hosted' && runner.arch == 'X64'
+        run: bash scripts/free-hosted-runner-disk.sh
       - name: Start the isolated qualification daemon
         run: bash scripts/start-container-daemon.sh "$GITHUB_ENV"
       - name: Build, qualify and scan without publishing
