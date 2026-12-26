@@ -23,6 +23,7 @@ defmodule IxwayWeb.Plugs.Gateway.Qualification do
     Gateway.Qualification,
     Gateway.Reservation,
     Gateway.Response,
+    Gateway.StoredOwnership,
     Gateway.Upstream
   ]
 

@@ -1586,6 +1586,7 @@ so do not parse it.
 | Passthrough-only Gemini request with no Google backend | 404 | `NOT_FOUND` | a Gemini `countTokens`, a stream without `alt=sse`, or a `cachedContent` request needs a provider-native Google backend for the model | — | request row, as a gateway error |
 | Stored Responses state with no native Responses backend | 404 | `not_found_error` | that `previous_response_id`, `conversation` and `item_reference` continue context the provider stored, that no native Responses backend serves the model, and to send the full history in `input` (see [stored state](#stored-responses-state)) | — | request row, as a gateway error |
 | Stored Responses state on a managed Codex pool alone | 400 | `invalid_request_error` | managed Codex pools need the full conversation in `input` | — | request row, as a gateway error |
+| Stored Responses state another project created | 400 for a response id, 404 for an input item | `invalid_request_error` | that the id was not found; the recorded decision holds the real reason (see [stored state](#stored-responses-state)) | — | request row, as a gateway error, counted |
 | Responses id from a translated route | 400 | `invalid_request_error` | `previous_response_id` or an `item_reference` names an id Ixway minted on a translated route (`resp_ixway_…`, `msg_ixway_…`); nothing stored it, so send the full history in `input` | — | no |
 | Embeddings request with `stream: true` | 400 | `invalid_request_error` | `/v1/embeddings` does not stream | — | no |
 | Model not served | 404 | `not_found_error` | names the model and what makes one routable: a backend's `models` list in `gateway.topology`, or an alias or routing profile that targets it; a managed Codex model must also be in its account's policy with the account active. On a gateway with no backends at all, that none is configured yet | — | no |
@@ -1659,6 +1660,67 @@ is left, the answer is the 404 above. A managed Codex pool stores nothing
 the answer is its own 400. A native backend that fails before the first byte
 answers with its own error. Ixway does not turn that into a translated
 success.
+
+#### Projects that share a credential {: #stored-state-between-projects}
+
+Projects whose requests use one provider credential also share what that
+provider stores for it. Ixway keeps one project from continuing another's
+response. Each node remembers which project created each response and output
+item it relayed, and refuses a request when another project created an id in:
+
+- `previous_response_id`;
+- `prompt_cache_options.comparison_response_id`;
+- the `id` or `approval_request_id` of any input item.
+
+An item sent with its content counts too. When we tried it in December 2026 with
+messages and tool calls, OpenAI used the copy it had stored under the id and
+ignored the content in the request.
+
+Nothing is sent to the provider. For `previous_response_id` and input items the
+client gets the answer OpenAI gives for an id that does not exist. The request's
+routing decision shows the real reason under **Stored response**. A model that
+would not look the ids up, such as one Ixway translates to, serves the request
+as usual.
+
+Ids from the same project, and ids Ixway does not know, are relayed as before.
+So are the ids of a reply that was not stored, because the request or the reply
+said `store: false`. Requests from before this check was added count as stored
+whatever they said, until they leave the record. A key issued without a project
+belongs to the default project, so such keys can continue each other's
+responses. Rotating a key changes nothing. A native batch that names another
+project's state is refused whole.
+
+To carry a conversation into another project, send its messages and tool calls
+without their `id`s, and leave out `previous_response_id` and reasoning items.
+
+This is a safeguard, not full separation. The refusal has OpenAI's status and
+error, but not its response headers, and a native batch that names an unknown id
+is accepted. Someone who already holds an id could tell that it exists. The
+check does not cover:
+
+- `conversation` ids;
+- responses created outside Ixway, or by a backend with `client_passthrough`
+  or no credential;
+- ids older than the record or not yet in it. Each node holds up to 200,000
+  ids from the last 30 days, forgetting the oldest first
+  (`IXWAY_STORED_RESPONSE_MAX_IDS`, `IXWAY_STORED_RESPONSE_WINDOW_DAYS`). It
+  loads them from the ledger after it starts, so a shorter
+  `retention.ledger_days` leaves it fewer after a restart. It learns of
+  another node's replies within about a minute of their being recorded, and of
+  native batch results settled there within about an hour;
+- a reply whose node stopped before the reply was recorded, the output items of
+  a reply whose ledger row was lost, output items past the 128th of one reply,
+  and ids longer than 255 bytes;
+- a reply the provider sends compressed, although Ixway asks for it
+  uncompressed. Ixway relays it but cannot read its ids;
+- files, vector stores, containers and other objects on the same provider
+  account.
+
+To separate projects at the provider, give each Ixway project a credential from
+its own OpenAI project, on its own backend. OpenAI's documentation does not say
+how stored responses are scoped. When we tried it in December 2026, a key from
+another project in the same organization could not continue a response or name
+its items. Check this for your account before you rely on it.
 
 A translated Responses reply reports `store: false`, and its ids (`resp_ixway_…`)
 belong to Ixway, not the provider. Chaining from one is refused, as the table

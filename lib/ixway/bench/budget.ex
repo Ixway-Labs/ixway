@@ -114,6 +114,14 @@ defmodule Ixway.Bench.Budget do
   def measure(report, "classified_ttft_added_p50_ms"),
     do: report["classified"]["ttft_ms"]["added_p50"]
 
+  def measure(report, "stored_ttft_added_p50_ms"), do: report["stored"]["ttft_ms"]["added_p50"]
+
+  def measure(report, "stored_per_chunk_added_p50_ms"),
+    do: report["stored"]["per_chunk_ms"]["added_p50"]
+
+  def measure(report, "stored_concurrent_ttft_ratio_p50"),
+    do: report["stored"]["concurrent_ttft_ms"]["ratio_p50"]
+
   def measure(_report, metric),
     do: raise(ArgumentError, "unknown ratchet metric #{inspect(metric)}")
 

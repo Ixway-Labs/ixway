@@ -6,6 +6,16 @@
 
 [All changes on GitHub](https://github.com/Ixway-Labs/ixway/compare/3873b2060a03c2f032aace2f2dc168ede765ad96...v2026.12.1)
 
+- **Behaviour change: a project cannot continue another project's stored
+  OpenAI response:** when projects share a provider credential, Ixway refuses a
+  request that names a response or item another project created. That covers
+  `previous_response_id`, `prompt_cache_options.comparison_response_id`, and the
+  `id` and `approval_request_id` of input items, in native batches too. Ids from
+  the same project, and ids Ixway does not know, work as before. To carry a
+  conversation into another project, send its history without item ids. Requests
+  from before the upgrade count as stored, even if they said `store: false`.
+  This is a safeguard with limits: see
+  [Projects that share a credential](docs/api.md#stored-state-between-projects).
 - **Behaviour change: item references without a `type` are stored state:**
   OpenAI lets an `item_reference` input item omit its `type` or send it as
   null, so `{"id": "msg_…"}` alone is a reference. Ixway recognised only the
@@ -79,6 +89,14 @@
   and one braced, was recorded as replacement characters, so the call did not
   match the same call made directly. It is now one character, as JavaScript
   reads it. Requests already recorded keep the input they were stored with.
+- **Seeding unchanged Epoch AI scores again adds no rows:** scores that Epoch
+  publishes without a version or a date were stored under the day of the seed,
+  so seeding or refreshing on a later day stored them all again, and both copies
+  counted. A score is now stored again only when it changed or has a newer date,
+  and it then replaces the earlier one. When one archive holds several dated
+  runs of a model on a benchmark, only the newest counts from the first seed on.
+  An installation that seeded before this change keeps the rows it stored under
+  a day, and they go on counting until they are removed.
 - **Behaviour change: exports of captured sessions as test fixtures mask by
   default and refuse unsafe directories:** the command contributors use to turn
   captured traffic into redacted fixtures now keeps text or a number only where
@@ -100,21 +118,25 @@
   4.0.5.
 - **Container image: Erlang/OTP 29.2.1:** the image and `.tool-versions` move
   from 29.2 to the current patch release.
-- **Exported Chat Completions and Responses streams mask each text whole:**
-  the fixture export masked these streams delta by delta, so a delta that
+- **Exported Chat Completions, Responses and Gemini streams mask each text
+  whole:** the fixture export masked these streams delta by delta, so a delta that
   repeated, such as a common word, repeated its filler, and a tool call's
   streamed arguments no longer joined into JSON. The pieces of one text are now
   masked together, as in Anthropic streams, with choices, output items and tool
   calls kept apart. The events that repeat a text at the end match its deltas.
   Fields that hold log probabilities or token ids (`…logprob…`, `…token_ids`)
   are emptied in exported streams, because they spell the text out piece by
-  piece. A tool call's `arguments` string is now masked as the JSON it holds, in
+  piece. Replies that weren't streamed leave them out too. A tool call's
+  `arguments` string is now masked as the JSON it holds, in
   requests and unstreamed replies too, so it still parses and its field names
   stay, as in Anthropic's tool input. Arguments keyed by people or records
   therefore show those keys, so review an export before you publish it. In a
   damaged stream, or one cut short in the middle of a call, arguments are masked
-  as text, Anthropic's included. Review streams exported earlier before sharing
-  them. Gemini streams are still masked event by event.
+  as text, Anthropic's included, and the export prints one line that names those
+  files. Gemini streams are masked the same way: the text of a candidate is one
+  text, with thoughts and answers kept apart. A tool result sent without its
+  `type` no longer shows the field names in the arguments of a call inside it.
+  Review streams exported earlier before sharing them.
 - **Behaviour change: rerun local trials after upgrading:** a finite local
   trial, the deployment inspection it starts from and any grant staged from
   it are bound to the gateway treatment. That is a fingerprint of the gateway

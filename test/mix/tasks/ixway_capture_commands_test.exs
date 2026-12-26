@@ -332,6 +332,30 @@ defmodule Mix.Tasks.Ixway.CaptureCommandsTest do
         do: refute(body =~ ~r/hologram|teleported|a sentence|private_kind/, file)
   end
 
+  @tag :tmp_dir
+  test "a stream that leaves unreadable arguments is named once", %{tmp_dir: dir, key: key} do
+    piece = fn index, json ->
+      delta = %{type: "input_json_delta", partial_json: json}
+      "data: #{Jason.encode!(%{type: "content_block_delta", index: index, delta: delta})}\n\n"
+    end
+
+    whole = piece.(0, ~s({"path":)) <> piece.(0, ~s("private.txt"}))
+    emit(key, @session, 5, true, nil, whole)
+    emit(key, @session, 4, true, nil, whole <> piece.(1, ~s({"path":"private)))
+    Observe.sync()
+
+    output =
+      capture_io(fn ->
+        ExportFixtures.run(["--session", @session, "--out", dir, "--name", "cut"])
+      end)
+
+    assert [line] = for(line <- String.split(output, "\n"), line =~ "cut-off", do: line)
+    assert line =~ "002.response.sse"
+    refute line =~ "001.response.sse"
+    refute output =~ "private"
+    for {file, body} <- snapshot(Path.join(dir, "cut")), do: refute(body =~ "private", file)
+  end
+
   defp snapshot(root), do: Map.new(File.ls!(root), &{&1, File.read!(Path.join(root, &1))})
 
   @tag :tmp_dir

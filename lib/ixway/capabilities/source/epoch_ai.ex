@@ -59,6 +59,24 @@ defmodule Ixway.Capabilities.Source.EpochAI do
   below; a suffix that is part of a model's *name* (`_8B`, `_7b`, `_mistral`)
   is deliberately absent from that list, so those labels keep their whole
   spelling and resolve or do not on their own merits.
+
+  ## An unchanged score adds no row
+
+  Most of these files give no version, and many give no date for a score. The
+  archive can't supply either: every entry in it carries the time it was built,
+  so a new build dates all of them anew, changed or not. So a score without a
+  version is stored under the fixed version `"unversioned"`, which keeps a
+  benchmark's models in one cohort, and each row is compared with the live one
+  it would replace:
+
+    * the same score, without a newer date of its own, is not written again;
+    * a newer date of its own supersedes the live row;
+    * a changed score without a newer date takes the archive's date, and is left
+      out if that is no newer than the live row either.
+
+  An archive older than the last one seeded can therefore still bring back an
+  earlier score: a live row dated by its own measurement doesn't say which
+  archive it came from.
   """
 
   import Ecto.Query, only: [from: 2]
@@ -76,6 +94,7 @@ defmodule Ixway.Capabilities.Source.EpochAI do
 
   require Record
   Record.defrecordp(:zip_file, Record.extract(:zip_file, from_lib: "stdlib/include/zip.hrl"))
+  Record.defrecordp(:file_info, Record.extract(:file_info, from_lib: "kernel/include/file.hrl"))
 
   # Epoch's documented reasoning-effort suffixes, plus a thinking budget
   # written as digits with an optional `K`. Nothing here is a guess: each was
@@ -230,6 +249,9 @@ defmodule Ixway.Capabilities.Source.EpochAI do
   # run, and using it would make every benchmark look as old as its subject.
   @observed_columns ["Started at", "Date of evaluation", "Run date", "Created"]
 
+  # The version of a score whose file or row gives none.
+  @unversioned "unversioned"
+
   @source_columns ["Source link", "Source Link", "Log viewer", "Source"]
 
   @default_source_url "https://epoch.ai/benchmarks"
@@ -241,8 +263,9 @@ defmodule Ixway.Capabilities.Source.EpochAI do
 
     * `:file` — a path to a downloaded `benchmark_data.zip`.
     * `:fetch` — `true` to pull `#{@url}` with `Req`.
-    * `:zip_date` — the fallback `observed_at`/`benchmark_version` when a file
-      carries no date of its own. Defaults to today.
+    * `:zip_date` — the archive's date, for a new or changed score that has no
+      newer date of its own. Defaults to the newest entry in the archive, or to
+      the current time when no entry has a usable date.
 
   The archive is limited to 8 MiB and 512 entries. Only the declared benchmark
   CSVs are expanded, with at most 1 MiB per CSV and one entry per basename.
@@ -252,8 +275,8 @@ defmodule Ixway.Capabilities.Source.EpochAI do
   """
   @spec ingest(opts :: keyword()) :: {:ok, map()} | {:error, term()}
   def ingest(opts \\ []) do
-    with {:ok, files} <- read_zip(opts) do
-      {:ok, run(files, opts)}
+    with {:ok, files, built_at} <- read_zip(opts) do
+      {:ok, run(files, archive_date(opts[:zip_date], built_at))}
     end
   end
 
@@ -296,7 +319,7 @@ defmodule Ixway.Capabilities.Source.EpochAI do
       end
 
     case result do
-      {:ok, files} -> {:ok, files}
+      {:ok, files, built_at} -> {:ok, files, built_at}
       {:error, reason} -> {:error, {:bad_zip, reason}}
     end
   end
@@ -306,13 +329,39 @@ defmodule Ixway.Capabilities.Source.EpochAI do
   defp read_directory(archive, binary) do
     case :zip.zip_list_dir(archive) do
       {:ok, [_comment | entries]} when length(entries) <= @max_directory_entries ->
-        read_entries(entries, archive, binary)
+        with {:ok, files} <- read_entries(entries, archive, binary),
+             do: {:ok, files, built_at(entries)}
 
       {:ok, _entries} ->
         {:error, :too_many_entries}
 
       {:error, _reason} = error ->
         error
+    end
+  end
+
+  defp archive_date(%Date{} = date, _built_at), do: midnight(date)
+  defp archive_date(nil, built_at), do: built_at
+
+  # Zip stamps have no time zone, so one can lie ahead of now, where it would
+  # outrank tomorrow's archive. 1980 is where the format starts, and what a tool
+  # writes when it has no date to give.
+  defp built_at(entries) do
+    now = DateTime.utc_now()
+
+    entries
+    |> Enum.flat_map(&entry_date/1)
+    |> Enum.max(DateTime, fn -> now end)
+    |> then(&Enum.min([&1, now], DateTime))
+  end
+
+  defp entry_date(entry) do
+    with {{year, _month, _day}, _time} = stamp when year > 1980 <-
+           entry |> zip_file(:info) |> file_info(:mtime),
+         {:ok, stamp} <- NaiveDateTime.from_erl(stamp, {0, 6}) do
+      [DateTime.from_naive!(stamp, "Etc/UTC")]
+    else
+      _unusable -> []
     end
   end
 
@@ -403,8 +452,7 @@ defmodule Ixway.Capabilities.Source.EpochAI do
     end
   end
 
-  defp run(files, opts) do
-    zip_date = Keyword.get(opts, :zip_date, Date.utc_today())
+  defp run(files, archive_date) do
     known = Aliases.known_ids()
     {applicable, dropped} = applicable(files)
 
@@ -413,8 +461,9 @@ defmodule Ixway.Capabilities.Source.EpochAI do
 
     rows =
       applicable
-      |> Enum.flat_map(&score_rows(&1, files, resolutions, zip_date))
-      |> fold_grain()
+      |> Enum.flat_map(&score_rows(&1, files, resolutions))
+      |> fold_grain(archive_date)
+      |> changed(archive_date)
 
     {inserted, superseded} = write(rows)
     Capabilities.record_sync(@name, "ok")
@@ -527,14 +576,14 @@ defmodule Ixway.Capabilities.Source.EpochAI do
     if Regex.match?(@digit_suffix, candidate), do: [candidate], else: []
   end
 
-  defp score_rows(benchmark, files, resolutions, zip_date) do
+  defp score_rows(benchmark, files, resolutions) do
     files
     |> Map.fetch!(benchmark.file)
     |> CSV.parse_maps()
-    |> Enum.flat_map(&row(&1, benchmark, resolutions, zip_date))
+    |> Enum.flat_map(&row(&1, benchmark, resolutions))
   end
 
-  defp row(csv_row, benchmark, resolutions, zip_date) do
+  defp row(csv_row, benchmark, resolutions) do
     label = Map.get(csv_row, "Model version", "")
     resolution = Map.get(resolutions, label)
 
@@ -559,13 +608,13 @@ defmodule Ixway.Capabilities.Source.EpochAI do
           source: @name,
           provenance: provenance(benchmark.file),
           benchmark_id: benchmark.benchmark_id,
-          benchmark_version: version(csv_row, benchmark, zip_date),
+          benchmark_version: version(csv_row, benchmark),
           variant: resolution.variant,
           harness: harness(csv_row, benchmark),
           scaffold_notes: nil,
           source_url: source_url(csv_row),
           license: license(benchmark.file),
-          observed_at: observed_at(csv_row, zip_date),
+          observed_at: observed_at(csv_row),
           ingested_at: now,
           superseded_at: nil,
           confidence: "medium",
@@ -601,16 +650,10 @@ defmodule Ixway.Capabilities.Source.EpochAI do
       else: "CC-BY-4.0"
   end
 
-  defp version(csv_row, %{version_column: nil}, zip_date), do: fallback_version(csv_row, zip_date)
+  defp version(_csv_row, %{version_column: nil}), do: @unversioned
 
-  defp version(csv_row, %{version_column: column}, zip_date) do
-    case blank_to_nil(Map.get(csv_row, column)) do
-      nil -> fallback_version(csv_row, zip_date)
-      value -> value
-    end
-  end
-
-  defp fallback_version(_csv_row, zip_date), do: Date.to_iso8601(zip_date)
+  defp version(csv_row, %{version_column: column}),
+    do: blank_to_nil(Map.get(csv_row, column)) || @unversioned
 
   defp harness(_csv_row, %{harness_column: nil}), do: nil
 
@@ -623,8 +666,9 @@ defmodule Ixway.Capabilities.Source.EpochAI do
     end)
   end
 
-  defp observed_at(csv_row, zip_date) do
-    Enum.find_value(@observed_columns, midnight(zip_date), fn column ->
+  # Nil when the row has no date; `change/3` then decides which one it gets.
+  defp observed_at(csv_row) do
+    Enum.find_value(@observed_columns, fn column ->
       csv_row |> Map.get(column) |> blank_to_nil() |> parse_stamp()
     end)
   end
@@ -672,22 +716,66 @@ defmodule Ixway.Capabilities.Source.EpochAI do
     end
   end
 
-  # Terminal-Bench publishes the same model under several agents on the same
-  # date, and `harness` is not part of the ADR's grain — so two such rows
-  # collide on the unique index. Fold to the best score, which is Epoch's own
-  # convention on the files it scores itself ("Best score (across scorers)"),
-  # and keep the count so the summary can say it happened.
-  defp fold_grain(rows) do
+  # Terminal-Bench publishes the same model under several agents and dates, and
+  # `harness` is not part of the ADR's grain. Only the newest date counts, as a
+  # later observation supersedes an earlier one. On one date, fold to the best
+  # score, which is Epoch's own convention on the files it scores itself ("Best
+  # score (across scorers)").
+  defp fold_grain(rows, archive_date) do
     rows
     |> Enum.group_by(&grain/1)
     |> Enum.map(fn {_grain, group} ->
-      Enum.max_by(group, & &1.score_raw)
+      Enum.max_by(group, fn row ->
+        {DateTime.to_unix(row.observed_at || archive_date, :microsecond), row.score_raw}
+      end)
     end)
   end
 
+  # Everything that identifies a row except when it was observed.
   defp grain(row) do
-    {row.model_ref, row.task_class, row.complexity_level, row.source, row.benchmark_id,
-     row.benchmark_version, row.variant, row.observed_at}
+    {row.model_ref, row.task_class, row.complexity_level, row.benchmark_id, row.benchmark_version,
+     row.variant}
+  end
+
+  # The rows that say something the live ones don't, each with its date.
+  defp changed(rows, archive_date) do
+    live = live_rows()
+    Enum.flat_map(rows, &change(&1, live[grain(&1)], archive_date))
+  end
+
+  defp change(row, nil, archive_date),
+    do: [%{row | observed_at: row.observed_at || archive_date}]
+
+  defp change(row, live, archive_date) do
+    cond do
+      newer?(row.observed_at, live) -> [row]
+      row.score_raw == live.score_raw -> []
+      newer?(archive_date, live) -> [%{row | observed_at: archive_date}]
+      true -> []
+    end
+  end
+
+  defp newer?(nil, _live), do: false
+  defp newer?(date, live), do: DateTime.after?(date, live.observed_at)
+
+  defp live_rows do
+    Repo.all(
+      from s in Score,
+        where: s.source == @name and is_nil(s.superseded_at),
+        order_by: s.observed_at,
+        select:
+          map(s, [
+            :model_ref,
+            :task_class,
+            :complexity_level,
+            :benchmark_id,
+            :benchmark_version,
+            :variant,
+            :observed_at,
+            :score_raw
+          ])
+    )
+    |> Map.new(&{grain(&1), &1})
   end
 
   defp write([]), do: {0, 0}

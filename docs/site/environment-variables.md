@@ -101,6 +101,8 @@ the [organization sign-in guide](organization-sign-in.md).
 | Variable | Default | What it does | Applies |
 |---|---|---|---|
 | `IXWAY_DRAIN_TIMEOUT_MS` | `25000` | How long a stopping node finishes in-flight requests, in milliseconds. Keep it below the orchestrator's stop grace period. `0` disables the wait. See [Drain on stop](instance.md#drain). | Boot |
+| `IXWAY_STORED_RESPONSE_MAX_IDS` | `200000` | How many stored OpenAI response and item ids a node remembers, to keep one project from continuing another's. Each takes about 180 bytes; the oldest are forgotten first. See [projects that share a credential](api.md#stored-state-between-projects). | Boot |
+| `IXWAY_STORED_RESPONSE_WINDOW_DAYS` | `30` | How many days a node remembers them. | Boot |
 | `IXWAY_TRANSLATION_POOL_SIZE` | `128` | Connections per shard in the pool for translated traffic (requests sent to a provider in another dialect). | Boot |
 | `IXWAY_TRANSLATION_POOL_COUNT` | `1` | Shards in that pool. Streams per origin are size × count. | Boot |
 | `IXWAY_DERIVE_BATCH_SIZE` | `1` | Ready findings jobs grouped into one: `1` to `4`, or `auto` to group only while the queue is waiting. | Boot |

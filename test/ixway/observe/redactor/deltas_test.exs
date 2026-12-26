@@ -363,6 +363,96 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
     end
   end
 
+  describe "Gemini" do
+    defp gemini(parts, fields \\ %{}) do
+      candidate = Map.merge(%{"content" => %{"role" => "model", "parts" => parts}}, fields)
+      %{"candidates" => [candidate], "modelVersion" => "gemini-3.1-pro"}
+    end
+
+    defp text(text), do: %{"text" => text}
+    defp thought(text), do: %{"text" => text, "thought" => true}
+    defp parts(events), do: Enum.flat_map(events, &hd(&1["candidates"])["content"]["parts"])
+
+    test "equal texts get different filler, and join to the masked reply" do
+      texts = List.duplicate("again ", 6)
+      events = Enum.map(texts, &gemini([text(&1)]))
+      masked = events |> redacted() |> parts() |> Enum.map(& &1["text"])
+
+      assert Enum.map(masked, &byte_size/1) == Enum.map(texts, &byte_size/1)
+      assert Enum.uniq(masked) == masked
+      assert Enum.join(masked) == Redactor.text(Enum.join(texts), @key)
+
+      # Without `alt=sse` the same stream is one JSON list.
+      assert events |> Redactor.value(@key) |> parts() |> Enum.map(& &1["text"]) == masked
+    end
+
+    test "thoughts, answers, calls and candidates stay apart" do
+      call = %{"functionCall" => %{"name" => "read", "args" => %{"path" => "again "}}}
+      other = %{"index" => 1, "content" => %{"parts" => [text("again ")]}}
+
+      events = [
+        gemini([thought("again ")]),
+        gemini([thought("again "), text("again ")]),
+        # An index of 0 is left out, or not.
+        gemini([text("again ")], %{"index" => 0}),
+        Map.update!(gemini([text("again ")]), "candidates", &(&1 ++ [other])),
+        %{"candidates" => [other]},
+        gemini([call]),
+        gemini([text("again ")], %{"finishReason" => "STOP"})
+      ]
+
+      masked = redacted(events)
+      whole = &Redactor.text(String.duplicate("again ", &1), @key)
+      join = &Enum.map_join(&1, fn part -> part["text"] end)
+      own = masked |> List.delete_at(4) |> parts()
+
+      assert own |> Enum.take(2) |> join.() == whole.(2)
+      assert own |> Enum.slice(2, 3) |> join.() == whole.(3)
+      assert Enum.at(own, 5) == Redactor.value(call, @key)
+      assert List.last(own)["text"] == whole.(1)
+
+      [_own, %{"content" => first}] = Enum.at(masked, 3)["candidates"]
+      [%{"content" => second}] = Enum.at(masked, 4)["candidates"]
+      assert join.(first["parts"] ++ second["parts"]) == whole.(2)
+    end
+
+    test "log probabilities are left out, and a tool's own field of that name stays" do
+      call = %{"functionCall" => %{"name" => "score", "args" => %{"logprobs" => [1]}}}
+      result = %{"chosenCandidates" => [%{"token" => "again", "logProbability" => -0.5}]}
+      event = gemini([call], %{"logprobsResult" => result, "avgLogprobs" => -0.5})
+
+      for masked <- [hd(redacted([event])), Redactor.value(event, @key)] do
+        assert %{"candidates" => [%{"logprobsResult" => nil} = candidate]} = masked
+
+        assert [%{"functionCall" => %{"args" => %{"logprobs" => [_]}}}] =
+                 candidate["content"]["parts"]
+      end
+    end
+  end
+
+  test "log probabilities and token ids are left out of a reply that wasn't streamed" do
+    entry = %{"token" => "again", "bytes" => [97], "logprob" => -0.5, "top_logprobs" => []}
+    message = %{"role" => "assistant", "content" => "again again"}
+    choice = %{"index" => 0, "message" => message, "logprobs" => %{"content" => [entry, entry]}}
+    reply = %{"object" => "chat.completion", "choices" => [Map.put(choice, "token_ids", [9906])]}
+
+    part = %{"type" => "output_text", "text" => "again", "logprobs" => [entry]}
+    item = %{"type" => "message", "role" => "assistant", "content" => [part]}
+    response = %{"object" => "response", "top_logprobs" => 2, "output" => [item]}
+
+    legacy = %{"choices" => [%{"text" => "again", "logprobs" => %{"tokens" => ["again"]}}]}
+
+    assert %{"choices" => [%{"logprobs" => nil, "token_ids" => []} = masked]} =
+             Redactor.value(reply, @key)
+
+    assert masked["message"]["content"] == Redactor.text("again again", @key)
+
+    assert %{"top_logprobs" => 2, "output" => [%{"content" => [%{"logprobs" => []}]}]} =
+             Redactor.value(response, @key)
+
+    assert [%{"choices" => [%{"logprobs" => nil}]}] = Redactor.value([legacy], @key)
+  end
+
   test "log probabilities and token ids are left out of a stream, which they spell piece by piece" do
     logprobs = %{"content" => [%{"token" => "again", "bytes" => [97], "logprob" => -0.5}]}
     choice = %{"index" => 0, "delta" => %{"content" => "again"}, "token_ids" => [9906]}
@@ -398,6 +488,27 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
                "message" => %{^name => []},
                "meta_info" => %{^name => []}
              } = masked
+    end
+  end
+
+  test "they are left out of a message that sends a call id as null" do
+    entry = %{"token" => "again", "bytes" => [97], "logprob" => -0.5}
+    part = %{"type" => "output_text", "text" => "again", "logprobs" => [entry, entry]}
+
+    for id <- ~w(tool_use_id tool_call_id call_id) do
+      message = %{"role" => "assistant", "content" => [part], id => nil}
+      item = Map.put(message, "type", "message")
+
+      events = [
+        event("response.completed", %{"response" => %{"output" => [item]}}),
+        chunk([%{"index" => 0, "message" => message}])
+      ]
+
+      assert [%{"response" => %{"output" => [item]}}, %{"choices" => [%{"message" => message}]}] =
+               redacted(events)
+
+      assert %{"content" => [%{"logprobs" => []}]} = item
+      assert %{"content" => [%{"logprobs" => []}]} = message
     end
   end
 
@@ -461,7 +572,9 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
         event("content_block_delta", %{
           "index" => 1,
           "delta" => %{"partial_json" => ~s("#{@marker}"})}
-        })
+        }),
+        gemini([thought("#{@marker} "), text("#{@marker} ")]),
+        gemini([text("#{@marker} "), %{"functionCall" => %{"args" => %{"q" => @marker}}}])
       ]
     end
 
@@ -493,6 +606,16 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
         chunk(%{"content" => %{"text" => @marker}}),
         %{"choices" => @marker},
         %{"choices" => %{"delta" => %{"content" => @marker}}},
+        %{"candidates" => @marker},
+        %{"candidates" => %{"content" => @marker}},
+        %{"candidates" => [@marker, %{"content" => @marker}, [@marker]]},
+        %{"candidates" => [%{"index" => @marker, "content" => %{"parts" => @marker}}]},
+        gemini([
+          @marker,
+          nil,
+          %{"text" => [@marker]},
+          %{"text" => @marker, "thought" => @marker}
+        ]),
         %{"delta" => @marker},
         event("response.output_text.delta", %{"delta" => [@marker, %{"text" => @marker}]}),
         event("response.output_text.delta", %{"output_index" => @marker, "delta" => @marker}),
@@ -506,7 +629,10 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
         @marker
       ]
 
-      for shape <- shapes, do: refute(redact([shape]) =~ @marker, inspect(shape))
+      for shape <- shapes do
+        refute redact([shape]) =~ @marker, inspect(shape)
+        refute inspect(Redactor.value([gemini([]), shape], @key)) =~ @marker, inspect(shape)
+      end
 
       masked = redact(shapes)
       refute masked =~ @marker
@@ -646,6 +772,17 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
       assert in_order |> Enum.intersperse(%{"type" => "ping"}) |> redact() =~ "Morgan"
     end
 
+    test "it is reported, and a whole stream or one without arguments isn't" do
+      unreadable? = &(&1 |> stream() |> Redactor.unreadable_arguments?())
+      whole = chat_piece(~s({"Morgan":1}))
+
+      assert unreadable?.([chat_piece(~s({"Morgan":))])
+      assert unreadable?.([whole, "{"])
+      refute unreadable?.([whole, "[DONE]"])
+      refute unreadable?.([chat_piece(""), "{"])
+      refute unreadable?.([chunk(%{"content" => "again "}), "{"])
+    end
+
     test "the text of a damaged stream is still joined" do
       events = [chunk(%{"content" => "again "}), "{", chunk(%{"content" => "again "})]
       [first, nil, last] = redacted(events)
@@ -677,6 +814,7 @@ defmodule Ixway.Observe.Redactor.DeltasTest do
                chunk(call(0, arguments(if(n == 1, do: ~s({"a":"x), else: "again "))))
              end
            )},
+          {"one long Gemini text", quote(do: fn _n -> gemini([text("again ")]) end)},
           {"many interleaved items",
            quote(
              do: fn n ->

@@ -102,16 +102,9 @@ defmodule Mix.Tasks.Ixway.Capabilities.SeedTest do
     assert length(report.summary.unresolved_labels) == report.summary.unresolved
   end
 
-  test "a re-seed is idempotent" do
-    # Rows without a date or version of their own take the seed's date, which is
-    # part of what identifies a row. Fixed here, so midnight between the two
-    # seeds can't make them new rows.
-    date = ~D[2026-09-05]
-    {:ok, first} = seed(enable: true, zip_date: date)
-
-    assert Repo.exists?(from s in Score, where: s.benchmark_version == ^Date.to_iso8601(date))
-
-    {:ok, second} = seed(enable: true, zip_date: date)
+  test "a re-seed is idempotent, on a later day too" do
+    {:ok, first} = seed(enable: true, zip_date: ~D[2026-09-05])
+    {:ok, second} = seed(enable: true, zip_date: ~D[2026-09-06])
 
     assert second.summary.inserted == 0
     assert Repo.aggregate(Score, :count) == first.summary.inserted

@@ -27,6 +27,10 @@ defmodule Ixway.Batches.Native.Settlement do
         _ -> :openai_chat
       end
 
+    stored? =
+      dialect == :responses and request["body"]["store"] != false and
+        not match?(%{"body" => %{"store" => false}}, result)
+
     envelope = %Envelope{
       key: key,
       auth_mode: :virtual_key,
@@ -46,6 +50,7 @@ defmodule Ixway.Batches.Native.Settlement do
       response_headers: [],
       stream: false,
       egress_path: :native_batch,
+      relay: %{us: 0, chunks: 0, stored_reply: stored?},
       status: if(result["state"] == "completed", do: :ok, else: :upstream_error),
       http_status: result["status"],
       routing_decision: %RoutingDecision{
@@ -53,9 +58,11 @@ defmodule Ixway.Batches.Native.Settlement do
         resolved_via: :explicit,
         candidates: [target],
         selected: target,
-        feature_values: %{
-          native_batch: Map.take(config, ~w(adapter price_multiplier source_ref))
-        }
+        feature_values:
+          Map.merge(
+            %{native_batch: Map.take(config, ~w(adapter price_multiplier source_ref))},
+            if(dialect == :responses and not stored?, do: %{responses_store: false}, else: %{})
+          )
       }
     }
 

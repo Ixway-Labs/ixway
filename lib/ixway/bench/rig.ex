@@ -16,6 +16,7 @@ defmodule Ixway.Bench.Rig do
   | `shaped_*` | a body **mutation** — the warm path after one cold fold | the same gateway, unshaped |
   | `routed_*` | a **decision** made in this VM by `Routing.Stage` | the same body through an explicit model |
   | `routed_external_*` | a decision made over a **socket** by `Routing.External` | `Ixway.Bench.Switchyard`, a 2ms stub |
+  | `stored_*` | a Responses continuation: the stored-state ownership **lookup and write** | the stub provider |
   | `classified_*` | a decision made by a **model** through `Routing.Classifier` | a deterministic judge on the stub provider |
 
   Three rules hold across all of them, and getting any one wrong produces a
@@ -60,7 +61,7 @@ defmodule Ixway.Bench.Rig do
   both constants beside its numbers so no one reads a ceiling as a price.
   """
 
-  alias Ixway.Bench.{Profile, Regression, Server, StubProvider, Switchyard}
+  alias Ixway.Bench.{Profile, Regression, Server, StoredLane, StubProvider, Switchyard}
   alias Ixway.Dialect.Json
   alias Ixway.Gateway.{Key, KeyCache, Keys, Registry, Router}
   alias Ixway.Gateway.Routing.{Classifier, External}
@@ -254,7 +255,8 @@ defmodule Ixway.Bench.Rig do
           auth: :none,
           models: [@routed_capable_model],
           priority: 30
-        }
+        },
+        StoredLane.backend(stub_url)
       ],
       aliases: [],
       intents: [
@@ -401,6 +403,7 @@ defmodule Ixway.Bench.Rig do
     }
 
     Keys.cache_put(key)
+    StoredLane.arm(key)
 
     routing_key = %Key{
       id: Ecto.UUID.generate(),

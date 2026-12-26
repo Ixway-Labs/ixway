@@ -311,6 +311,15 @@ config :ixway, Ixway.Gateway.Admission,
   max_in_flight: 10_000,
   max_observe_pending: 20_000
 
+# Which project created each stored Responses object, held in memory on every
+# node so one project cannot continue another's through a shared credential.
+# Past either bound the oldest ids are forgotten and pass unchecked. An id
+# takes about 180 bytes. `IXWAY_STORED_RESPONSE_MAX_IDS` and
+# `IXWAY_STORED_RESPONSE_WINDOW_DAYS` override these.
+config :ixway, Ixway.Gateway.StoredResponses,
+  max_ids: 200_000,
+  window_days: 30
+
 config :ixway, Ixway.Observe.Pipeline,
   degrade_queue_envelopes: 10_000,
   degrade_queue_bytes: 256 * 1_024 * 1_024,

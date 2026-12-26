@@ -466,6 +466,9 @@ credential shards, custom upstream paths and Codex subscription accounts are
 refused. Keys governed by defaults, profile restrictions or mapping consent must
 use the normal gateway lane. A deployment-wide default policy or active holdout
 also refuses native work, so direct submission cannot bypass routing policy.
+A `/v1/responses` line that names stored state another project created refuses
+the whole batch (see
+[projects that share a credential](api.md#stored-state-between-projects)).
 Native batches do not use Economic intent deferral
 or gateway concurrency permits as provider queue reservations.
 

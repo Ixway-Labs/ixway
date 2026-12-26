@@ -357,6 +357,24 @@ case System.get_env("IXWAY_DRAIN_TIMEOUT_MS") do
     end
 end
 
+# Bounds on the stored-Responses ownership record each node holds in memory
+# (`Ixway.Gateway.StoredResponses`). Past either, the oldest ids are forgotten
+# and pass unchecked.
+for {variable, key} <- [
+      {"IXWAY_STORED_RESPONSE_MAX_IDS", :max_ids},
+      {"IXWAY_STORED_RESPONSE_WINDOW_DAYS", :window_days}
+    ],
+    value = System.get_env(variable),
+    value != "" do
+  case Integer.parse(String.trim(value)) do
+    {number, ""} when number > 0 ->
+      config :ixway, Ixway.Gateway.StoredResponses, [{key, number}]
+
+    _ ->
+      raise "#{variable} must be a positive integer"
+  end
+end
+
 # Translated-egress pool shape (config.exs says why it is one shard). ReqLLM
 # starts its pool before ixway's settings cache exists, so unlike the
 # passthrough pool's `egress.pool_*` settings these are environment-only and

@@ -129,13 +129,24 @@ defmodule Ixway.Observe.Redactor do
 
   @doc """
   Redacts a decoded JSON value whose kind isn't known in advance: a response, a
-  stream event, a content block or a request, or a list of any of them.
+  stream event, a content block or a request, or a list of any of them. The
+  token fields of a reply are emptied, as they are in a stream.
+
+  Gemini sends a stream as one JSON list unless the client asks for events, so a
+  list with Gemini replies in it is masked as a stream.
   """
   @spec value(value :: term(), key :: key()) :: term()
-  def value(list, key) when is_list(list), do: Enum.map(list, &value(&1, key))
+  def value(list, key) when is_list(list) and byte_size(key) == @key_bytes do
+    if Enum.any?(list, &match?(%{"candidates" => _}, &1)),
+      do: list |> Deltas.mask(&whole(&1, &2, key)) |> decoded(key),
+      else: Enum.map(list, &value(&1, key))
+  end
 
   def value(value, key) when byte_size(key) == @key_bytes,
-    do: walk(value, Positions.root(value), key)
+    do: value |> Deltas.without_tokens() |> decoded(key)
+
+  defp decoded(list, key) when is_list(list), do: Enum.map(list, &decoded(&1, key))
+  defp decoded(value, key), do: walk(value, Positions.root(value), key)
 
   # Masking is the default. A value stays only where `Positions` lists its
   # field for the object it sits in and accepts the value itself; everything
@@ -359,6 +370,14 @@ defmodule Ixway.Observe.Redactor do
     |> Enum.join()
   end
 
+  @doc """
+  Whether `sse/2` masks tool arguments in `body` as text because the stream is
+  damaged or cut short, so that they don't parse.
+  """
+  @spec unreadable_arguments?(body :: binary()) :: boolean()
+  def unreadable_arguments?(body) when is_binary(body),
+    do: body |> SSE.parse_json() |> Enum.map(&payload/1) |> Deltas.unreadable_arguments?()
+
   defp payload(%{data: "[DONE]"}), do: :done
   defp payload(%{json: json}) when is_map(json), do: json
 
@@ -371,7 +390,7 @@ defmodule Ixway.Observe.Redactor do
 
   defp data(:done, _key), do: "[DONE]"
   defp data({:opaque, data}, key), do: text(data, key)
-  defp data(json, key), do: json |> value(key) |> Jason.encode!()
+  defp data(json, key), do: json |> decoded(key) |> Jason.encode!()
 
   defp whole(:text, text, key), do: text(text, key)
   defp whole(:arguments, json, key), do: arguments(json, key)

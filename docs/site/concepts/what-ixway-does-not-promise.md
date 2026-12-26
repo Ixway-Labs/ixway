@@ -24,6 +24,11 @@ Some guarantees look natural for a gateway but are deliberately not made. Each i
 - **A session pin holds only on one node.** Pins live in each node's memory,
   so a session sent to another node can move to a different model. See
   [session pins are node-local](deployment-and-clustering.md#session-pins).
+- **Projects that share a provider credential share its account.** Ixway
+  refuses to continue a stored OpenAI response for another project when it
+  knows who created it. It does not cover conversations, files, vector stores
+  or ids it does not know. See
+  [projects that share a credential](api.md#stored-state-between-projects).
 - **Recommendations and findings never apply themselves.** Findings,
   strategy rankings in Shadow mode and MCP plans are evidence for you to act
   on; a plan changes nothing until you approve it. See

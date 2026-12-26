@@ -2350,3 +2350,11 @@ Keep route price approvals and historical verification. Decline new savings-shar
 agreements, statements and adjustments. This limits the approval workflow in
 [ADR-0132](#adr-0132).
 [Financial history](usage-and-accounting.md#financial-history)
+
+### ADR-0304
+
+Refuse a request that continues stored Responses state another project created
+through a shared credential. Ownership is a bounded in-memory record on each
+node, rebuilt from the ledger; an unknown id passes. This applies
+[ADR-0004](#adr-0004) to an ownership check.
+[Stored state behind a shared credential](gateway-and-protocols.md#stored-state-behind-a-shared-credential)
