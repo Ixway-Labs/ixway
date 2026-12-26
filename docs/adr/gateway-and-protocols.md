@@ -135,6 +135,9 @@ someone who already holds the id: response headers differ, and a native batch
 is refused where an unknown id is accepted. The recorded decision keeps the
 reason.
 
+Every input item's id counts, whether or not the item carries content, because
+OpenAI answers from its stored copy and ignores the content sent with the id.
+
 The check applies when a candidate would look the ids up: a native Responses
 target on a credential Ixway holds. It runs before the first candidate, so
 failover cannot pass around it. A fallback that enters later is checked on its

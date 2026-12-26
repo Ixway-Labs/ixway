@@ -20,7 +20,8 @@
   account: for real separation, give each project a credential from a separate
   OpenAI project. After an upgrade the record is filled from requests already
   in the ledger. A request that names more than 10,000 stored items is now
-  refused.
+  refused. To carry a conversation into another project, send its
+  history without item ids.
   See [Projects that share a credential](docs/api.md#stored-state-between-projects).
 - **Behaviour change: item references without a `type` are stored state:**
   OpenAI lets an `item_reference` input item omit its `type` or send it as

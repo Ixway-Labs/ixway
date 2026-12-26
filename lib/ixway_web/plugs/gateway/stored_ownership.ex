@@ -130,7 +130,7 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
   defp error(:too_many_references, _reference) do
     {400,
      openai_error(
-       "input names more than #{@max_references} stored items; send their content instead",
+       "input names more than #{@max_references} stored items; send their content without ids instead",
        "input",
        nil
      )}

@@ -16,26 +16,43 @@ defmodule Ixway.Dialect.ResponsesStoredReferencesTest do
         %{"type" => "web_search_call", "id" => "search", "status" => "completed"},
         %{"type" => "image_generation_call", "id" => "image"},
         %{"type" => "message", "id" => "no_content", "role" => "assistant"},
-        %{"type" => "mcp_approval_response", "approval_request_id" => "approval"}
+        %{"type" => "mcp_approval_response", "id" => "own", "approval_request_id" => "approval"}
       ]
     }
 
     assert [{:previous_response_id, "resp_1"} | items] = Responses.stored_references(body)
 
     assert Enum.map(items, fn {:item, id} -> id end) ==
-             ~w(typed untyped null_type reasoning empty search image no_content approval)
+             ~w(typed untyped null_type reasoning empty search image no_content own approval)
   end
 
-  test "leaves out items that carry their content" do
+  # OpenAI answers from its stored copy whatever content comes with the id.
+  test "names the id of an item that carries content" do
+    items = [
+      %{"type" => "message", "id" => "text", "role" => "assistant", "content" => "Hi"},
+      %{"type" => "message", "id" => "none", "role" => "assistant", "content" => []},
+      %{"id" => "untyped", "role" => "assistant", "content" => []},
+      %{"type" => "function_call", "id" => "call", "name" => "read", "arguments" => "{}"},
+      %{"type" => "function_call_output", "id" => "output", "call_id" => "c", "output" => "ok"},
+      %{"type" => "custom_tool_call", "id" => "custom", "name" => "patch", "input" => ""},
+      %{"type" => "reasoning", "id" => "reasoning", "encrypted_content" => "opaque"},
+      %{"type" => "compaction", "id" => "compaction", "encrypted_content" => "opaque"}
+    ]
+
+    assert Responses.stored_references(%{"input" => items}) ==
+             for(item <- items, do: {:item, item["id"]})
+  end
+
+  test "names nothing in a history sent without ids" do
     body = %{
       "previous_response_id" => nil,
       "input" => [
-        %{"type" => "message", "id" => "m1", "role" => "assistant", "content" => "Hi"},
-        %{"id" => "m2", "role" => "assistant", "content" => []},
-        %{"type" => "function_call", "id" => "f1", "name" => "read", "arguments" => "{}"},
-        %{"type" => "function_call_output", "id" => "f2", "call_id" => "c", "output" => "ok"},
-        %{"type" => "custom_tool_call", "id" => "t1", "name" => "patch", "input" => "x"},
-        %{"type" => "reasoning", "id" => "r1", "encrypted_content" => "opaque"},
+        %{"type" => "message", "role" => "assistant", "content" => "Hi"},
+        %{"id" => nil, "role" => "assistant", "content" => []},
+        %{"type" => "function_call", "call_id" => "c", "name" => "read", "arguments" => "{}"},
+        %{"type" => "function_call_output", "call_id" => "c", "output" => "ok"},
+        %{"type" => "custom_tool_call", "call_id" => "d", "name" => "patch", "input" => "x"},
+        %{"type" => "reasoning", "encrypted_content" => "opaque"},
         %{"role" => "user", "content" => "And then?"},
         "text"
       ]

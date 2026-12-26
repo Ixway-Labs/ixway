@@ -151,7 +151,8 @@ defmodule Ixway.Batches.NativeWorkerTest do
       for reference <- [
             %{"previous_response_id" => "resp_theirs"},
             %{"input" => [%{"type" => "item_reference", "id" => "msg_theirs"}]},
-            %{"input" => [%{"id" => "msg_theirs"}]}
+            %{"input" => [%{"id" => "msg_theirs"}]},
+            %{"input" => [%{"id" => "msg_theirs", "role" => "assistant", "content" => []}]}
           ] do
         assert {:error, :native_batch_not_allowed} =
                  Batches.submit(ctx.key, ctx.token, responses_params(reference))

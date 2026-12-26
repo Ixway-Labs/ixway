@@ -1587,7 +1587,7 @@ so do not parse it.
 | Stored Responses state with no native Responses backend | 404 | `not_found_error` | that `previous_response_id`, `conversation` and `item_reference` continue context the provider stored, that no native Responses backend serves the model, and to send the full history in `input` (see [stored state](#stored-responses-state)) | — | request row, as a gateway error |
 | Stored Responses state on a managed Codex pool alone | 400 | `invalid_request_error` | managed Codex pools need the full conversation in `input` | — | request row, as a gateway error |
 | Stored Responses state another project created | 400 for `previous_response_id`, 404 for an input item | `invalid_request_error` | what OpenAI says about an id that does not exist; the recorded decision holds the real reason (see [stored state](#stored-responses-state)) | — | request row, as a gateway error, counted |
-| More than 10,000 stored items named in one request | 400 | `invalid_request_error` | to send their content instead; Ixway does not relay ids it has not checked | — | request row, as a gateway error, counted |
+| More than 10,000 stored items named in one request | 400 | `invalid_request_error` | to send their content without ids instead; Ixway does not relay ids it has not checked | — | request row, as a gateway error, counted |
 | Responses id from a translated route | 400 | `invalid_request_error` | `previous_response_id` or an `item_reference` names an id Ixway minted on a translated route (`resp_ixway_…`, `msg_ixway_…`); nothing stored it, so send the full history in `input` | — | no |
 | Embeddings request with `stream: true` | 400 | `invalid_request_error` | `/v1/embeddings` does not stream | — | no |
 | Model not served | 404 | `not_found_error` | names the model and what makes one routable: a backend's `models` list in `gateway.topology`, or an alias or routing profile that targets it; a managed Codex model must also be in its account's policy with the account active. On a gateway with no backends at all, that none is configured yet | — | no |
@@ -1667,16 +1667,19 @@ success.
 Projects whose requests use one provider credential also share what that
 provider stores for it. Ixway keeps one project from continuing another's
 response: each node remembers which project created each response and output
-item it relayed, and refuses a `previous_response_id`, an `item_reference`, or
-an output item sent back by id without its content when another project created
-it. Nothing is sent to the provider, and the client gets the answer OpenAI
+item it relayed, and refuses a `previous_response_id` or an input item whose
+`id` another project created. That includes an item sent with its content: when
+we tried it in December 2026, OpenAI used the copy it had stored under the id
+and ignored the content in the request. Nothing is sent to the provider, and the client gets the answer OpenAI
 gives for an id that does not exist. The request's routing decision shows the
 real reason under **Stored response**. A model that would not look the ids up,
 such as one Ixway translates to, serves the request as usual.
 
 Ids from the same project, and ids Ixway does not know, are relayed as before.
 A key issued without a project belongs to the default project, so such keys can
-continue each other's responses. Rotating a key changes nothing. A native batch
+continue each other's responses. Rotating a key changes nothing. To carry a
+conversation into another project, send its messages and tool calls without their
+`id`s, and leave out `previous_response_id` and reasoning items. A native batch
 that names another project's state is refused whole.
 
 This is a safeguard, not full separation. The refusal has OpenAI's status and

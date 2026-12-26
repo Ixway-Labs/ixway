@@ -73,7 +73,7 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
       aliases: [],
       declared_capabilities:
         for {backend, model} <- [{"chat", "busy-model"}, {"shared", "shared-model"}] do
-          %{backend: backend, model: model, class: :standard, capabilities: [:completion]}
+          %{backend: backend, model: model, class: :standard, capabilities: [:completion, :tools]}
         end,
       intents: [
         %{
@@ -132,6 +132,24 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
             stream <- [false, true] do
           assert_not_found(ctx.beta, %{"input" => [item], "stream" => stream}, 404, item["id"])
         end
+      end
+    end
+
+    @tag :regression
+    test "for an item that also carries content, which the provider would ignore", ctx do
+      %{message: id} = create(ctx.alpha)
+      message = %{"type" => "message", "role" => "assistant", "id" => id}
+
+      for item <- [
+            Map.put(message, "content", []),
+            Map.put(message, "content", "Hello"),
+            %{"role" => "assistant", "id" => id, "content" => []},
+            %{"type" => "function_call", "id" => id, "call_id" => "c", "arguments" => ""},
+            %{"type" => "custom_tool_call", "id" => id, "call_id" => "c", "input" => ""},
+            %{"type" => "reasoning", "id" => id, "encrypted_content" => "opaque"}
+          ] do
+        assert_not_found(ctx.beta, %{"input" => [item]}, 404, id)
+        assert_relayed(ctx.alpha, %{"input" => [item]})
       end
     end
 
@@ -226,10 +244,9 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
       assert_relayed(ctx.beta, %{"input" => [%{"id" => "msg_unknown"}]})
     end
 
-    test "for another project's item sent back with its content", ctx do
-      ids = create(ctx.alpha)
-      message = %{"id" => ids.message, "role" => "assistant", "content" => "Hello"}
-      assert_relayed(ctx.beta, %{"input" => [message]})
+    test "for another project's history sent without its ids", ctx do
+      create(ctx.alpha)
+      assert_relayed(ctx.beta, %{"input" => [%{"role" => "assistant", "content" => "Hello"}]})
     end
 
     test "for replies that were not stored, or not on a credential Ixway holds", ctx do

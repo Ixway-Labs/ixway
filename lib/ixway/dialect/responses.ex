@@ -401,26 +401,24 @@ defmodule Ixway.Dialect.Responses do
   @typedoc "An id a request names in the provider's store, and the field that names it."
   @type stored_reference :: {:previous_response_id | :item, String.t()}
 
-  # Items a client sends in full: replaying one with its id asks the provider
-  # for nothing it stored.
-  @self_contained ~w(function_call function_call_output custom_tool_call custom_tool_call_output)
-
   @doc """
-  Every id in a request body that the provider would look up in its store.
+  Every id in a request body that the provider looks up in its store.
 
-  That is `previous_response_id`, each `item_reference` in either spelling
-  (`item_reference?/1`), and each output item sent back by id without its
-  content, such as reasoning without `encrypted_content` or a hosted tool
-  call. Messages, function and custom tool calls with their outputs, and
-  encrypted reasoning carry their content and are left out. `conversation`
-  names another kind of object and is not included.
+  That is `previous_response_id`, the `id` of any input item, and the
+  `approval_request_id` of an MCP approval. An item that carries its content
+  counts too: when OpenAI holds an item under that id it uses the stored copy
+  and ignores what the client sent. `conversation` names another kind of
+  object and is not included.
   """
   @spec stored_references(body :: map()) :: [stored_reference()]
   def stored_references(%{} = body) do
     items =
       case body["input"] do
-        input when is_list(input) -> for item <- input, id = stored_item_id(item), do: {:item, id}
-        _text_or_absent -> []
+        input when is_list(input) ->
+          for %{} = item <- input, id <- item_ids(item), is_binary(id), do: {:item, id}
+
+        _text_or_absent ->
+          []
       end
 
     case body["previous_response_id"] do
@@ -429,25 +427,10 @@ defmodule Ixway.Dialect.Responses do
     end
   end
 
-  defp stored_item_id(%{"type" => "mcp_approval_response", "approval_request_id" => id})
-       when is_binary(id),
-       do: id
+  defp item_ids(%{"type" => "mcp_approval_response"} = item),
+    do: [item["id"], item["approval_request_id"]]
 
-  defp stored_item_id(%{"id" => id} = item) when is_binary(id),
-    do: if(self_contained?(item), do: nil, else: id)
-
-  defp stored_item_id(_item), do: nil
-
-  defp self_contained?(%{"type" => "message", "content" => content}), do: not is_nil(content)
-  defp self_contained?(%{"type" => type}) when type in @self_contained, do: true
-
-  defp self_contained?(%{"type" => "reasoning", "encrypted_content" => content}),
-    do: is_binary(content) and content != ""
-
-  defp self_contained?(%{"content" => content} = item),
-    do: untyped_message?(item) and not is_nil(content)
-
-  defp self_contained?(_item), do: false
+  defp item_ids(item), do: [item["id"]]
 
   @doc """
   True when an `input` item is a message that doesn't say so: it has a `role`,
