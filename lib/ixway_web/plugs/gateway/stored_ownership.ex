@@ -3,17 +3,18 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
   Keeps one project from continuing another's stored Responses state through
   a provider credential they share (`Ixway.Gateway.StoredResponses`).
 
-  The check runs once per request, before the first candidate, so no failover,
-  fallback or retry can reach a provider around it. A refusal is answered in
-  the words OpenAI uses for an id that does not exist; the recorded decision
-  says what happened.
+  The check runs before the first candidate, when one of them would look the
+  ids up. A target that enters later is held to it by `check_attempt/2`, and
+  passed over. A refusal is answered in the words OpenAI uses for an id that
+  does not exist; the recorded decision says what happened.
   """
 
   alias Ixway.Dialect.Responses
+  alias Ixway.Egress
   alias Ixway.Egress.Result
   alias Ixway.Gateway.{Registry, RoutingDecision, StoredResponses}
   alias Ixway.JSON.Object
-  alias IxwayWeb.Plugs.Gateway.Response
+  alias IxwayWeb.Plugs.Gateway.{Response, Upstream}
 
   # A reference this check did not look at must not go upstream, so a request
   # naming more than it will look up is refused.
@@ -52,20 +53,62 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
 
   def put_store(features, _dialect_id, _facts), do: features
 
-  @doc "Answers a request that names another project's stored state, or lets it go on."
-  @spec admit(context :: map()) :: :ok | {:refused, Plug.Conn.t()}
-  def admit(%{stored: %{references: []}}), do: :ok
+  @doc """
+  Answers a request that names another project's stored state, or lets it go on.
 
-  def admit(%{stored: %{references: references}} = context) do
-    cond do
-      length(references) > @max_references ->
-        {:refused, refuse(context, :too_many_references, {:item, nil})}
+  It is refused only when a candidate would look the ids up. When none would,
+  the request reaches nobody's stored state and gets its ordinary answer,
+  whoever owns the id.
+  """
+  @spec admit(context :: map(), candidates :: [RoutingDecision.target()]) ::
+          {:ok, map()} | {:refused, Plug.Conn.t()}
+  def admit(%{stored: %{references: []}} = context, _candidates), do: {:ok, context}
 
-      reference = StoredResponses.foreign(references, StoredResponses.owner(context.key)) ->
-        {:refused, refuse(context, :other_project, reference)}
+  def admit(context, candidates) do
+    if Enum.any?(candidates, &looks_up?(context, &1)) do
+      case violation(context) do
+        nil -> {:ok, put_in(context.stored[:checked?], true)}
+        {reason, reference} -> {:refused, refuse(context, reason, reference)}
+      end
+    else
+      {:ok, context}
+    end
+  end
 
-      true ->
-        :ok
+  @doc """
+  Holds one attempt to the same rule, for a target `admit/2` did not see: a
+  fallback that enters later, or a backend whose credential changed meanwhile.
+  """
+  @spec check_attempt(context :: map(), target :: RoutingDecision.target()) ::
+          :ok | {:error, :stored_state_not_owned}
+  def check_attempt(%{stored: %{references: [_ | _]} = stored} = context, target)
+      when not is_map_key(stored, :checked?) do
+    if looks_up?(context, target) and violation(context) != nil,
+      do: {:error, :stored_state_not_owned},
+      else: :ok
+  end
+
+  def check_attempt(_context, _target), do: :ok
+
+  # Whether the target takes the client's items as they are, on a credential
+  # whose stored objects other projects may share. Translation sends content
+  # and no ids.
+  defp looks_up?(context, target) do
+    with {:ok, backend} <- Registry.dispatch_backend(target.backend),
+         true <- StoredResponses.records?(backend),
+         {:ok, module} <- Upstream.egress_module(context, backend) do
+      module != Egress.ReqLLM or Egress.ReqLLM.native_responses_target?(backend, target.model)
+    else
+      _not_native -> false
+    end
+  end
+
+  defp violation(%{stored: %{references: references}} = context) do
+    if length(references) > @max_references do
+      {:too_many_references, {:item, nil}}
+    else
+      reference = StoredResponses.foreign(references, StoredResponses.owner(context.key))
+      reference && {:other_project, reference}
     end
   end
 

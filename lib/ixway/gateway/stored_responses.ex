@@ -9,7 +9,7 @@ defmodule Ixway.Gateway.StoredResponses do
 
   A reply is recorded when Ixway relayed it natively, with a credential
   Ixway holds, and the client did not send `store: false`
-  (`records?/2`). The response id is written when the relay ends, however it
+  (`records?/1`). The response id is written when the relay ends, however it
   ended; item ids follow from settlement. `Ixway.Observe.StoredResponseLoader`
   fills the table at boot and brings in what other nodes served. Nothing here
   reads a database.
@@ -84,7 +84,7 @@ defmodule Ixway.Gateway.StoredResponses do
     if :ets.info(@table, :size) > limits().max_ids, do: request_trim()
     :ok
   rescue
-    # The owner is restarting; the loader fills the new table.
+    # The owner is restarting, and the loader restarts with it.
     ArgumentError -> :ok
   end
 

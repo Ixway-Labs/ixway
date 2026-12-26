@@ -67,10 +67,26 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
           engine: :vllm,
           base_url: url,
           auth: {:bearer, "chat-key"},
-          models: ["chat-model"]
+          models: ["chat-model", "busy-model"]
         }
       ],
       aliases: [],
+      declared_capabilities:
+        for {backend, model} <- [{"chat", "busy-model"}, {"shared", "shared-model"}] do
+          %{backend: backend, model: model, class: :standard, capabilities: [:completion]}
+        end,
+      intents: [
+        %{
+          name: "ixway/late-native",
+          capability: :standard,
+          targets: [
+            %{backend: "chat", model: "busy-model"},
+            %{backend: "shared", model: "shared-model"}
+          ],
+          fallbacks: %{capacity: %{backend: "shared", model: "shared-model"}},
+          mode: :enforce
+        }
+      ],
       baseline: nil,
       raw_capture: false
     )
@@ -243,6 +259,57 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
     end
   end
 
+  # Sent back without what the provider would need to do without its store.
+  defp sent_by_id(id) do
+    [
+      %{
+        "type" => "reasoning",
+        "id" => id,
+        "summary" => [%{"type" => "summary_text", "text" => "Short."}]
+      },
+      %{"type" => "web_search_call", "id" => id, "status" => "completed"}
+    ]
+  end
+
+  describe "a target that would not look the ids up" do
+    @tag :regression
+    test "is sent another project's items as it is sent any others", ctx do
+      ids = create(ctx.alpha)
+
+      for model <- ["chat-model", "keyless-model", "passthrough-model"],
+          item <- sent_by_id(ids.reasoning) do
+        input = [item, %{"role" => "user", "content" => "Go on"}]
+        assert post(ctx.beta, %{"model" => model, "input" => input}).status == 200
+        assert_receive {:upstream, _path, _body}
+      end
+
+      for item <- sent_by_id(ids.reasoning),
+          do: assert_not_found(ctx.beta, %{"input" => [item]}, 404, ids.reasoning)
+    end
+
+    @tag :regression
+    test "does not open the way to a fallback that would", ctx do
+      ids = create(ctx.alpha)
+      user = %{"role" => "user", "content" => "Go on"}
+
+      for item <- sent_by_id(ids.reasoning) do
+        fields = %{"model" => "ixway/late-native", "input" => [item, user]}
+        reply = post(ctx.beta, fields)
+        assert reply.status == 503
+        refute reply.resp_body =~ "project"
+        assert_receive {:upstream, "/v1/chat/completions", _body}
+        refute_received {:upstream, "/v1/responses", _body}
+
+        assert %{"kind" => "skipped", "reason" => "stored_state_not_owned"} =
+                 List.last(row(reply).routing_decision["attempts"])["outcome"]
+
+        assert post(ctx.alpha, fields).status == 200
+        assert_receive {:upstream, "/v1/chat/completions", _body}
+        assert_receive {:upstream, "/v1/responses", _body}
+      end
+    end
+  end
+
   test "a request naming more items than are checked is refused, whoever owns them", ctx do
     items = for n <- 1..10_001, do: %{"type" => "item_reference", "id" => "msg_#{n}"}
     reply = post(ctx.beta, %{"input" => items})
@@ -298,7 +365,7 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
 
     test "the periodic message loads, and loads again, without a restart", ctx do
       %{response: id} = create(ctx.alpha)
-      state = %{since: nil, full_at: nil}
+      state = %{since: nil, full_at: nil, load: &StoredResponseLoader.load/1}
 
       StoredResponses.reset()
       {:noreply, state} = StoredResponseLoader.handle_info(:refresh, state)
@@ -308,6 +375,41 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
       {:noreply, again} = StoredResponseLoader.handle_info(:refresh, state)
       assert again.full_at == state.full_at
       assert_not_found(ctx.beta, %{"previous_response_id" => id}, 400, id)
+    end
+
+    @tag :regression
+    test "recent replies still arrive while the full pass fails", ctx do
+      %{response: id} = create(ctx.alpha)
+      StoredResponses.reset()
+      failing = fn _at -> raise DBConnection.ConnectionError, "timed out" end
+      state = %{since: DateTime.utc_now(), full_at: nil, load: failing}
+
+      {:noreply, state} = StoredResponseLoader.handle_info(:refresh, state)
+      assert state.full_at == nil
+      assert_not_found(ctx.beta, %{"previous_response_id" => id}, 400, id)
+    end
+
+    @tag :regression
+    test "the whole window is read again when the record's owner restarts", ctx do
+      %{response: id} = create(ctx.alpha)
+      long_ago = DateTime.add(DateTime.utc_now(), -1, :day)
+
+      Repo.update_all(from(r in RequestRecord, where: r.served_response_id == ^id),
+        set: [requested_at: long_ago, completed_at: long_ago]
+      )
+
+      Application.put_env(:ixway, :warm_caches, true)
+      on_exit(fn -> Application.put_env(:ixway, :warm_caches, false) end)
+
+      owner = Process.whereis(StoredResponses)
+      loader = Process.monitor(StoredResponseLoader)
+      Process.exit(owner, :kill)
+      assert_receive {:DOWN, ^loader, :process, _object, _reason}
+
+      assert eventually(fn -> known?(id) end)
+      # Leaves the ordinary, quiet loader behind for the next test.
+      Application.put_env(:ixway, :warm_caches, false)
+      Process.exit(Process.whereis(StoredResponseLoader), :kill)
     end
 
     test "replies the record leaves out stay out", ctx do
@@ -334,6 +436,14 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
       assert StoredResponseLoader.load() == 3
       assert known?(new)
       refute known?(middle)
+    end
+  end
+
+  defp eventually(check, tries \\ 100) do
+    cond do
+      check.() -> true
+      tries == 0 -> false
+      true -> Process.sleep(20) && eventually(check, tries - 1)
     end
   end
 
@@ -409,6 +519,12 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
     Observe.sync()
     [request_id] = get_resp_header(reply, "x-ixway-request-id")
     Repo.get!(RequestRecord, request_id)
+  end
+
+  defp respond(conn, %{"model" => "busy-model"}) do
+    conn
+    |> put_resp_content_type("application/json")
+    |> send_resp(503, ~s({"error":{"message":"server busy, please try again"}}))
   end
 
   defp respond(conn, body) do

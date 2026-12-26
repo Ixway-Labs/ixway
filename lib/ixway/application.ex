@@ -154,9 +154,18 @@ defmodule Ixway.Application do
       Ixway.Gateway.IntentSessions,
       # Which project created each stored Responses object. The first owns the
       # ETS table the request path reads; the second fills it from Postgres,
-      # after the registry, whose backends say which replies count.
-      Ixway.Gateway.StoredResponses,
-      Ixway.Observe.StoredResponseLoader,
+      # after the registry, whose backends say which replies count. A new table
+      # is empty, so the loader restarts with its owner and reads it all again.
+      %{
+        id: Ixway.Gateway.StoredResponses,
+        type: :supervisor,
+        start:
+          {Supervisor, :start_link,
+           [
+             [Ixway.Gateway.StoredResponses, Ixway.Observe.StoredResponseLoader],
+             [strategy: :rest_for_one]
+           ]}
+      },
       {Task.Supervisor, name: Ixway.LocalInference.Tasks},
       Ixway.Gateway.Qualification.Authority,
       # Strategy verdicts, each written off-path and read on-path as one ETS

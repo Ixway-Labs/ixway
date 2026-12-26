@@ -61,9 +61,9 @@ defmodule Ixway.Observe.StoredResponseLoader do
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
   @impl true
-  def init(_opts) do
+  def init(opts) do
     if Application.get_env(:ixway, :warm_caches, true), do: send(self(), :refresh)
-    {:ok, %{since: nil, full_at: nil}}
+    {:ok, %{since: nil, full_at: nil, load: Keyword.get(opts, :load, &load/1)}}
   end
 
   @impl true
@@ -73,21 +73,28 @@ defmodule Ixway.Observe.StoredResponseLoader do
     {:noreply, state}
   end
 
+  # The recent read comes first and stands alone, so a full pass that keeps
+  # failing cannot stop other nodes' replies from arriving.
   defp refresh(state) do
-    now = System.monotonic_time(:millisecond)
     started = DateTime.utc_now()
 
-    if is_nil(state.full_at) or now - state.full_at >= @full_every_ms do
-      load(started)
-      %{since: started, full_at: now}
-    else
-      load_recent(state.since)
-      %{state | since: started}
-    end
+    state =
+      if read(fn -> load_recent(state.since || started) end),
+        do: %{state | since: started},
+        else: state
+
+    now = System.monotonic_time(:millisecond)
+    due? = is_nil(state.full_at) or now - state.full_at >= @full_every_ms
+    if due? and read(fn -> state.load.(started) end), do: %{state | full_at: now}, else: state
+  end
+
+  defp read(load) do
+    load.()
+    true
   rescue
     _exception in [DBConnection.ConnectionError, Postgrex.Error] ->
       Logger.warning("Stored-response record not refreshed; this node keeps the ids it has")
-      state
+      false
   end
 
   @doc "Reads the window up to `at`, newest first, and returns how many ids it offered."
