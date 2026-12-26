@@ -639,14 +639,15 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
     refute reply["stop_sequence"] == "Morgan"
   end
 
-  test "token ids and logprob bytes are masked, because they spell out the text" do
+  test "token ids and token bytes are masked, because they spell out the text" do
     assert %{"input" => ids} = Redactor.request(%{"input" => [9906, 1917]}, @key)
     refute ids == [9906, 1917]
     assert Enum.map(ids, &length(Integer.digits(&1))) == [4, 4]
 
-    choice = %{"index" => 0, "logprobs" => %{"content" => [%{"bytes" => [72, 105]}]}}
+    # A provider's own name for them. Log probabilities are left out altogether.
+    choice = %{"index" => 0, "tokens" => [%{"bytes" => [72, 105]}]}
 
-    assert %{"choices" => [%{"index" => 0, "logprobs" => %{"content" => [%{"bytes" => bytes}]}}]} =
+    assert %{"choices" => [%{"index" => 0, "tokens" => [%{"bytes" => bytes}]}]} =
              Redactor.value(%{"object" => "chat.completion", "choices" => [choice]}, @key)
 
     refute bytes == [72, 105]
@@ -695,6 +696,9 @@ defmodule Ixway.Observe.Redactor.PositionsTest do
           %{"type" => "function_call_output", "call_id" => "call_1", "output" => looks},
           %{"type" => "mcp_call", "name" => "read", "output" => looks},
           %{"role" => "tool", "content" => [looks]},
+          %{"role" => "user", "tool_call_id" => "call_1", "content" => [looks]},
+          %{"call_id" => "call_1", "type" => nil, "content" => looks},
+          %{"role" => "user", "content" => [%{"tool_use_id" => "toolu_1", "content" => [looks]}]},
           %{"role" => "user", "content" => [%{"type" => "tool_result", "content" => [looks]}]},
           %{"type" => "mcp_tool_result", "content" => looks},
           %{"type" => "a_result_added_later", "content" => [looks]}

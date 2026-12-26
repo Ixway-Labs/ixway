@@ -505,11 +505,13 @@ defmodule Ixway.Observe.Redactor.Positions do
   def field(:block, %{"role" => "function"}, "name"), do: :tool_name
 
   # Only a message has calls in its content. A tool's answer can come in a block
-  # of any type, one added later included.
+  # of any type, one added later included, or in one without a type that names
+  # the call it answers.
   def field(:block, block, field) when field in ["content", "summary"] do
-    if block["type"] in [nil, "message"] and block["role"] not in ["tool", "function"],
-      do: {:each, :block},
-      else: {:each, :result}
+    if block["type"] in [nil, "message"] and block["role"] not in ["tool", "function"] and
+         not Enum.any?(~w(tool_use_id tool_call_id call_id), &is_map_key(block, &1)),
+       do: {:each, :block},
+       else: {:each, :result}
   end
 
   def field(spec, %{"type" => type}, "arguments")

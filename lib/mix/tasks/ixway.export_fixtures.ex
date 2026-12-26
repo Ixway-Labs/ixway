@@ -47,13 +47,17 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
   output anywhere.
 
   Each run redacts under a fresh random key that is never written down, so a
-  redacted value cannot be confirmed by redacting a guess. In Anthropic, Chat
-  Completions and Responses streams, a text sent in pieces is redacted whole and
-  re-split, so a delta that repeats doesn't repeat its filler. Fields whose name
-  contains `logprob` or ends in `token_ids` are emptied there. Gemini's stream
-  events, a provider's other token fields, and the log probabilities of a reply
-  that wasn't streamed are redacted one by one, so a common word repeats its
-  filler; weigh that before publishing them.
+  redacted value cannot be confirmed by redacting a guess. In a stream, a text
+  sent in pieces is redacted whole and re-split, so a delta that repeats doesn't
+  repeat its filler. That covers Anthropic, Chat Completions, Responses and
+  Gemini. In a reply, streamed or not, fields whose name contains `logprob` or
+  ends in `token_ids` are emptied. A provider's other token fields, and Gemini
+  call arguments that a client asked to have streamed (`partialArgs`), are
+  redacted one by one, so a common word repeats its filler; weigh that before
+  publishing them.
+
+  Tool arguments from a stream that is damaged or cut short are redacted as text
+  and don't parse. The task prints one line that names those files.
 
   ## Usage
 
@@ -278,7 +282,23 @@ defmodule Mix.Tasks.Ixway.ExportFixtures do
       "#{dir}: #{length(entries)} exchange(s)#{if redact?, do: "", else: " (RAW)"}"
     )
 
+    if redact?, do: report_unreadable_arguments(exchanges, entries)
     report_masked_types(masked)
+  end
+
+  # Without this, nothing explains why a fixture's arguments don't parse.
+  defp report_unreadable_arguments(exchanges, entries) do
+    files =
+      for {%{response_body: body}, entry} <- Enum.zip(exchanges, entries),
+          is_binary(body) and sse?(body) and Redactor.unreadable_arguments?(body),
+          do: entry["response_file"]
+
+    if files != [] do
+      Mix.shell().info(
+        "Damaged or cut-off stream, so its tool arguments were masked as text and don't " <>
+          "parse: #{Enum.join(files, ", ")}"
+      )
+    end
   end
 
   defp masked_types(exchange) do

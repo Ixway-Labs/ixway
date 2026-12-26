@@ -88,9 +88,8 @@ Only `--raw` (below) skips redaction. Filler is expanded from a keyed hash of th
 string rather than per word, so it is not a substitution cipher.
 
 Exports use a random per-export key that is never written down, and redact
-streamed text per content block (Anthropic), choice field (Chat Completions) or
-output part (Responses). Gemini's stream events are redacted one by one, so a
-repeated piece repeats its filler there. Redaction is deterministic *within*
+streamed text per content block (Anthropic), choice field (Chat Completions),
+output part (Responses) or candidate (Gemini). Redaction is deterministic *within*
 one export: identical text maps to identical filler, which is what keeps the
 prefix graph, and the response-to-replay identity the tests check, intact.
 
@@ -165,7 +164,8 @@ its other calls redacted as text too. Frames that are swapped, lost or emptied
 without such a trace can only be noticed by their sequence numbers, which Chat
 Completions, Anthropic and some Responses streams don't carry. Fragments that
 arrive in another field or under another event type can't be noticed at all.
-That is accepted, because a stream arrives in order on one connection.
+That is accepted, because a stream arrives in order on one connection. The
+export prints one line that names the files whose arguments don't reassemble.
 
 **`chunk_timings` are omitted.** They are byte offsets into the original
 response body, and redaction re-encodes it. Carrying them over would ship

@@ -116,21 +116,25 @@
   4.0.5.
 - **Container image: Erlang/OTP 29.2.1:** the image and `.tool-versions` move
   from 29.2 to the current patch release.
-- **Exported Chat Completions and Responses streams mask each text whole:**
-  the fixture export masked these streams delta by delta, so a delta that
+- **Exported Chat Completions, Responses and Gemini streams mask each text
+  whole:** the fixture export masked these streams delta by delta, so a delta that
   repeated, such as a common word, repeated its filler, and a tool call's
   streamed arguments no longer joined into JSON. The pieces of one text are now
   masked together, as in Anthropic streams, with choices, output items and tool
   calls kept apart. The events that repeat a text at the end match its deltas.
   Fields that hold log probabilities or token ids (`…logprob…`, `…token_ids`)
   are emptied in exported streams, because they spell the text out piece by
-  piece. A tool call's `arguments` string is now masked as the JSON it holds, in
+  piece. Replies that weren't streamed leave them out too. A tool call's
+  `arguments` string is now masked as the JSON it holds, in
   requests and unstreamed replies too, so it still parses and its field names
   stay, as in Anthropic's tool input. Arguments keyed by people or records
   therefore show those keys, so review an export before you publish it. In a
   damaged stream, or one cut short in the middle of a call, arguments are masked
-  as text, Anthropic's included. Review streams exported earlier before sharing
-  them. Gemini streams are still masked event by event.
+  as text, Anthropic's included, and the export prints one line that names those
+  files. Gemini streams are masked the same way: the text of a candidate is one
+  text, with thoughts and answers kept apart. A tool result sent without its
+  `type` no longer shows the field names in the arguments of a call inside it.
+  Review streams exported earlier before sharing them.
 - **Behaviour change: rerun local trials after upgrading:** a finite local
   trial, the deployment inspection it starts from and any grant staged from
   it are bound to the gateway treatment. That is a fingerprint of the gateway

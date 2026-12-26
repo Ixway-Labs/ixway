@@ -17,6 +17,11 @@ defmodule Ixway.Observe.Redactor.Deltas do
     * Chat Completions, and the older text completions: each field of a choice,
       by the choice's `index`. A tool call is told apart by its own `index`, and
       by its `id` where calls share one. This covers fields a provider added.
+    * Gemini: the text parts of one candidate, by its `index`. A thought and an
+      answer are different texts, and so are the texts before and after any other
+      part, such as a function call. A call's arguments normally arrive whole.
+      Where a client asked for them in pieces (`partialArgs`), each piece is
+      masked on its own.
     * OpenAI Responses, and any other event with a `delta`: the event's type and
       every `*_index` it carries. An `item_id` counts only where there is no
       `output_index`, because some gateways send a new one with each event.
@@ -62,10 +67,8 @@ defmodule Ixway.Observe.Redactor.Deltas do
   choice or a delta. It doesn't look in objects added to a message or a content
   part, nor below tools, schemas, tool input, arguments or tool results, where
   such a name is the author's. What it leaves there, and a provider's other
-  names for tokens, are masked entry by entry.
-
-  Gemini's streams are not recognized here; each of their events is masked on
-  its own.
+  names for tokens, are masked entry by entry. `without_tokens/1` does the same
+  for a reply that wasn't streamed.
   """
 
   alias Ixway.Observe.Redactor.Positions
@@ -86,6 +89,7 @@ defmodule Ixway.Observe.Redactor.Deltas do
   # What a caller, a tool or an earlier turn wrote.
   @authored ~w(messages system input instructions prompt metadata user arguments
                tools functions tool_choice tool_calls function_call parameters
+               functionCall functionResponse
                text response_format format schema input_schema output_schema json_schema)
 
   # A value of the wrong kind on the way to a call's arguments.
@@ -107,8 +111,7 @@ defmodule Ixway.Observe.Redactor.Deltas do
 
     # The same walk collects the pieces and puts the masked ones back, so the
     # two can't disagree about where a piece is or which text it belongs to.
-    {_events, pieces, odd?} = walk(events, %{}, &collect/3)
-    damaged? = odd? or gap?(events) or Enum.any?(pieces, &unreadable?/1)
+    {pieces, damaged?} = pieces(events)
 
     masked =
       Map.new(pieces, fn {{kind, _place} = text, reversed} ->
@@ -119,6 +122,38 @@ defmodule Ixway.Observe.Redactor.Deltas do
 
     {events, _used, _odd?} = walk(events, masked, &replace/3)
     events
+  end
+
+  @doc """
+  Whether `mask/2` masks streamed arguments in these events as text, because the
+  stream is damaged or cut short. They then no longer join into JSON.
+  """
+  @spec unreadable_arguments?(events :: [term()]) :: boolean()
+  def unreadable_arguments?(events) do
+    {pieces, damaged?} = pieces(events)
+
+    damaged? and
+      Enum.any?(pieces, fn {{kind, _place}, pieces} ->
+        kind == :arguments and Enum.any?(pieces, &(&1 != ""))
+      end)
+  end
+
+  @doc """
+  Empties the token fields of a reply that wasn't streamed, by the same rule. A
+  body that doesn't read as a reply, such as a tool's input, stays as it is.
+  """
+  @spec without_tokens(body :: term()) :: term()
+  def without_tokens(body) do
+    reply? =
+      Positions.root(body) == :response and
+        Enum.any?(~w(choices output candidates), &is_map_key(body, &1))
+
+    if reply?, do: without_tokens(body, :response), else: body
+  end
+
+  defp pieces(events) do
+    {_events, pieces, odd?} = walk(events, %{}, &collect/3)
+    {pieces, odd? or gap?(events) or Enum.any?(pieces, &unreadable?/1)}
   end
 
   # Pieces that went astray join into something that isn't JSON.
@@ -148,7 +183,7 @@ defmodule Ixway.Observe.Redactor.Deltas do
     {events, state} =
       Enum.map_reduce(
         events,
-        %{acc: acc, fun: fun, places: %{}, calls: %{}, odd?: false},
+        %{acc: acc, fun: fun, places: %{}, calls: %{}, texts: %{}, odd?: false},
         &event/2
       )
 
@@ -181,6 +216,7 @@ defmodule Ixway.Observe.Redactor.Deltas do
 
   defp event(%{} = event, state) do
     {event, state} = choices(event, state)
+    {event, state} = candidates(event, state)
     delta(event, state)
   end
 
@@ -194,6 +230,44 @@ defmodule Ixway.Observe.Redactor.Deltas do
   end
 
   defp choices(event, state), do: {event, state}
+
+  defp candidates(%{"candidates" => candidates} = event, state) when is_list(candidates) do
+    {place, state} = place(state, :root, "candidates")
+
+    {candidates, {_count, state}} =
+      Enum.map_reduce(candidates, {0, state}, fn candidate, {position, state} ->
+        {candidate, state} = candidate(candidate, position, place, state)
+        {candidate, {position + 1, state}}
+      end)
+
+    {%{event | "candidates" => candidates}, state}
+  end
+
+  defp candidates(event, state), do: {event, state}
+
+  # Gemini leaves out an `index` of 0.
+  defp candidate(%{"content" => %{"parts" => parts}} = candidate, position, place, state)
+       when is_list(parts) do
+    {place, state} = place(state, place, Map.get(candidate, "index", position))
+    {parts, state} = Enum.map_reduce(parts, state, &part(&1, place, &2))
+    {put_in(candidate["content"]["parts"], parts), state}
+  end
+
+  defp candidate(other, _position, _place, state), do: {other, state}
+
+  defp part(%{"text" => text} = part, candidate, state) when is_binary(text) do
+    {thought?, count} = Map.get(state.texts, candidate, {nil, 0})
+    now? = part["thought"] == true
+    count = if now? == thought?, do: count, else: count + 1
+    {place, state} = place(state, candidate, count)
+    {text, state} = piece(text, :text, place, state)
+    {%{part | "text" => text}, put_in(state.texts[candidate], {now?, count})}
+  end
+
+  defp part(part, candidate, state) do
+    {_thought?, count} = Map.get(state.texts, candidate, {nil, 0})
+    {part, put_in(state.texts[candidate], {nil, count})}
+  end
 
   defp delta(%{"delta" => delta} = event, state) do
     {place, state} = place(state, :event, {event["type"], position(event)})
@@ -350,9 +424,10 @@ defmodule Ixway.Observe.Redactor.Deltas do
 
   # A tool result has `content` and `summary` too, and those came from the tool.
   defp below(:block, map, field) do
-    if field in ["content", "summary"] and map["type"] in [nil, "message", "reasoning"],
-      do: :block,
-      else: :author
+    if field in ["content", "summary"] and
+         (map["type"] == "reasoning" or Positions.field(:block, map, field) == {:each, :block}),
+       do: :block,
+       else: :author
   end
 
   defp below(spec, map, field) do
