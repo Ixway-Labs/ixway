@@ -42,6 +42,17 @@ defmodule Ixway.DocsSiteMixTasksTest do
            "mix.exs lists tasks that do not exist: #{Enum.join(stale, ", ")}"
   end
 
+  # ExDoc shows a page no group matches above the first group.
+  test "every page of the site belongs to one sidebar group" do
+    for extra <- Ixway.MixProject.site_extras() do
+      path = if is_tuple(extra), do: elem(extra, 0), else: extra
+      groups = for {name, pattern} <- Ixway.MixProject.site_groups(), path =~ pattern, do: name
+
+      assert [_group] = groups,
+             "#{path} matches #{inspect(groups)}; give it one group in @site_groups in mix.exs"
+    end
+  end
+
   test "every operator task is a command a published guide tells the reader to run" do
     published =
       ["docs/site/overview.md" | Ixway.MixProject.site_guides()]

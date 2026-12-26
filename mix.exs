@@ -302,13 +302,13 @@ defmodule Ixway.MixProject do
     "Get started":
       ~r{^docs/(site/get-started/|team-self-hosting\.md$|deployment\.md$|organization-sign-in\.md$)},
     Concepts: ~r{^docs/site/concepts/},
-    "Use ixway": ~r{^docs/(site/use/|ask\.md$)},
+    "Use Ixway": ~r{^docs/(site/use/|ask\.md$)},
     "Cost and efficiency": ~r{^docs/site/cost/},
     Agents: ~r{^docs/site/agents/},
     Integrate: ~r{^docs/(site/integrate/|api\.md$|api-keys\.md$|execution-observability\.md$)},
     "Configuration guide": ~r{^docs/configure/},
     "Providers and routing":
-      ~r{^docs/(providers-.*|local-inference-fleet|subscription-.*|codex-pooling|routing-and-batches|route-economics)\.md$},
+      ~r{^docs/(providers-.*|local-inference-fleet|subscription-.*|claude-subscription-relay|codex-pooling|routing-and-batches|route-economics)\.md$},
     Operate: ~r{^docs/(site/operate/|operability\.md$|metrics\.md$|performance\.md$)},
     Reference: ~r{^(_build/docs-src/|CHANGELOG\.md$)}
   ]
@@ -344,6 +344,9 @@ defmodule Ixway.MixProject do
   )
 
   @doc false
+  def site_groups, do: @site_groups
+
+  @doc false
   def mix_tasks_by_audience, do: [operator: @operator_mix_tasks, internal: @internal_mix_tasks]
 
   # The site's hand-written Markdown after the overview, in sidebar order.
@@ -354,12 +357,17 @@ defmodule Ixway.MixProject do
       configure_guide()
   end
 
+  # Every page of the public site, in sidebar order.
+  @doc false
+  def site_extras do
+    [{"docs/site/overview.md", [title: "Overview", filename: "overview"]}] ++
+      site_guides() ++
+      @generated_reference ++
+      [{"CHANGELOG.md", [title: "Changelog"]}]
+  end
+
   defp site_docs do
-    extras =
-      [{"docs/site/overview.md", [title: "Overview", filename: "overview"]}] ++
-        site_guides() ++
-        @generated_reference ++
-        [{"CHANGELOG.md", [title: "Changelog"]}]
+    extras = site_extras()
 
     # The generated reference stands in for the guide's own stub page.
     published =
