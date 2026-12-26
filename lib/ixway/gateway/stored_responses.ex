@@ -106,14 +106,20 @@ defmodule Ixway.Gateway.StoredResponses do
   The first reference known to belong to another project, or nil.
 
   An id with whitespace around it is also looked up without, in case the
-  provider ignores it.
+  provider ignores it. The reference comes back with the id as the record
+  holds it, so it has no padding and is no longer than a recorded id can be.
   """
   @spec foreign(references :: [Responses.stored_reference()], owner :: owner()) ::
           Responses.stored_reference() | nil
   def foreign(references, owner) do
-    Enum.find(references, fn {_kind, id} ->
+    Enum.find_value(references, fn {kind, id} ->
       trimmed = String.trim(id)
-      foreign_id?(id, owner) or (trimmed != id and foreign_id?(trimmed, owner))
+
+      cond do
+        foreign_id?(id, owner) -> {kind, id}
+        trimmed != id and foreign_id?(trimmed, owner) -> {kind, trimmed}
+        true -> nil
+      end
     end)
   rescue
     ArgumentError -> nil

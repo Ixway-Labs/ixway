@@ -1711,6 +1711,8 @@ check does not cover:
 - a reply whose node stopped before the reply was recorded, the output items of
   a reply whose ledger row was lost, output items past the 128th of one reply,
   and ids longer than 255 bytes;
+- a reply the provider sends compressed, although Ixway asks for it
+  uncompressed. Ixway relays it but cannot read its ids;
 - files, vector stores, containers and other objects on the same provider
   account.
 

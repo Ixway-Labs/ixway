@@ -165,7 +165,7 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
       assert_not_found(ctx.beta, %{"input" => [call]}, 404, ids.message)
 
       padded = " #{ids.message}\n"
-      assert_not_found(ctx.beta, %{"input" => [%{"id" => padded}]}, 404, padded)
+      assert_not_found(ctx.beta, %{"input" => [%{"id" => padded}]}, 404, ids.message)
 
       compared = %{"prompt_cache_options" => %{"comparison_response_id" => ids.response}}
       reply = post(ctx.beta, compared)
@@ -176,6 +176,28 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
 
       refute_received {:upstream, _, _}
       assert_relayed(ctx.alpha, compared)
+    end
+
+    @tag :regression
+    test "without repeating the padding of an id, to the client or in the ledger", ctx do
+      ids = create(ctx.alpha)
+      padding = String.duplicate(" ", 1_000_000)
+
+      for {fields, id} <- [
+            {%{"input" => [%{"id" => padding <> ids.message <> padding}]}, ids.message},
+            {%{"previous_response_id" => ids.response <> padding}, ids.response}
+          ] do
+        reply = post(ctx.beta, fields)
+        assert reply.status in [400, 404]
+        assert reply.resp_body =~ "'#{id}' not found"
+        assert byte_size(reply.resp_body) < 1_000
+        assert byte_size(Jason.encode!(row(reply).error)) < 1_000
+      end
+
+      # No recorded id is longer than 255 bytes, so neither is a refused one.
+      long = String.duplicate("a", 256)
+      StoredResponses.put([long], StoredResponses.owner(ctx.alpha_key), DateTime.utc_now())
+      assert_relayed(ctx.beta, %{"previous_response_id" => long})
     end
 
     @tag :regression
