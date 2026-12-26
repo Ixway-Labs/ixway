@@ -184,6 +184,14 @@ defmodule Ixway.Batches.NativeWorkerTest do
         end
       end
 
+      # The reply can say so when the request does not.
+      params = Map.put(responses_params(%{}), "idempotency_key", "store-unsaid")
+      provider_answers("resp_unsaid", "msg_unsaid", %{store: false})
+      assert {:ok, batch} = Batches.submit(ctx.key, ctx.token, params)
+      assert {:snooze, 30} = perform_job(NativeWorker, %{batch_id: batch.id})
+      assert :ok = perform_job(NativeWorker, %{batch_id: batch.id})
+      refute StoredResponses.foreign([{:item, "msg_unsaid"}], @other_project)
+
       # The ledger pass agrees, and does not need the recent-traffic index.
       StoredResponses.reset()
       assert StoredResponseLoader.load() == 2
@@ -697,27 +705,28 @@ defmodule Ixway.Batches.NativeWorkerTest do
     end)
   end
 
-  defp provider_answers(response_id, message_id) do
+  defp provider_answers(response_id, message_id, fields \\ %{}) do
     line =
       Jason.encode!(%{
         custom_id: "one",
         response: %{
           status_code: 200,
-          body: %{
-            id: response_id,
-            object: "response",
-            status: "completed",
-            model: "native-model",
-            output: [
-              %{
-                type: "message",
-                id: message_id,
-                role: "assistant",
-                content: [%{type: "output_text", text: "done"}]
-              }
-            ],
-            usage: %{input_tokens: 10, output_tokens: 2, total_tokens: 12}
-          }
+          body:
+            Map.merge(fields, %{
+              id: response_id,
+              object: "response",
+              status: "completed",
+              model: "native-model",
+              output: [
+                %{
+                  type: "message",
+                  id: message_id,
+                  role: "assistant",
+                  content: [%{type: "output_text", text: "done"}]
+                }
+              ],
+              usage: %{input_tokens: 10, output_tokens: 2, total_tokens: 12}
+            })
         }
       })
 

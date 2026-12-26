@@ -4,9 +4,10 @@ defmodule Ixway.Dialect.ResponsesStoredReferencesTest do
   alias Ixway.Dialect.Responses
   alias Ixway.JSON.Object
 
-  test "names every id the provider would look up, the parent response first" do
+  test "names every id the provider would look up, the responses first" do
     body = %{
       "previous_response_id" => "resp_1",
+      "prompt_cache_options" => %{"mode" => "explicit", "comparison_response_id" => "resp_2"},
       "input" => [
         %{"type" => "item_reference", "id" => "typed"},
         %{"id" => "untyped"},
@@ -16,14 +17,18 @@ defmodule Ixway.Dialect.ResponsesStoredReferencesTest do
         %{"type" => "web_search_call", "id" => "search", "status" => "completed"},
         %{"type" => "image_generation_call", "id" => "image"},
         %{"type" => "message", "id" => "no_content", "role" => "assistant"},
-        %{"type" => "mcp_approval_response", "id" => "own", "approval_request_id" => "approval"}
+        %{"type" => "mcp_approval_response", "id" => "own", "approval_request_id" => "approval"},
+        %{"type" => "mcp_call", "id" => "mcp", "approval_request_id" => "approved"}
       ]
     }
 
-    assert [{:previous_response_id, "resp_1"} | items] = Responses.stored_references(body)
+    assert [
+             {:previous_response_id, "resp_1"},
+             {:comparison_response_id, "resp_2"} | items
+           ] = Responses.stored_references(body)
 
     assert Enum.map(items, fn {:item, id} -> id end) ==
-             ~w(typed untyped null_type reasoning empty search image no_content own approval)
+             ~w(typed untyped null_type reasoning empty search image no_content own approval mcp approved)
   end
 
   # OpenAI answers from its stored copy whatever content comes with the id.
@@ -61,6 +66,7 @@ defmodule Ixway.Dialect.ResponsesStoredReferencesTest do
     assert Responses.stored_references(body) == []
     assert Responses.stored_references(%{"input" => "Hello"}) == []
     assert Responses.stored_references(%{}) == []
+    assert Responses.stored_references(%{"prompt_cache_options" => "none", "input" => %{}}) == []
   end
 
   describe "decode_readings/1" do

@@ -364,8 +364,8 @@ defmodule IxwayWeb.RoutingVerdictTest do
       assert label.(%{"reason" => "other_project", "reference" => "previous_response_id"}) ==
                "refused: previous_response_id names state another project created"
 
-      assert label.(%{"reason" => "too_many_references"}) ==
-               "refused: more stored items named than Ixway checks"
+      assert label.(%{"reason" => "other_project", "reference" => "comparison_response_id"}) ==
+               "refused: comparison_response_id names state another project created"
 
       assert label.(%{}) == "refused"
       assert label.(nil) == nil

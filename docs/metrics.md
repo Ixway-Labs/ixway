@@ -762,7 +762,7 @@ key's per-minute limits), `profile` (the key may not use the routing
 profile the request resolved to), `model` (the key's project does not
 list the model the request named), and `stored_response` (the request named
 [stored Responses state](api.md#stored-state-between-projects) another project
-created, or more of it than Ixway checks). Budget and per-minute refusals retain at
+created). Budget and per-minute refusals retain at
 most one diagnostic ledger row per key/reason/UTC minute/node — status
 `gateway_error`, with the limit in
 `error.dimension` — so the dashboard shows them as refused rows against the

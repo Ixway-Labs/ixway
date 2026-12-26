@@ -8,7 +8,7 @@ defmodule Ixway.Observe.StoredResponseLoader do
   a response served by another node arrives here. The hourly pass picks up
   what that misses: native batch results, and rows written late.
 
-  Only ids, project ids and times are read. A request that said
+  Only ids, project ids and times are read. A request or reply that said
   `store: false`, and one served by a backend whose replies are not recorded
   (`Ixway.Gateway.StoredResponses.records?/1`), is left out. Requests settled
   before Ixway kept the `store: false` marker count as stored. When Postgres

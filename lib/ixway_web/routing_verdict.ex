@@ -278,12 +278,9 @@ defmodule IxwayWeb.RoutingVerdict do
   end
 
   defp stored_response_label(%{"reason" => "other_project", "reference" => reference}) do
-    named = if reference == "previous_response_id", do: reference, else: "an input item"
+    named = if reference == "item", do: "an input item", else: reference
     "refused: #{named} names state another project created"
   end
-
-  defp stored_response_label(%{"reason" => "too_many_references"}),
-    do: "refused: more stored items named than Ixway checks"
 
   defp stored_response_label(_refusal), do: "refused"
 

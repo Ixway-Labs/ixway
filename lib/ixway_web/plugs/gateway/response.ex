@@ -122,6 +122,13 @@ defmodule IxwayWeb.Plugs.Gateway.Response do
         selected: selected || context.decision.selected
     }
 
+    # Carries who authored the body to settlement (ADR-0295) inside the
+    # existing relay map: the envelope sits on the flatmap boundary.
+    {relay, decision} =
+      result.relay
+      |> Map.put(:origin, result.origin)
+      |> StoredOwnership.record(decision, context, result, selected)
+
     emit_settled(context, %{
       resolved_model: selected && selected.model,
       backend_id: selected && selected.backend,
@@ -132,12 +139,7 @@ defmodule IxwayWeb.Plugs.Gateway.Response do
       response_headers: result.headers,
       response_body: result.body,
       chunk_timings: result.chunk_timings,
-      # Carries who authored the body to settlement (ADR-0295) inside the
-      # existing relay map: the envelope sits on the flatmap boundary.
-      relay:
-        result.relay
-        |> Map.put(:origin, result.origin)
-        |> StoredOwnership.record(context, result, selected),
+      relay: relay,
       usage_override: result.usage,
       interrupted:
         result.client_closed or result.upstream_dropped or result.gateway_cut or

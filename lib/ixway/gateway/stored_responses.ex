@@ -8,8 +8,8 @@ defmodule Ixway.Gateway.StoredResponses do
   request created it, and when. No prompt or reply text is held.
 
   A reply is recorded when Ixway relayed it natively, with a credential
-  Ixway holds, and the client did not send `store: false`
-  (`records?/1`). The response id is written when the relay ends, however it
+  Ixway holds (`records?/1`), and neither the request nor the reply says
+  `store: false`. The response id is written when the relay ends, however it
   ended; item ids follow from settlement. `Ixway.Observe.StoredResponseLoader`
   fills the table at boot and brings in what other nodes served. Nothing here
   reads a database.
@@ -102,18 +102,28 @@ defmodule Ixway.Gateway.StoredResponses do
     if :ets.insert_new(@table, {@trim_marker}), do: send(__MODULE__, :trim)
   end
 
-  @doc "The first reference known to belong to another project, or nil."
+  @doc """
+  The first reference known to belong to another project, or nil.
+
+  An id with whitespace around it is also looked up without, in case the
+  provider ignores it.
+  """
   @spec foreign(references :: [Responses.stored_reference()], owner :: owner()) ::
           Responses.stored_reference() | nil
   def foreign(references, owner) do
     Enum.find(references, fn {_kind, id} ->
-      case :ets.lookup(@table, id) do
-        [{_id, recorded, _at}] -> recorded != owner
-        [] -> false
-      end
+      trimmed = String.trim(id)
+      foreign_id?(id, owner) or (trimmed != id and foreign_id?(trimmed, owner))
     end)
   rescue
     ArgumentError -> nil
+  end
+
+  defp foreign_id?(id, owner) do
+    case :ets.lookup(@table, id) do
+      [{_id, recorded, _at}] -> recorded != owner
+      [] -> false
+    end
   end
 
   @doc "How many ids are held."

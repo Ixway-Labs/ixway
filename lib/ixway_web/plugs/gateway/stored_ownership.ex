@@ -16,12 +16,11 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
   alias Ixway.JSON.Object
   alias IxwayWeb.Plugs.Gateway.{Response, Upstream}
 
-  # A reference this check did not look at must not go upstream, so a request
-  # naming more than it will look up is refused.
-  @max_references 10_000
-
   # The first event of a stream carries the response with its id first.
   @stream_id ~r/\A[^{]*\{[^{}]*"response"\s*:\s*\{\s*"id"\s*:\s*"([^"\\]{1,255})"/
+  # Never inside a JSON string, whose quotes are escaped. It can still belong to
+  # a nested object, so a match is confirmed by decoding.
+  @store_false ~r/"store"\s*:\s*false/
   @reply_id ~r/\A\s*\{\s*"id"\s*:\s*"([^"\\]{1,255})"/
 
   @typedoc "What the attempt loop and settlement need from the request body."
@@ -36,15 +35,18 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
   """
   @spec facts(dialect_id :: atom(), parsed :: map(), last :: map() | nil) :: facts()
   def facts(:responses, parsed, last) do
-    readings = Enum.reject([parsed, last], &is_nil/1)
-
     %{
-      references: readings |> Enum.flat_map(&Responses.stored_references/1) |> Enum.uniq(),
-      stores_reply?: Enum.any?(readings, &(&1["store"] != false))
+      references: references(parsed, last),
+      stores_reply?: parsed["store"] != false or (last != nil and last["store"] != false)
     }
   end
 
   def facts(_dialect_id, _parsed, _last), do: %{references: [], stores_reply?: false}
+
+  defp references(parsed, nil), do: Responses.stored_references(parsed)
+
+  defp references(parsed, last),
+    do: Enum.uniq(Responses.stored_references(parsed) ++ Responses.stored_references(last))
 
   @doc "Notes in the decision that the client turned storage off, for the ledger's readers."
   @spec put_store(features :: map(), dialect_id :: atom(), facts :: facts()) :: map()
@@ -68,7 +70,7 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
     if Enum.any?(candidates, &looks_up?(context, &1)) do
       case violation(context) do
         nil -> {:ok, put_in(context.stored[:checked?], true)}
-        {reason, reference} -> {:refused, refuse(context, reason, reference)}
+        reference -> {:refused, refuse(context, reference)}
       end
     else
       {:ok, context}
@@ -103,22 +105,17 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
     end
   end
 
-  defp violation(%{stored: %{references: references}} = context) do
-    if length(references) > @max_references do
-      {:too_many_references, {:item, nil}}
-    else
-      reference = StoredResponses.foreign(references, StoredResponses.owner(context.key))
-      reference && {:other_project, reference}
-    end
-  end
+  # Every id is looked up; the request body limit bounds how many there are.
+  defp violation(context),
+    do: StoredResponses.foreign(context.stored.references, StoredResponses.owner(context.key))
 
-  defp refuse(context, reason, {kind, _id} = reference) do
-    {status, error} = error(reason, reference)
+  defp refuse(context, {kind, _id} = reference) do
+    {status, error} = error(reference)
     Response.count_refusal("stored_response")
 
     features =
       Map.put(context.decision.feature_values, :stored_response_refusal, %{
-        reason: reason,
+        reason: :other_project,
         reference: kind
       })
 
@@ -127,16 +124,7 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
     Response.settle_gateway_error(context, conn, status, [], error["message"])
   end
 
-  defp error(:too_many_references, _reference) do
-    {400,
-     openai_error(
-       "input names more than #{@max_references} stored items; send their content without ids instead",
-       "input",
-       nil
-     )}
-  end
-
-  defp error(:other_project, {:previous_response_id, id}) do
+  defp error({:previous_response_id, id}) do
     {400,
      openai_error(
        "Previous response with id '#{id}' not found.",
@@ -145,7 +133,16 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
      )}
   end
 
-  defp error(:other_project, {:item, id}),
+  defp error({:comparison_response_id, id}) do
+    {400,
+     openai_error(
+       "Response with id '#{id}' not found.",
+       "prompt_cache_options.comparison_response_id",
+       nil
+     )}
+  end
+
+  defp error({:item, id}),
     do: {404, openai_error("Item with id '#{id}' not found.", "input", nil)}
 
   defp openai_error(message, param, code),
@@ -160,27 +157,68 @@ defmodule IxwayWeb.Plugs.Gateway.StoredOwnership do
   Records the relayed reply's id for the key's project, when the provider
   stored it, and marks the relay facts so settlement records its item ids.
 
-  Runs when the relay ends, so a stream the client dropped is covered.
+  A reply that says `store: false` of itself is not recorded, and the decision
+  says so to the ledger's readers. Some servers store nothing and reuse item
+  ids, which would otherwise become the first project's. A reply that does not
+  say counts as stored. Runs when the relay ends, so a stream the client
+  dropped is covered.
   """
   @spec record(
           relay :: map(),
+          decision :: RoutingDecision.t(),
           context :: map(),
           result :: Result.t(),
           target :: RoutingDecision.target() | nil
-        ) :: map()
-  def record(relay, %{stored: %{stores_reply?: true}} = context, result, %{backend: backend_id}) do
+        ) :: {map(), RoutingDecision.t()}
+  def record(
+        relay,
+        decision,
+        %{stored: %{stores_reply?: true}} = context,
+        result,
+        %{backend: backend_id}
+      ) do
     with %Result{origin: :upstream, http_status: status} when status in 200..299 <- result,
          {:ok, backend} <- Registry.dispatch_backend(backend_id),
          true <- StoredResponses.records?(backend) do
-      ids = List.wrap(reply_id(context.stream, result.body))
-      StoredResponses.put(ids, StoredResponses.owner(context.key), context.requested_at)
-      Map.put(relay, :stored_reply, true)
+      if unstored_reply?(context.stream, result.body) do
+        features = Map.put(decision.feature_values, :responses_store, false)
+        {relay, %{decision | feature_values: features}}
+      else
+        ids = List.wrap(reply_id(context.stream, result.body))
+        StoredResponses.put(ids, StoredResponses.owner(context.key), context.requested_at)
+        {Map.put(relay, :stored_reply, true), decision}
+      end
     else
-      _not_stored -> relay
+      _not_recorded -> {relay, decision}
     end
   end
 
-  def record(relay, _context, _result, _target), do: relay
+  def record(relay, decision, _context, _result, _target), do: {relay, decision}
+
+  defp unstored_reply?(true, body) when is_binary(body) do
+    event = first_event(body)
+
+    Regex.match?(@store_false, event) and
+      match?({:ok, %{"response" => %{"store" => false}}}, Object.decode(event))
+  end
+
+  defp unstored_reply?(false, body) when is_binary(body) do
+    Regex.match?(@store_false, body) and match?({:ok, %{"store" => false}}, Object.decode(body))
+  end
+
+  defp unstored_reply?(_stream, _body), do: false
+
+  # The data of a stream's first event, which carries the response object.
+  defp first_event(body) do
+    case :binary.match(body, "{") do
+      {start, _length} ->
+        rest = binary_part(body, start, byte_size(body) - start)
+        rest |> :binary.split("\n") |> hd()
+
+      :nomatch ->
+        ""
+    end
+  end
 
   @doc "The id a relayed Responses reply gives itself, or nil when the bytes end before it."
   @spec reply_id(stream? :: boolean(), body :: binary() | nil) :: String.t() | nil

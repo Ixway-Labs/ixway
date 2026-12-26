@@ -137,6 +137,9 @@ reason.
 
 Every input item's id counts, whether or not the item carries content, because
 OpenAI answers from its stored copy and ignores the content sent with the id.
+A reply that says `store: false` is not recorded. Some servers store nothing and
+give every caller the same item ids, which would otherwise become the property
+of the first project to receive them.
 
 The check applies when a candidate would look the ids up: a native Responses
 target on a credential Ixway holds. It runs before the first candidate, so

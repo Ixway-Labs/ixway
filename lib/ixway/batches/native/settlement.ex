@@ -27,7 +27,9 @@ defmodule Ixway.Batches.Native.Settlement do
         _ -> :openai_chat
       end
 
-    stored? = dialect == :responses and request["body"]["store"] != false
+    stored? =
+      dialect == :responses and request["body"]["store"] != false and
+        not match?(%{"body" => %{"store" => false}}, result)
 
     envelope = %Envelope{
       key: key,

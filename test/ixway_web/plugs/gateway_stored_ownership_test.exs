@@ -48,7 +48,12 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
 
     Application.put_env(:ixway, Ixway.Gateway,
       backends: [
-        native.("shared", {:bearer, "shared-key"}, ["shared-model", "failover-model"], 20),
+        native.(
+          "shared",
+          {:bearer, "shared-key"},
+          ["shared-model", "failover-model", "stateless-model"],
+          20
+        ),
         native.("failing", {:bearer, "failing-key"}, ["failover-model"], 10),
         native.("passthrough", :client_passthrough, ["passthrough-model"], 10),
         native.("keyless", :none, ["keyless-model"], 10),
@@ -151,6 +156,26 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
         assert_not_found(ctx.beta, %{"input" => [item]}, 404, id)
         assert_relayed(ctx.alpha, %{"input" => [item]})
       end
+    end
+
+    @tag :regression
+    test "in every field that can name it, with whitespace around it or not", ctx do
+      ids = create(ctx.alpha)
+      call = %{"type" => "mcp_call", "approval_request_id" => ids.message}
+      assert_not_found(ctx.beta, %{"input" => [call]}, 404, ids.message)
+
+      padded = " #{ids.message}\n"
+      assert_not_found(ctx.beta, %{"input" => [%{"id" => padded}]}, 404, padded)
+
+      compared = %{"prompt_cache_options" => %{"comparison_response_id" => ids.response}}
+      reply = post(ctx.beta, compared)
+      assert reply.status == 400
+
+      assert %{"param" => "prompt_cache_options.comparison_response_id"} =
+               Jason.decode!(reply.resp_body)["error"]
+
+      refute_received {:upstream, _, _}
+      assert_relayed(ctx.alpha, compared)
     end
 
     @tag :regression
@@ -327,18 +352,39 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
     end
   end
 
-  test "a request naming more items than are checked is refused, whoever owns them", ctx do
-    items = for n <- 1..10_001, do: %{"type" => "item_reference", "id" => "msg_#{n}"}
-    reply = post(ctx.beta, %{"input" => items})
+  test "every id is looked up, however many a request names", ctx do
+    %{message: theirs} = create(ctx.alpha)
+    items = for n <- 1..10_001, do: %{"type" => "item_reference", "id" => "msg_unknown_#{n}"}
 
-    assert reply.status == 400
-    assert Jason.decode!(reply.resp_body)["error"]["message"] =~ "more than 10000 stored items"
-    refute_received {:upstream, _, _}
+    assert_relayed(ctx.beta, %{"input" => items})
+    assert_not_found(ctx.beta, %{"input" => items ++ [%{"id" => theirs}]}, 404, theirs)
+  end
 
-    assert %{"reason" => "too_many_references"} =
-             row(reply).routing_decision["feature_values"]["stored_response_refusal"]
+  describe "a reply that says it was not stored" do
+    # Such servers issue the same item ids to everyone.
+    @tag :regression
+    test "does not make one project's history another's", ctx do
+      message = %{"id" => "msg_reused", "role" => "assistant", "content" => "Hello."}
 
-    assert_relayed(ctx.beta, %{"input" => tl(items)})
+      for stream <- [false, true], load <- [&StoredResponseLoader.load/0, &load_recent/0] do
+        fields = %{"model" => "stateless-model", "stream" => stream}
+        reply = post(ctx.alpha, fields)
+        assert reply.resp_body =~ "msg_reused"
+        assert_receive {:upstream, "/v1/responses", _body}
+
+        assert row(reply).routing_decision["feature_values"]["responses_store"] == false
+        assert StoredResponses.size() == 0
+        assert load.() == 0
+        assert_relayed(ctx.beta, Map.put(fields, "input", [message]))
+        Observe.sync()
+      end
+    end
+
+    test "is told apart from one that only mentions it", ctx do
+      text = ~s(Set "store":false or {"store": false}.)
+      %{response: id} = create(ctx.alpha, %{"metadata" => %{"store" => false}, "say" => text})
+      assert_not_found(ctx.beta, %{"previous_response_id" => id}, 400, id)
+    end
   end
 
   test "a reply's id is its own, wherever the provider puts it" do
@@ -564,7 +610,23 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
       "usage" => %{"input_tokens" => 10, "output_tokens" => 1, "total_tokens" => 11}
     }
 
+    response = if body["model"] == "stateless-model", do: stateless(response), else: response
+    response = Map.merge(response, Map.take(body, ["metadata"]))
+
+    response =
+      if body["say"],
+        do:
+          put_in(response, ["output", Access.at(1), "content", Access.at(0), "text"], body["say"]),
+        else: response
+
     if body["stream"] == true, do: stream(conn, response), else: json(conn, response)
+  end
+
+  defp stateless(response) do
+    response
+    |> Map.put("store", false)
+    |> put_in(["output", Access.at(0), "id"], "rs_reused")
+    |> put_in(["output", Access.at(1), "id"], "msg_reused")
   end
 
   defp json(conn, response) do
@@ -574,7 +636,8 @@ defmodule IxwayWeb.Plugs.GatewayStoredOwnershipTest do
   defp stream(conn, response) do
     conn = conn |> put_resp_content_type("text/event-stream") |> send_chunked(200)
     # The provider writes the id first in the response object.
-    created = ~s({"id":"#{response["id"]}","object":"response","status":"in_progress"})
+    store = if response["store"] == false, do: ~s(,"store":false), else: ""
+    created = ~s({"id":"#{response["id"]}","object":"response","status":"in_progress"#{store}})
 
     for {type, object} <- [
           {"response.created", created},
