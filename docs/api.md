@@ -1671,14 +1671,18 @@ item it relayed, and refuses a `previous_response_id`, an `item_reference`, or
 an output item sent back by id without its content when another project created
 it. Nothing is sent to the provider, and the client gets the answer OpenAI
 gives for an id that does not exist. The request's routing decision shows the
-real reason under **Stored response**.
+real reason under **Stored response**. A model that would not look the ids up,
+such as one Ixway translates to, serves the request as usual.
 
 Ids from the same project, and ids Ixway does not know, are relayed as before.
 A key issued without a project belongs to the default project, so such keys can
 continue each other's responses. Rotating a key changes nothing. A native batch
 that names another project's state is refused whole.
 
-This is a safeguard, not full separation. It does not cover:
+This is a safeguard, not full separation. The refusal has OpenAI's status and
+error, but not its response headers, and a native batch that names an unknown id
+is accepted. Someone who already holds an id could tell that it exists. The
+check does not cover:
 
 - `conversation` ids;
 - responses created outside Ixway, or by a backend with `client_passthrough`
@@ -1687,10 +1691,12 @@ This is a safeguard, not full separation. It does not cover:
   ids from the last 30 days, forgetting the oldest first
   (`IXWAY_STORED_RESPONSE_MAX_IDS`, `IXWAY_STORED_RESPONSE_WINDOW_DAYS`). It
   loads them from the ledger after it starts, so a shorter
-  `retention.ledger_days` leaves it fewer after a restart, and learns of
-  another node's replies within about a minute of their being recorded;
-- a reply whose node stopped before the reply was recorded, and output items
-  past the 128th of one reply;
+  `retention.ledger_days` leaves it fewer after a restart. It learns of
+  another node's replies within about a minute of their being recorded, and of
+  native batch results settled there within about an hour;
+- a reply whose node stopped before the reply was recorded, the output items of
+  a reply whose ledger row was lost, output items past the 128th of one reply,
+  and ids longer than 255 bytes;
 - files, vector stores, containers and other objects on the same provider
   account.
 

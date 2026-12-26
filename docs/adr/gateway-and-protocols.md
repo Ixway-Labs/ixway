@@ -129,11 +129,17 @@ real separation.
 The owner is the project, not the key. Rotation and a second key in the same
 project keep working, and keys issued without a project share the default
 one, as they do in the ledger. The earlier request keeps an id that two
-projects report. The client is told that the id does not exist, because a
-different answer would confirm that it does; the recorded decision keeps the
-reason. The check runs once, before the first candidate, so failover and
-fallback cannot pass around it. Native batches bypass that path and make the
-same check before each provider create.
+projects report. The client gets the provider's own error for an id that does
+not exist, so the answer does not say that it does. This is not proof against
+someone who already holds the id: response headers differ, and a native batch
+is refused where an unknown id is accepted. The recorded decision keeps the
+reason.
+
+The check applies when a candidate would look the ids up: a native Responses
+target on a credential Ixway holds. It runs before the first candidate, so
+failover cannot pass around it. A fallback that enters later is checked on its
+own and passed over. Native batches bypass that path and make the same check
+before each provider create.
 
 We considered pinning a continuation to the credential that served it, and
 rewriting ids so that each carries its owner. Pinning answers a different
