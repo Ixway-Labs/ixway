@@ -462,6 +462,14 @@ defmodule Ixway.MixProject do
       # the public site profile does not link to source.
       source_url: "https://github.com/Ixway-Labs/ixway",
       homepage_url: "https://github.com/Ixway-Labs/ixway",
+      # The README's pictures, at the paths it names them by.
+      assets: %{
+        "docs/site/static" => "static",
+        "priv/static/fonts" => "fonts",
+        "docs/readme" => "docs/readme",
+        "docs/site/images" => "docs/site/images",
+        "design/telemetry/brand/svg" => "design/telemetry/brand/svg"
+      },
       extras: extras,
       groups_for_extras: [
         "Start here": ~r{^(README\.md|docs/(documentation-map|architecture)\.md)$},
