@@ -43,6 +43,12 @@ defmodule Ixway.Bench.BudgetTest do
       "per_chunk_ms" => %{"added_p50" => 0.031},
       "concurrent_ttft_ms" => %{"ratio_p50" => 13.2},
       "judge_calls" => 941
+    },
+    "stored" => %{
+      "ttft_ms" => %{"added_p50" => 0.41, "ratio_p50" => 3.6},
+      "per_chunk_ms" => %{"added_p50" => 0.006},
+      "concurrent_ttft_ms" => %{"ratio_p50" => 3.2},
+      "recorded" => 320
     }
   }
 
@@ -274,6 +280,23 @@ defmodule Ixway.Bench.BudgetTest do
       refute Map.has_key?(local, "routed_external_concurrent_ttft_ratio_p50")
 
       assert @report["classified"]["concurrent_ttft_ms"]["ratio_p50"] == 13.2
+    end
+
+    test "the stored lane is held to the passthrough ceilings, and a skipped lane fails them" do
+      for profile <- ["local", "ci"], {:ok, ceilings} = Budget.ceilings(profile) do
+        assert ceilings["stored_ttft_added_p50_ms"] == ceilings["ttft_added_p50_ms"]
+        assert ceilings["stored_per_chunk_added_p50_ms"] == ceilings["per_chunk_added_p50_ms"]
+
+        assert ceilings["stored_concurrent_ttft_ratio_p50"] ==
+                 ceilings["concurrent_ttft_ratio_p50"]
+      end
+
+      assert Budget.measure(@report, "stored_ttft_added_p50_ms") == 0.41
+      assert Budget.measure(@report, "stored_per_chunk_added_p50_ms") == 0.006
+      assert Budget.measure(@report, "stored_concurrent_ttft_ratio_p50") == 3.2
+
+      assert {:error, [%{measured: nil, ok?: false}]} =
+               Budget.check(Map.delete(@report, "stored"), %{"stored_ttft_added_p50_ms" => 0.6})
     end
 
     test "an unknown profile is an error, not an empty ceiling set" do

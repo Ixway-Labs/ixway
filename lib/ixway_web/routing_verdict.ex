@@ -264,7 +264,28 @@ defmodule IxwayWeb.RoutingVerdict do
     |> Kernel.++(local_fields(decision))
     |> Kernel.++(failure_fallback_fields(decision))
     |> Kernel.++(reasoning_default_fields(decision))
+    |> Kernel.++(stored_response_fields(decision))
   end
+
+  # The client was told the id does not exist; this is what happened.
+  defp stored_response_fields(decision) do
+    features = get(decision, :feature_values) || %{}
+
+    case get(features, :stored_response_refusal) do
+      %{} = refusal -> [{"Stored response", stored_response_label(refusal)}]
+      _ -> []
+    end
+  end
+
+  defp stored_response_label(%{"reason" => "other_project", "reference" => reference}) do
+    named = if reference == "previous_response_id", do: reference, else: "an input item"
+    "refused: #{named} names state another project created"
+  end
+
+  defp stored_response_label(%{"reason" => "too_many_references"}),
+    do: "refused: more stored items named than Ixway checks"
+
+  defp stored_response_label(_refusal), do: "refused"
 
   @reasoning_skips %{
     "client_set" => "the request set its own",

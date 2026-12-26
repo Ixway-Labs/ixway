@@ -152,6 +152,11 @@ defmodule Ixway.Application do
       # One concrete target per asserted intent session, so policy flaps cannot
       # invalidate a provider's prefix cache mid-conversation.
       Ixway.Gateway.IntentSessions,
+      # Which project created each stored Responses object. The first owns the
+      # ETS table the request path reads; the second fills it from Postgres,
+      # after the registry, whose backends say which replies count.
+      Ixway.Gateway.StoredResponses,
+      Ixway.Observe.StoredResponseLoader,
       {Task.Supervisor, name: Ixway.LocalInference.Tasks},
       Ixway.Gateway.Qualification.Authority,
       # Strategy verdicts, each written off-path and read on-path as one ETS

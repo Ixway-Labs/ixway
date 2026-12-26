@@ -26,6 +26,37 @@ defmodule Ixway.JSON.Object do
     })
   end
 
+  @doc """
+  Decodes one object and says whether readers could disagree about it.
+
+  The third element is nil for a document without duplicate members, which
+  costs a length check per object. Otherwise it is the document read again
+  keeping the last value of each duplicate, as many providers do. A check on
+  bytes that are forwarded as they are has to hold for both readings.
+  """
+  @spec decode_readings(body :: binary()) ::
+          {:ok, first :: map(), last :: map() | nil} | {:error, :invalid_json}
+  def decode_readings(body) when is_binary(body) do
+    with {:ok, parsed} <- decode(body, %{object_finish: &finish_unique/2}),
+         do: {:ok, parsed, nil}
+  catch
+    :throw, :duplicate_member ->
+      with {:ok, first} <- decode(body),
+           {:ok, last} <- decode(body, %{object_finish: &finish_last/2}),
+           do: {:ok, first, last}
+  end
+
+  # The decoder collects members newest first.
+  defp finish_unique(members, parent) do
+    object = :maps.from_list(members)
+
+    if map_size(object) == length(members),
+      do: {object, parent},
+      else: throw(:duplicate_member)
+  end
+
+  defp finish_last(members, parent), do: {members |> Enum.reverse() |> :maps.from_list(), parent}
+
   defp unique_member(key, _value, object) when is_map_key(object, key),
     do: :erlang.error(:invalid_json)
 

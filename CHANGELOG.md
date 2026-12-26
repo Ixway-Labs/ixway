@@ -6,6 +6,22 @@
 
 [All changes on GitHub](https://github.com/Ixway-Labs/ixway/compare/3873b2060a03c2f032aace2f2dc168ede765ad96...v2026.12.1)
 
+- **Behaviour change: a project cannot continue another project's stored
+  OpenAI response:** projects whose requests use one provider credential share
+  what the provider stores for it, so a key in one project could name another
+  project's `previous_response_id` or stored item and receive its context.
+  Ixway now remembers which project created each response it relayed on a
+  credential it holds, and refuses such a request before anything is sent. The
+  client gets the answer OpenAI gives for an id that does not exist; the
+  request's routing decision shows the real reason. Native batches are held to
+  the same rule. Ids from the same project and ids Ixway does not know work as
+  before. This does not cover `conversation` ids, responses created outside
+  Ixway, ids older than the record, or files and other objects on the same
+  account: for real separation, give each project a credential from a separate
+  OpenAI project. After an upgrade the record is filled from requests already
+  in the ledger. A request that names more than 10,000 stored items is now
+  refused.
+  See [Projects that share a credential](docs/api.md#stored-state-between-projects).
 - **Behaviour change: item references without a `type` are stored state:**
   OpenAI lets an `item_reference` input item omit its `type` or send it as
   null, so `{"id": "msg_…"}` alone is a reference. Ixway recognised only the

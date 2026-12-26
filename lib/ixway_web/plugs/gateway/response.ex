@@ -20,6 +20,7 @@ defmodule IxwayWeb.Plugs.Gateway.Response do
   alias Ixway.RateLimiter
   alias Ixway.Shape
   alias IxwayWeb.Plugs.Gateway.Ingress
+  alias IxwayWeb.Plugs.Gateway.StoredOwnership
   alias IxwayWeb.Plugs.Gateway.Upstream
 
   @doc "Prefers the usage override and otherwise reads provider meters from the buffered body."
@@ -133,7 +134,10 @@ defmodule IxwayWeb.Plugs.Gateway.Response do
       chunk_timings: result.chunk_timings,
       # Carries who authored the body to settlement (ADR-0295) inside the
       # existing relay map: the envelope sits on the flatmap boundary.
-      relay: Map.put(result.relay, :origin, result.origin),
+      relay:
+        result.relay
+        |> Map.put(:origin, result.origin)
+        |> StoredOwnership.record(context, result, selected),
       usage_override: result.usage,
       interrupted:
         result.client_closed or result.upstream_dropped or result.gateway_cut or

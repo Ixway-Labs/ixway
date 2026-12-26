@@ -57,6 +57,7 @@ defmodule IxwayWeb.Plugs.Gateway do
   alias IxwayWeb.Plugs.Gateway.Qualification
   alias IxwayWeb.Plugs.Gateway.Reservation
   alias IxwayWeb.Plugs.Gateway.Response
+  alias IxwayWeb.Plugs.Gateway.StoredOwnership
   alias IxwayWeb.Plugs.Gateway.Upstream
   alias IxwayWeb.Plugs.SensitiveErrorBoundary
 
@@ -422,7 +423,7 @@ defmodule IxwayWeb.Plugs.Gateway do
       request_id: request_id
     } = admission
 
-    with {:ok, decoded} <- decode_body(raw_body),
+    with {:ok, decoded, last_reading} <- decode_body(dialect_id, raw_body),
          {parsed, conn} = project_ingress(conn, dialect_id, decoded),
          {:ok, model} <- fetch_model(parsed),
          :ok <- admit_shape(kind, parsed),
@@ -479,6 +480,8 @@ defmodule IxwayWeb.Plugs.Gateway do
 
       shape = shape_body(key, prompt_cache.body, kind, dialect_id, session, policy)
 
+      stored = StoredOwnership.facts(dialect_id, parsed, last_reading)
+
       context = %{
         conn: conn,
         kind: kind,
@@ -504,11 +507,15 @@ defmodule IxwayWeb.Plugs.Gateway do
         # Provider-stored context only a native Responses path can continue.
         stored_state?:
           dialect_id == :responses and Map.get(plan.request_facts, :stored_state, false),
+        # Whose stored state it names, and whether its own reply is stored.
+        stored: stored,
         stream: parsed["stream"] == true,
         decision: %{
           decision
           | feature_values:
-              Map.put(decision.feature_values, :local_resource_usage, %{
+              decision.feature_values
+              |> StoredOwnership.put_store(dialect_id, stored)
+              |> Map.put(:local_resource_usage, %{
                 version: 1,
                 complete: true,
                 intervals: []
@@ -1268,8 +1275,12 @@ defmodule IxwayWeb.Plugs.Gateway do
     Settings.value!("gateway.max_body_bytes") || @default_max_body_bytes
   end
 
-  defp decode_body(raw_body) do
-    RequestBody.decode(raw_body)
+  # A Responses body can name provider-stored state, so it is read the way
+  # any provider might read it.
+  defp decode_body(:responses, raw_body), do: RequestBody.decode_readings(raw_body)
+
+  defp decode_body(_dialect_id, raw_body) do
+    with {:ok, parsed} <- RequestBody.decode(raw_body), do: {:ok, parsed, nil}
   end
 
   defp fetch_model(%{"model" => model}) when is_binary(model) and model != "", do: {:ok, model}

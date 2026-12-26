@@ -8,8 +8,11 @@ defmodule Ixway.Batches.Native do
   Provider credentials are snapshotted under authenticated encryption so known
   remote work can still be cancelled and reconciled after key/backend removal.
   """
+  require Logger
+
   alias Ixway.Batches.Native.{Anthropic, OpenAI}
-  alias Ixway.Gateway.{Backend, Budget, ProfileAccess, RateLimit, Registry}
+  alias Ixway.Dialect.Responses
+  alias Ixway.Gateway.{Backend, Budget, ProfileAccess, RateLimit, Registry, StoredResponses}
   alias Ixway.Operator.Settings
   alias Ixway.Pricing
   alias Ixway.Security.Credentials
@@ -29,6 +32,7 @@ defmodule Ixway.Batches.Native do
          true <- supported_backend?(backend, config),
          true <- valid_requests?(params["requests"], backend, config),
          true <- Enum.all?(params["requests"], &(Map.get(&1, "headers", %{}) == %{})),
+         true <- owns_stored_state?(key, params["requests"]),
          {:headers, headers} when headers != [] <- Backend.resolve_auth(backend) do
       headers =
         if config["adapter"] == "anthropic",
@@ -47,6 +51,22 @@ defmodule Ixway.Batches.Native do
   end
 
   def prepare(_, _), do: {:error, :invalid_request}
+
+  # These lines go to the provider without passing the gateway, which holds
+  # ordinary requests to the same record. Checked again before each create.
+  defp owns_stored_state?(key, requests) do
+    references =
+      for %{"path" => "/v1/responses", "body" => body} <- requests,
+          reference <- Responses.stored_references(body),
+          do: reference
+
+    if StoredResponses.foreign(references, StoredResponses.owner(key)) do
+      Logger.warning("Native batch refused: it names stored state another project created")
+      false
+    else
+      true
+    end
+  end
 
   @doc "Rechecks the key and every submitted request against the selected native configuration."
   @spec authorize(map(), [map()], map()) :: :ok | {:error, atom()}

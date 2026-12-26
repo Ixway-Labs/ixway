@@ -177,6 +177,12 @@ A project also has a content tier and retention for execution telemetry
 `metadata_only`). Gateway body capture is separate (see
 [capture](data-and-privacy.md)).
 
+Projects that use one provider credential share that account's stored
+responses, files and other objects. Ixway stops one project from continuing
+another's stored OpenAI response, within the limits that the API guide lists
+under "Projects that share a credential". To separate them at the provider,
+give each project a credential from a separate OpenAI project.
+
 A disabled project's keys stop authenticating, and its rows leave every
 scoped read (Explore, Ask, Workspace). Its history stays in
 deployment-wide totals, which only organization-wide readers see.

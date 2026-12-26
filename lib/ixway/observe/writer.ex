@@ -82,6 +82,7 @@ defmodule Ixway.Observe.Writer do
     ClusterDeltas,
     Key,
     RateLimit,
+    StoredResponses,
     Utilization,
     WaitEstimate
   }
@@ -721,7 +722,7 @@ defmodule Ixway.Observe.Writer do
 
     # What admission reads comes first: ETS, per row, and nothing below it
     # depends on it.
-    Enum.each(inserted, fn {%Settlement{envelope: envelope} = settlement, _row} ->
+    Enum.each(inserted, fn {%Settlement{envelope: envelope} = settlement, row} ->
       isolate(:spend, fn ->
         # A partial row's floor counts toward the window (ADR-0277 decision 5).
         record_spend(
@@ -737,6 +738,7 @@ defmodule Ixway.Observe.Writer do
       end)
 
       isolate(:wait_estimate, fn -> observe_duration(envelope) end)
+      isolate(:stored_responses, fn -> record_stored(envelope, row) end)
     end)
 
     # Batch-level: one fixed set of statements for the whole batch's blocks
@@ -1253,6 +1255,17 @@ defmodule Ixway.Observe.Writer do
     get_in(decision, [:feature_values, :local_resource_usage]) ||
       get_in(decision, ["feature_values", "local_resource_usage"])
   end
+
+  # The relay recorded the response id already; settlement knows the items.
+  defp record_stored(%{relay: %{stored_reply: true}, requested_at: at}, row) do
+    StoredResponses.put(
+      [row.served_response_id | row.served_item_ids || []],
+      row.project_id,
+      at
+    )
+  end
+
+  defp record_stored(_envelope, _row), do: :ok
 
   defp broadcast_tail(row, usage, key) do
     Phoenix.PubSub.broadcast(Ixway.PubSub, Ixway.Observe.tail_topic(), {

@@ -17,4 +17,9 @@ defmodule Ixway.Gateway.RequestBody do
 
   @spec decode(body :: binary()) :: {:ok, map()} | {:error, :invalid_json}
   defdelegate decode(body), to: Object
+
+  @doc "Decodes the body, and again keeping the last of duplicate members when there are any."
+  @spec decode_readings(body :: binary()) ::
+          {:ok, first :: map(), last :: map() | nil} | {:error, :invalid_json}
+  defdelegate decode_readings(body), to: Object
 end
