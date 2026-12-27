@@ -15,6 +15,8 @@ RELEASE = re.compile(r"([0-9]{4})\.(1[0-2]|[1-9])\.([1-9][0-9]*)")
 CANDIDATE = re.compile(r"([0-9]{4}\.(?:1[0-2]|[1-9])\.[1-9][0-9]*)-rc\.([1-9][0-9]*)")
 LOCAL_DEFAULTS = ("Dockerfile", "deploy/.env.example", "deploy/compose.build.yaml",
                   "deploy/wolfi/build.py", "deploy/wolfi/docker-bake.hcl", "scripts/build-container.sh")
+# The published image a checkout of the release installs by default.
+IMAGE_DEFAULT = Path("deploy/.env.example")
 REPO = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "Ixway-Labs/ixway")
 
 
@@ -75,6 +77,10 @@ def prepare(version, write):
         if data.count(old + "-local") != 1:
             raise ValueError(f"Unexpected local version default in {file}")
         updates[file] = data.replace(old + "-local", version + "-local")
+    image_tag = "\nIXWAY_IMAGE_TAG={}\n"
+    if updates[IMAGE_DEFAULT].count(image_tag.format(old)) != 1:
+        raise ValueError(f"Unexpected image tag in {IMAGE_DEFAULT}")
+    updates[IMAGE_DEFAULT] = updates[IMAGE_DEFAULT].replace(image_tag.format(old), image_tag.format(version))
     for path, data in updates.items():
         path.write_text(data)
 

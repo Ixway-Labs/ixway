@@ -12,16 +12,16 @@ the lowest one wins.** Each section names a cap, gives the math, and says what
 hitting it looks like so you can tell them apart at 3am.
 
 For a first always-on installation serving a few people, start with the
-[small-team self-hosting runbook](team-self-hosting.md). It joins source builds,
+[small-team self-hosting runbook](team-self-hosting.md). It joins installation,
 HTTPS, database TLS, recovery, contributor custody and deployment qualification;
 this page is the detailed operating reference.
 
 ## Building and starting an image
 
-Ixway installs from a source build or from a
-[published release image](#pulling-and-starting-a-promoted-image). This
-section builds from source. The default Docker target builds Elixir from its
-pinned source and uses the same Wolfi OTP and library versions for native
+Most installations should run the
+[published release image](#pulling-and-starting-a-promoted-image) and skip this
+section, which is the alternative: building the image from source. The default
+Docker target builds Elixir from its pinned source and uses the same Wolfi OTP and library versions for native
 compilation and the non-root runtime. The Compose migration and server use
 that same local image.
 
@@ -32,23 +32,24 @@ For a verified build with native/runtime checks and a vulnerability report,
 use `bash scripts/build-container.sh ixway:local`; the prerequisites and retained
 evidence are described in [verified builds](#versions-and-verified-builds).
 
+Prepare `.env` and `ixway.env` with the first two blocks under
+[Pulling and starting a published image](#pulling-and-starting-a-promoted-image).
+Then, in `deploy/`, select the source build and start it:
+
 ```sh
-cd deploy
-cp .env.example .env
-cp ixway.env.example ixway.env
-chmod 600 .env ixway.env
-# set POSTGRES_PASSWORD in .env
-# set SECRET_KEY_BASE, IXWAY_ADMIN_TOKEN and independent encryption keys in ixway.env
+sed -i.bak \
+  -e "s|^COMPOSE_FILE=compose.yaml|COMPOSE_FILE=compose.yaml:compose.build.yaml|" \
+  -e "s|^IXWAY_BUILD_REVISION=.*|IXWAY_BUILD_REVISION=$(git rev-parse HEAD)|" \
+  .env
+rm -f .env.bak
 docker compose config --quiet
 docker compose up --build -d
 docker compose logs --follow ixway
 ```
 
-`deploy/.env.example` sets `COMPOSE_FILE=compose.yaml:compose.build.yaml`, so
-every `docker compose` command in `deploy/` uses the source-build override, as the
-[homelab quickstart](https://github.com/Ixway-Labs/ixway/blob/main/docs/site/get-started/quickstart-homelab.md)
-does. Passing `-f compose.yaml -f compose.build.yaml` to each command is
-equivalent. The build makes `config/runtime.exs` and `priv/` readable inside
+With both files in `COMPOSE_FILE`, every `docker compose` command in `deploy/`
+uses the source-build override. Passing `-f compose.yaml -f compose.build.yaml`
+to each command is equivalent. The build makes `config/runtime.exs` and `priv/` readable inside
 the image, so a checkout made under `umask 077` also works.
 
 The build defaults to the CPU XLA target and the checked-in Mix release version
@@ -56,7 +57,7 @@ with a `-local` suffix. Set `XLA_TARGET` or `IXWAY_BUILD_VERSION` in `deploy/.en
 override them. `IXWAY_BUILD_VERSION` must be valid SemVer because it becomes
 the OTP application version; `IXWAY_LOCAL_TAG` only names the local OCI image
 and may be any valid image tag.
-Set `IXWAY_BUILD_REVISION` to the commit being built (`git rev-parse HEAD`) so
+`IXWAY_BUILD_REVISION` is the commit being built (`git rev-parse HEAD`), so
 the image records it: the build passes it as the `REVISION` argument, which
 becomes the `org.opencontainers.image.revision` label and the runtime variable
 `IXWAY_SOURCE_REVISION`. The AI bill of materials reads that variable when a
@@ -682,20 +683,79 @@ Each release publishes a signed image for amd64 and arm64 at
 `ghcr.io/ixway-labs/ixway`, tagged with its version and `latest`; no registry
 login is needed. With it, the checked-in Compose stack installs from packaging
 alone. It includes PostgreSQL, waits for readiness, runs migrations once, then
-starts the non-root ixway image. Set `COMPOSE_FILE=compose.yaml` in `.env`, so
-the source-build override is no longer used, then set `IXWAY_IMAGE` and
-`IXWAY_IMAGE_TAG` (or `IXWAY_IMAGE_REF`) to the published image:
+starts the non-root ixway image. It needs Docker Compose 2.30 or later. The
+[homelab quickstart](https://docs.ixway.ai/quickstart-homelab.html) walks
+through the same install up to a first request.
+
+The release tag you check out picks the version. This checks out the newest
+release and copies the settings files, readable only by you. To run another
+release, check out its tag instead, for example `git checkout v2026.12.1`.
 
 ```sh
+git clone https://github.com/Ixway-Labs/ixway
+cd ixway
+git checkout "$(git tag --list 'v*' --sort=-version:refname | grep -v -- -rc | head -n 1)"
 cd deploy
 cp .env.example .env
 cp ixway.env.example ixway.env
-# set COMPOSE_FILE=compose.yaml in .env and choose the published image
-# set POSTGRES_PASSWORD, SECRET_KEY_BASE, IXWAY_ADMIN_TOKEN and independent encryption keys
+chmod 600 .env ixway.env
+```
+
+Then select the matching image, generate the secrets and set the public
+address. Change the first two lines for a host that others reach, for example
+`https://ixway.example.com` and `ixway.example.com`. `IXWAY_PUBLIC_URL` is the
+origin in every generated link and `PHX_HOST` is its host name; anything but
+loopback needs [HTTPS](#public-origin-and-https).
+
+```sh
+public_url=http://localhost:4000
+public_host=localhost
+sed -i.bak \
+  -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" \
+  -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=compose.yaml|" \
+  -e "s|^IXWAY_IMAGE_TAG=.*|IXWAY_IMAGE_TAG=$(git describe --tags --exact-match --exclude '*-rc*' | sed 's/^v//')|" \
+  .env
+sed -i.bak \
+  -e "s|^SECRET_KEY_BASE=.*|SECRET_KEY_BASE=$(openssl rand -base64 64 | tr -d '\n')|" \
+  -e "s|^IXWAY_ADMIN_TOKEN=.*|IXWAY_ADMIN_TOKEN=$(openssl rand -hex 32)|" \
+  -e "s|^IXWAY_ENCRYPTION_KEYS=.*|IXWAY_ENCRYPTION_KEYS={\"deployment-v1\":\"$(openssl rand -base64 32)\"}|" \
+  -e "s|^IXWAY_PUBLIC_URL=.*|IXWAY_PUBLIC_URL=$public_url|" \
+  -e "s|^PHX_HOST=.*|PHX_HOST=$public_host|" \
+  ixway.env
+rm -f .env.bak ixway.env.bak
+```
+
+Back up `ixway.env` separately from the database: its encryption key protects
+stored credentials. To pin a digest instead of a version, set
+`IXWAY_IMAGE_REF=ghcr.io/ixway-labs/ixway@sha256:…` in `.env`; it takes
+precedence over `IXWAY_IMAGE` and `IXWAY_IMAGE_TAG`.
+
+Compose publishes Ixway on `127.0.0.1:4000`. If another program uses that
+port, first [set another host port](https://docs.ixway.ai/troubleshooting.html#another-port).
+Then pull the images, start the stack and wait until Ixway answers:
+
+```sh
 docker compose config --quiet
 docker compose pull
 docker compose up -d
+tries=0
+until curl -fs --max-time 5 "http://$(docker compose port ixway 4000 2>/dev/null)/readyz?surface=application"; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 36 ] ||
+      docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' | grep -q '^migrate exited [1-9]'; then
+    echo 'ixway is not ready. Container states and recent logs:'
+    docker compose ps -a
+    docker compose logs --tail 30 migrate ixway
+    break
+  fi
+  sleep 5
+done
 ```
+
+The loop ends when it prints `{"status":"ready"}`. Next,
+[create the owner](#accounts-and-project-access) and sign in, as steps 5 to 8
+of the [homelab quickstart](https://docs.ixway.ai/quickstart-homelab.html#install)
+show.
 
 In both workflows the listener remains bound to host loopback and needs a
 TLS-terminating reverse proxy for remote clients. PostgreSQL persists in the

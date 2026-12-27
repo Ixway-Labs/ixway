@@ -72,8 +72,9 @@ operator or [Ask](ask-about-your-usage.md).
 | **Base URLs** | The base URL per dialect |
 | Operation list | Every operation, each with its own link into the contract |
 
-**Guides** links the longer guides the SDKs point at. Some open on GitHub
-`main` rather than at your version.
+**Guides** links the longer guides the SDKs point at. **Managed routing
+setup** opens in-app at your version. The others open on
+[docs.ixway.ai](https://docs.ixway.ai), which can be ahead of your version.
 
 See [call the gateway](call-the-gateway.md) and [API](api.md) for worked
 examples.

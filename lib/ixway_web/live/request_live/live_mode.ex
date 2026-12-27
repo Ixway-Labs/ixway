@@ -18,7 +18,10 @@ defmodule IxwayWeb.RequestLive.LiveMode do
       close arriving after its settled row is ignored, or it would delete the
       real one.
     * **Counts.** The tally is requests seen, not events received; a request
-      counted when it appeared is not counted again when it settles.
+      counted when it appeared is not counted again when it settles. A lease
+      closes before the writer announces the row, and a digest can end between
+      the two, so a closed request's id is kept until its row arrives.
+      Fallback attempts, which open a lease each, are one request too.
 
   The functions here take and return the LiveView's socket, so the page keeps
   one `:requests` stream and one `handle_info/2` for both modes.
@@ -49,6 +52,11 @@ defmodule IxwayWeb.RequestLive.LiveMode do
 
   @limit 200
 
+  # Closed ids still waiting for their settled row are held in two generations
+  # of at most this many. A relay that died never settles, so without a bound a
+  # page left open would keep its id forever.
+  @unsettled_limit 2_000
+
   @doc "The rows the table keeps."
   @spec limit() :: pos_integer()
   def limit, do: @limit
@@ -74,6 +82,7 @@ defmodule IxwayWeb.RequestLive.LiveMode do
       missed: 0,
       paused: false,
       pending: MapSet.new(open, & &1.request_id),
+      unsettled: {MapSet.new(), MapSet.new()},
       empty?: open == []
     )
     |> stream(:requests, Enum.map(open, &pending_row/1), reset: true)
@@ -119,21 +128,26 @@ defmodule IxwayWeb.RequestLive.LiveMode do
     stale = MapSet.difference(socket.assigns.pending, open)
 
     stale
-    |> Enum.reduce(socket, &stream_delete_by_dom_id(&2, :requests, "requests-#{&1}"))
-    |> Phoenix.Component.assign(
-      paused: false,
-      pending: MapSet.intersection(socket.assigns.pending, open)
-    )
+    |> Enum.reduce(socket, &drop_pending(&2, &1))
+    |> Phoenix.Component.assign(:paused, false)
   end
 
   defp apply_started(socket, entries) do
     Enum.reduce(entries, socket, fn entry, socket ->
       socket
+      |> count_once(entry.request_id)
       |> stream_insert(:requests, pending_row(entry), at: 0, limit: @limit)
       |> Phoenix.Component.assign(:empty?, false)
       |> Phoenix.Component.update(:pending, &MapSet.put(&1, entry.request_id))
-      |> Phoenix.Component.update(:count, &(&1 + 1))
     end)
+  end
+
+  defp count_once(socket, id) do
+    {recent, older} = socket.assigns.unsettled
+
+    if Enum.any?([socket.assigns.pending, recent, older], &MapSet.member?(&1, id)),
+      do: socket,
+      else: Phoenix.Component.update(socket, :count, &(&1 + 1))
   end
 
   # A tail row states Input as `total_input_tokens` and keeps the provider's
@@ -150,13 +164,14 @@ defmodule IxwayWeb.RequestLive.LiveMode do
 
   defp apply_rows(socket, rows) do
     Enum.reduce(rows, socket, fn row, socket ->
-      counted = if MapSet.member?(socket.assigns.pending, row.id), do: 0, else: 1
-
       socket
+      |> count_once(row.id)
       |> stream_insert(:requests, shared_row(row), at: 0, limit: @limit)
       |> Phoenix.Component.assign(:empty?, false)
       |> Phoenix.Component.update(:pending, &MapSet.delete(&1, row.id))
-      |> Phoenix.Component.update(:count, &(&1 + counted))
+      |> Phoenix.Component.update(:unsettled, fn {recent, older} ->
+        {MapSet.delete(recent, row.id), MapSet.delete(older, row.id)}
+      end)
     end)
   end
 
@@ -167,14 +182,22 @@ defmodule IxwayWeb.RequestLive.LiveMode do
     Enum.reduce(closed, socket, fn close, socket ->
       request_id = closed_request_id(close)
 
-      if MapSet.member?(socket.assigns.pending, request_id) do
-        socket
-        |> stream_delete_by_dom_id(:requests, "requests-#{request_id}")
-        |> Phoenix.Component.update(:pending, &MapSet.delete(&1, request_id))
-      else
-        socket
-      end
+      if MapSet.member?(socket.assigns.pending, request_id),
+        do: drop_pending(socket, request_id),
+        else: socket
     end)
+  end
+
+  defp drop_pending(socket, id) do
+    socket
+    |> stream_delete_by_dom_id(:requests, "requests-#{id}")
+    |> Phoenix.Component.update(:pending, &MapSet.delete(&1, id))
+    |> Phoenix.Component.update(:unsettled, &await_row(&1, id))
+  end
+
+  defp await_row({recent, older}, id) do
+    recent = MapSet.put(recent, id)
+    if MapSet.size(recent) >= @unsettled_limit, do: {MapSet.new(), recent}, else: {recent, older}
   end
 
   defp closed_request_id(%{request_id: request_id}), do: request_id

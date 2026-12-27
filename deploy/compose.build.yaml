@@ -1,6 +1,6 @@
-# Source-build override for a checkout. Use together with compose.yaml. The
-# COMPOSE_FILE line that .env.example ships names both files, so every
-# `docker compose` command in deploy/ builds from source:
+# Source-build override for a checkout. Use together with compose.yaml. By
+# default .env runs a published image from compose.yaml alone. Name both files
+# in .env, and every `docker compose` command in deploy/ builds from source:
 #
 #   COMPOSE_FILE=compose.yaml:compose.build.yaml
 #   docker compose up --build -d
