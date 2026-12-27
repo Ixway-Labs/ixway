@@ -1,6 +1,6 @@
 defmodule Ixway.Efficiency.ScansTest do
   use Ixway.DataCase, async: false
-  alias Ixway.{Access, AccountsFixtures, Efficiency, EfficiencyFixtures}
+  alias Ixway.{Access, AccountsFixtures, Efficiency, EfficiencyFixtures, SettingsFixtures}
   alias Ixway.Accounts.{AccessAudit, AccessGrant, User}
 
   alias Ixway.Efficiency.{
@@ -230,7 +230,8 @@ defmodule Ixway.Efficiency.ScansTest do
       })
 
     caller = Access.scope(user)
-    {:ok, _} = Settings.put("insights.min_group_size", 10)
+    source = SettingsFixtures.preserve_cached_settings(["insights.min_group_size"])
+    {:ok, _} = Settings.put("insights.min_group_size", 10, nil, source)
 
     assert {:ok, %{can_manage: true, detection: :on, progress_visible: false, scans: []}} =
              Efficiency.coverage(caller, f.project.id)
