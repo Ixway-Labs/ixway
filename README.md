@@ -72,7 +72,7 @@ It is free software under the
 
 ### Get it running
 
-1. Get the source, fill in the settings files and start Ixway with Docker Compose.
+1. Get the newest release, fill in the settings files and start its image with Docker Compose.
 2. Create your owner account and sign in.
 3. Add a provider, then create an Ixway key.
 4. Send a request with that key and watch it arrive on the **Live** page.
@@ -83,7 +83,9 @@ Two quickstarts give every command:
 - [Small-team quickstart](https://docs.ixway.ai/quickstart-team.html): one shared host, behind HTTPS.
 
 You need Docker with Compose, `git`, and a provider API key or a model running
-locally. The first start builds Ixway from source, so allow some time. For
+locally. The [published image](https://github.com/Ixway-Labs/ixway/pkgs/container/ixway)
+runs on amd64 and arm64. You can also
+[build from source](https://docs.ixway.ai/quickstart-homelab.html#build-from-source). For
 running it long term, see the [deployment guide](https://docs.ixway.ai/deployment.html).
 
 ### Connect your providers
@@ -129,10 +131,12 @@ analysis is optional.
 
 ## Install details
 
-The quickstarts build from source with `deploy/compose.build.yaml` and stop
+The quickstarts run the published image of the release you check out, and stop
 with diagnostics if Ixway does not become ready within three minutes. The
-[Compose installation](docs/deployment.md#building-and-starting-an-image) and the
-[single-host team guide](docs/team-self-hosting.md) explain each setting.
+[Compose installation](docs/deployment.md#pulling-and-starting-a-promoted-image) and the
+[single-host team guide](docs/team-self-hosting.md) explain each setting. To build the
+image yourself, add `deploy/compose.build.yaml` as in
+[building an image](docs/deployment.md#building-and-starting-an-image).
 After migration, create the first owner from the Compose directory:
 
 ```sh

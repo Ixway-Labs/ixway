@@ -1,42 +1,50 @@
 # Quickstart: homelab
 
 Run Ixway on one machine for yourself, and see your first request in it. You
-build Ixway from source with Docker Compose, then reach it at
+start the published release image with Docker Compose, then reach it at
 `http://localhost:4000` from the same machine.
 
 {: diagram="first-run" alt="The first run: install, create the owner, sign in, add a provider, create a key, send a request, see it in Ixway"}
 
-You need Docker with Compose v2, `git`, `openssl`, `curl`, and an API key for
-a cloud provider such as Anthropic or OpenAI. You do not need a mail provider.
+You need Docker with Compose 2.30 or later, `git`, `openssl`, `curl`, and an
+API key for a cloud provider such as Anthropic or OpenAI. The image runs on
+amd64 and arm64 and needs no registry login. You do not need a mail provider.
 Ixway keeps sign-in links in a private operator mailbox that you read from the
 command line.
 
-> #### Built from source {: .info}
+> #### The release you check out is the version you run {: .info}
 >
-> Step 3 builds the image from your checkout. The first build compiles the
-> release and its numerical libraries. Expect it to take a while and to need a
-> good share of Docker's memory. To skip the build, run a
-> [published release image](deployment.md#pulling-and-starting-a-promoted-image)
-> instead.
+> Step 1 checks out the newest release tag, and step 2 selects the image with
+> the same version. To run another release, check out its tag in step 1, for
+> example `git checkout v2026.12.1`. To compile Ixway yourself, see
+> [Build from source instead](#build-from-source).
 
 ## Install and send a first request {: #install}
 
-1. Get the source, copy the example settings and make the copies private.
+1. Get the newest release, copy the example settings and make the copies
+   private.
 
    ```sh
    git clone https://github.com/Ixway-Labs/ixway
-   cd ixway/deploy
+   cd ixway
+   git checkout "$(git tag --list 'v*' --sort=-version:refname | grep -v -- -rc | head -n 1)"
+   cd deploy
    cp .env.example .env
    cp ixway.env.example ixway.env
    chmod 600 .env ixway.env
    ```
 
-2. Generate the secrets and set the public URL. Run this in `deploy/`.
+   Git says you are in a "detached HEAD" state. That is expected: you are on
+   a release, not on a branch.
+
+2. Select the release image, generate the secrets and set the public URL. Run
+   this in `deploy/`.
 
    ```sh
    sed -i.bak \
      -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" \
-     -e "s|^IXWAY_BUILD_REVISION=.*|IXWAY_BUILD_REVISION=$(git rev-parse HEAD)|" \
+     -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=compose.yaml|" \
+     -e "s|^IXWAY_IMAGE_TAG=.*|IXWAY_IMAGE_TAG=$(git describe --tags --exact-match --exclude '*-rc*' | sed 's/^v//')|" \
      .env
    sed -i.bak \
      -e "s|^SECRET_KEY_BASE=.*|SECRET_KEY_BASE=$(openssl rand -base64 64 | tr -d '\n')|" \
@@ -46,20 +54,33 @@ command line.
      -e "s|^PHX_HOST=.*|PHX_HOST=localhost|" \
      ixway.env
    rm -f .env.bak ixway.env.bak
+   grep '^IXWAY_IMAGE_TAG=' .env
    ```
 
-   The `COMPOSE_FILE` line that `.env.example` ships makes every
-   `docker compose` command use the source build, and `IXWAY_BUILD_REVISION`
-   records the commit you build in the image. `IXWAY_PUBLIC_URL` is the origin
-   in every link Ixway generates, sign-in links included. Keep `ixway.env`
-   private: its encryption key protects the provider credentials you store.
+   **Check:** the last line prints the release you checked out, such as
+   `IXWAY_IMAGE_TAG=2026.12.1`. `IXWAY_PUBLIC_URL` is the origin in every link
+   Ixway generates, sign-in links included, and `PHX_HOST` is its host name.
+   Keep `ixway.env` private: its encryption key protects the provider
+   credentials you store.
 
-3. Build and start Ixway, then wait until it answers.
+3. Check that port 4000 is free on this machine.
 
    ```sh
-   docker compose up --build -d
+   curl -s -o /dev/null --max-time 5 http://127.0.0.1:4000
+   [ $? -eq 7 ] && echo 'port 4000 is free' || echo 'port 4000 is in use'
+   ```
+
+   If it is in use, [set another host port](troubleshooting.md#another-port)
+   before you go on, and use that port in place of `localhost:4000` below.
+   Otherwise Ixway cannot start, or another program answers in its place.
+
+4. Start Ixway, then wait until it answers. The first start downloads the
+   image.
+
+   ```sh
+   docker compose up -d
    tries=0
-   until curl -fs --max-time 5 'http://127.0.0.1:4000/readyz?surface=application'; do
+   until curl -fs --max-time 5 "http://$(docker compose port ixway 4000 2>/dev/null)/readyz?surface=application"; do
      tries=$((tries + 1))
      if [ "$tries" -ge 36 ] ||
          docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' | grep -q '^migrate exited [1-9]'; then
@@ -80,7 +101,7 @@ command line.
    [First-run troubleshooting](troubleshooting.md#install). If the logs show
    Ixway still starting, run the loop again.
 
-4. Create yourself as the owner. This works once per installation.
+5. Create yourself as the owner. This works once per installation.
 
    ```sh
    docker compose exec ixway /opt/ixway/bin/ixway rpc \
@@ -90,11 +111,11 @@ command line.
    `<YOUR_EMAIL>` is the address you will sign in with. Success prints
    `{:ok, %{…}}` with your email and `role: "owner"`.
 
-5. Request a sign-in link. Open `http://localhost:4000/users/log-in`, enter
+6. Request a sign-in link. Open `http://localhost:4000/users/log-in`, enter
    the same email and choose **Send magic link**. Use `localhost`, not
    `127.0.0.1`, so the address matches `IXWAY_PUBLIC_URL`.
 
-6. Read the link from the operator mailbox within five minutes.
+7. Read the link from the operator mailbox within five minutes.
 
    ```sh
    docker compose exec ixway /opt/ixway/bin/ixway rpc \
@@ -106,32 +127,34 @@ command line.
    command once. The sign-in page shows both commands under
    **I operate this instance**.
 
-7. Set a password. Open the account menu (top right), choose
+8. Set a password. Open the account menu (top right), choose
    **Account settings**, and fill in the **Password** panel with at least 12
    characters. Choose **Save Password**. Changing settings and creating keys
    needs a recent password sign-in, and saving signs you in with it.
 
-8. Add a provider. Open **Gateway › Providers & Models › Cloud Providers** and
+9. Add a provider. Open **Gateway › Providers & Models › Cloud Providers** and
    choose **Add provider**. Pick the provider, paste its API key and choose
    **Check connection**. Choose the models to offer, then
    **Continue to prices** and **Save provider**. Nothing is written until you
-   save. To use a local engine such as Ollama instead, see
-   [Connect a provider](connect-a-provider.md).
+   save. For an API that is not listed, choose the
+   [**OpenAI-compatible** tile](connect-a-provider.md#openai-compatible). To
+   use a local engine such as Ollama instead, see
+   [Connect a provider](connect-a-provider.md#local).
 
-9. Create a key. Open **Personal › Keys & connections**, choose **Connect a harness**,
-   pick a **Harness API** and a model, and leave **Public Ixway URL** as
-   `http://localhost:4000`. Choose **Mint and connect**. Copy the `ixk_…` key
-   now: it is shown once. Then export it in your terminal.
+10. Create a key. Open **Personal › Keys & connections**, choose **Connect a harness**,
+    pick a **Harness API** and a model, and leave **Public Ixway URL** as
+    `http://localhost:4000`. Choose **Mint and connect**. Copy the `ixk_…` key
+    now: it is shown once. Then export it in your terminal.
 
-   ```sh
-   export IXWAY_API_KEY='ixk_…'
-   ```
+    ```sh
+    export IXWAY_API_KEY='ixk_…'
+    ```
 
-   Replace `ixk_…` with the key from the page, and keep the single quotes.
-   The page also shows paste-ready configuration for your harness, which
-   exports the same variable.
+    Replace `ixk_…` with the key from the page, and keep the single quotes.
+    The page also shows paste-ready configuration for your harness, which
+    exports the same variable.
 
-10. Send a request and watch it arrive. Open **Gateway › Requests** and choose
+11. Send a request and watch it arrive. Open **Gateway › Requests** and choose
     **Live**. Then list the models your key can use, and send a message with
     one of their `id` values.
 
@@ -152,6 +175,26 @@ command line.
 
 Something went wrong? See [First-run troubleshooting](troubleshooting.md).
 For what a request costs, see [pricing](pricing.md).
+
+## Build from source instead {: #build-from-source}
+
+Skip this section if you run the release image. To compile Ixway from your
+checkout, do steps 1 to 3 above, then run this in `deploy/`:
+
+```sh
+sed -i.bak \
+  -e "s|^COMPOSE_FILE=compose.yaml|COMPOSE_FILE=compose.yaml:compose.build.yaml|" \
+  -e "s|^IXWAY_BUILD_REVISION=.*|IXWAY_BUILD_REVISION=$(git rev-parse HEAD)|" \
+  .env
+rm -f .env.bak
+docker compose build ixway
+```
+
+Then continue at step 4. `COMPOSE_FILE` now makes every `docker compose`
+command in `deploy/` use the image you built, and `IXWAY_BUILD_REVISION`
+records its commit. The build compiles the release and its numerical
+libraries. Expect it to take a while and to need a good share of Docker's
+memory.
 
 ## Next steps {: #next-steps}
 

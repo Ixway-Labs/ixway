@@ -502,6 +502,83 @@ defmodule IxwayWeb.RequestLive.LiveModeTest do
     end
   end
 
+  # The lease closes when the relay returns, and the settled row is announced
+  # after the writer stores it, so a digest flush can fall between the two.
+  describe "one request, counted once" do
+    setup :register_and_log_in_user
+
+    setup do
+      Ixway.GlobalState.isolate()
+    end
+
+    test "when its close reaches the page a digest before its settled row", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/requests?mode=live")
+
+      request = entry()
+      push_digest(view, [{:started, request}, {:closed, request}])
+      assert has_element?(view, "#live-count", "1")
+
+      push_digest(view, [{:row, gateway_request(%{id: request.request_id})}])
+
+      assert has_element?(view, "#requests-#{request.request_id}")
+      assert has_element?(view, "#live-count", "1")
+    end
+
+    test "when a fallback attempt opens a second lease for it", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/requests?mode=live")
+
+      request = entry()
+      push_digest(view, [{:started, request}])
+      push_digest(view, [{:closed, request}, {:started, %{request | backend_id: "fallback"}}])
+      push_digest(view, [{:started, %{request | backend_id: "last-resort"}}])
+      push_digest(view, [{:row, gateway_request(%{id: request.request_id})}])
+
+      assert has_element?(view, "#live-count", "1")
+    end
+
+    test "when the page read it in flight before its start was delivered", %{conn: conn} do
+      request = entry()
+      InFlight.checkout(request.backend_id, request)
+      TailDigest.flush()
+
+      {:ok, view, _html} = live(conn, ~p"/requests?mode=live")
+      assert has_element?(view, "#live-count", "1")
+
+      push_digest(view, [{:started, request}])
+
+      assert has_element?(view, "#live-count", "1")
+    end
+
+    test "when many other relays end between its close and its settled row", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/requests?mode=live")
+
+      # Enough closes to move its id into the older generation that Live keeps.
+      requests = for _ <- 1..2_001, do: entry()
+      push_digest(view, for(request <- requests, do: {:started, request}))
+      push_digest(view, for(request <- requests, do: {:closed, request}))
+      assert has_element?(view, "#live-count", "2001")
+
+      settled = for request <- [hd(requests), List.last(requests)], do: request.request_id
+      push_digest(view, for(id <- settled, do: {:row, gateway_request(%{id: id})}))
+
+      assert has_element?(view, "#live-count", "2001")
+    end
+
+    test "when it closes while the page is paused and settles after", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/requests?mode=live")
+
+      request = entry()
+      push_digest(view, [{:started, request}])
+      view |> element("#live-pause") |> render_click()
+      push_digest(view, [{:closed, request}])
+      view |> element("#live-pause") |> render_click()
+      push_digest(view, [{:row, gateway_request(%{id: request.request_id})}])
+
+      assert has_element?(view, "#requests-#{request.request_id}")
+      assert has_element?(view, "#live-count", "1")
+    end
+  end
+
   describe "a whole digest" do
     setup :register_and_log_in_user
 
