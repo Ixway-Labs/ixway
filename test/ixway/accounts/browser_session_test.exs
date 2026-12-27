@@ -56,7 +56,9 @@ defmodule Ixway.Accounts.BrowserSessionTest do
     assert DateTime.compare(times.sampled_at, session.active_at) != :lt
     assert {user, session.inserted_at} == Accounts.get_user_by_session_token(session.token)
 
-    authenticated_at = DateTime.add(db_now(), -2, :hour)
+    # A minute past the two-hour limit: the application's clock judges the age,
+    # and the database's can run slightly ahead of it.
+    authenticated_at = DateTime.add(db_now(), -121, :minute)
     Repo.update!(change(session, authenticated_at: authenticated_at))
 
     assert {:ok, current, _} = Accounts.browser_session(session.token)
