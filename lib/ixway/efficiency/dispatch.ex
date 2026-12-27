@@ -1,6 +1,6 @@
 defmodule Ixway.Efficiency.Dispatch do
   @moduledoc """
-  Starts recurring scans only where something changed (ADR-0304).
+  Starts recurring scans only where something changed (ADR-0305).
 
   Every hour, each analyzed project with new requests gets one incremental scan
   per finding type. The scan starts an hour before the last completed one ended,

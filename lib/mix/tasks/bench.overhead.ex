@@ -154,9 +154,22 @@ defmodule Mix.Tasks.Bench.Overhead do
   `call: :blocking` is refused at intent load without it. A run that could not
   arm it aborts at `Rig.start!/2` rather than measuring a declined strategy.
 
+  ## The stored lane
+
+  A Responses request can continue state the provider stored. Ixway looks up
+  who created every id it names before it dispatches, then records the
+  reply's own id. A sixth paired run fetches a Responses stream
+  (`Ixway.Bench.StoredLane`) directly and through the gateway: one parent
+  response and fifty item references per request, all owned by the bench
+  key's project. `stored_*` holds it to the passthrough lane's ceilings.
+
+  The lookup shows in TTFT; the write follows the last byte and shows in the
+  per-chunk figure. The run prints how many replies were recorded, which
+  should equal the proxied requests the lane made.
+
   ## Proving the gates can fail
 
-  `--regression leak|postgres_touch|starve|shape_stall|trace_stall|economic_admission_stall|router_stall|external_stall|classifier_stall`
+  `--regression leak|postgres_touch|starve|shape_stall|trace_stall|economic_admission_stall|router_stall|external_stall|classifier_stall|stored_stall`
   arms a deliberate
   hot-path regression in the bench harness (never in the endpoint) so a red
   run can be produced on demand and re-produced later. See
@@ -207,7 +220,7 @@ defmodule Mix.Tasks.Bench.Overhead do
 
   use Mix.Task
 
-  alias Ixway.Bench.{Budget, Page, Rig, StubProvider, Sustained}
+  alias Ixway.Bench.{Budget, Page, Rig, StoredLane, StubProvider, Sustained}
 
   @requirements ["app.start"]
 
@@ -279,6 +292,8 @@ defmodule Mix.Tasks.Bench.Overhead do
       Map.put(report, "routed_external", routed_external_lane(rig, iterations, concurrency))
 
     report = Map.put(report, "classified", classified_lane(rig, iterations, concurrency))
+
+    report = Map.put(report, "stored", stored_lane(rig, iterations, concurrency))
 
     report = Map.put(report, "sustained", sustained(gateway_url, token, body, stub_profile, opts))
 
@@ -569,6 +584,30 @@ defmodule Mix.Tasks.Bench.Overhead do
     })
   end
 
+  # A Responses continuation, direct and through the gateway. Gated on the
+  # passthrough lane's definitions and ceilings, because looking up an owner
+  # and recording one are memory operations and must cost no more than that.
+  defp stored_lane(rig, iterations, concurrency) do
+    body = StoredLane.body()
+    before = StoredLane.evidence()
+    Mix.shell().info("stored lane: #{before.references} stored ids named per request")
+
+    direct = fn -> timed_stream(rig.stub_url <> "/v1/responses", Rig.stub_headers(), body) end
+
+    proxied = fn ->
+      timed_stream(rig.gateway_url <> "/v1/responses", Rig.gateway_headers(rig.token), body)
+    end
+
+    [direct: direct, proxied: proxied]
+    |> interleaved(iterations, concurrency)
+    |> paired_metrics(:direct, :proxied)
+    |> Map.merge(%{
+      "references" => before.references,
+      "recorded" => StoredLane.evidence().recorded - before.recorded,
+      "proxied_requests" => @warmup + iterations + @concurrent_rounds * concurrency
+    })
+  end
+
   defp stringify(value) when is_atom(value) and not is_boolean(value) and not is_nil(value),
     do: to_string(value)
 
@@ -811,6 +850,7 @@ defmodule Mix.Tasks.Bench.Overhead do
     print_routed(report["routed"])
     print_routed_external(report["routed_external"])
     print_classified(report["classified"])
+    print_stored(report["stored"])
     print_sustained(report["sustained"])
   end
 
@@ -936,6 +976,23 @@ defmodule Mix.Tasks.Bench.Overhead do
       shaping only        p50 #{ttft["shaping_p50"]}ms (shaped minus unshaped, not gated)
       per-chunk added     p50 #{chunk["added_p50"]}ms  p99 #{chunk["added_p99"]}ms
       concurrent TTFT p50 direct #{conc["direct"]["p50"]}ms  unshaped #{conc["unshaped"]["p50"]}ms  shaped #{conc["shaped"]["p50"]}ms  (#{conc["ratio_p50"]}x)
+    """)
+  end
+
+  defp print_stored(stored) do
+    ttft = stored["ttft_ms"]
+    chunk = stored["per_chunk_ms"]
+    conc = stored["concurrent_ttft_ms"]
+
+    Mix.shell().info("""
+    stored lane (paired run of a Responses continuation naming #{stored["references"]} stored ids — gated proxied vs direct)
+
+      recorded #{stored["recorded"]} replies over #{stored["proxied_requests"]} proxied requests
+
+      TTFT p50            direct #{ttft["direct"]["p50"]}ms  proxied #{ttft["proxied"]["p50"]}ms  added #{ttft["added_p50"]}ms (#{ttft["ratio_p50"]}x)
+      TTFT p99            direct #{ttft["direct"]["p99"]}ms  proxied #{ttft["proxied"]["p99"]}ms  added #{ttft["added_p99"]}ms
+      per-chunk added     p50 #{chunk["added_p50"]}ms  p99 #{chunk["added_p99"]}ms
+      concurrent TTFT p50 direct #{conc["direct"]["p50"]}ms  proxied #{conc["proxied"]["p50"]}ms  (#{conc["ratio_p50"]}x)
     """)
   end
 

@@ -398,6 +398,45 @@ defmodule Ixway.Dialect.Responses do
 
   def item_reference?(_item), do: false
 
+  @typedoc "An id a request names in the provider's store, and the field that names it."
+  @type stored_reference ::
+          {:previous_response_id | :comparison_response_id | :item, String.t()}
+
+  @doc """
+  Every id in a request body that can name an object in the provider's store.
+
+  That is `previous_response_id`, the `comparison_response_id` of
+  `prompt_cache_options`, and the `id` and `approval_request_id` of every
+  input item. An item that carries its content counts too: when OpenAI holds
+  an item under that id it uses the stored copy and ignores what the client
+  sent. `conversation` names another kind of object and is not included.
+  """
+  @spec stored_references(body :: map()) :: [stored_reference()]
+  def stored_references(%{} = body) do
+    comparison =
+      case body["prompt_cache_options"] do
+        %{"comparison_response_id" => id} -> id
+        _absent -> nil
+      end
+
+    named = [
+      previous_response_id: body["previous_response_id"],
+      comparison_response_id: comparison
+    ]
+
+    for({_field, id} = reference <- named, is_binary(id), do: reference) ++
+      item_references(body["input"])
+  end
+
+  defp item_references(input) when is_list(input) do
+    for %{} = item <- input,
+        id <- [item["id"], item["approval_request_id"]],
+        is_binary(id),
+        do: {:item, id}
+  end
+
+  defp item_references(_text_or_absent), do: []
+
   @doc """
   True when an `input` item is a message that doesn't say so: it has a `role`,
   and its `type` is omitted or null.

@@ -24,14 +24,15 @@ trap 'rm -rf -- "$scratch"' EXIT
 docker image save -o "$scratch/image.tar" "$digest"
 python3 "$root/deploy/wolfi/verify_index.py" "$scratch/image.tar" "$digest" "${CONTAINER_PLATFORM:-linux/amd64}" "$evidence"
 passed "SBOM and provenance"
-# The private job exports the archive for a separate daemon. Reclaim its
-# unused build layers before Grype expands the image and downloads its DB.
+# Reclaim the finished build's cache before Grype expands the image and
+# downloads its DB. The image, its attestations and its digest stay.
 # Run inside the disposable daemon, never against the runner's Docker store.
-if [[ -n "${CONTAINER_OCI_ARCHIVE:-}" &&
-      "${IXWAY_QUALIFICATION_DAEMON:-}" =~ ^ixway-qualification-daemon-[0-9]+-[0-9]+$ ]]; then
+if [[ "${IXWAY_QUALIFICATION_DAEMON:-}" =~ ^ixway-qualification-daemon-[0-9]+-[0-9]+$ ]]; then
   docker --host "${IXWAY_PARENT_DOCKER_HOST:?}" exec "$IXWAY_QUALIFICATION_DAEMON" \
     docker --host unix:///var/run/docker.sock builder prune --all --force
 fi
+echo "Free space before the scan"
+df -h "$root" "$scratch" || true
 # Reviewed exceptions expire; an expired one fails here rather than lingering.
 python3 "$root/deploy/wolfi/scan_exceptions.py" "$scratch/grype.yaml"
 grype "oci-archive:$scratch/image.tar" --platform "${CONTAINER_PLATFORM:-linux/amd64}" \

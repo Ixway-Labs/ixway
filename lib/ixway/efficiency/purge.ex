@@ -1,7 +1,7 @@
 defmodule Ixway.Efficiency.Purge do
   @moduledoc """
   Deletes stored detection results after the organization turns detection off
-  (ADR-0304): findings with their occurrences, assessments, comparisons and
+  (ADR-0305): findings with their occurrences, assessments, comparisons and
   reviews, then recommendations, runs and scan history.
 
   Saving the setting queues this in the same transaction. The hourly dispatch

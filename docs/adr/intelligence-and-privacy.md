@@ -138,6 +138,6 @@ everybody" is withheld too, since it names each colleague of whoever is
 unaffected, and people whose projects are not analyzed cannot stand in
 for the unaffected. New work moves rows once a day, so one person's
 session cannot be watched moving a count.
-See [ADR-0304](architecture-decisions.md#adr-0304).
+See [ADR-0305](architecture-decisions.md#adr-0305).
 
 [All architecture decisions](architecture-decisions.md)

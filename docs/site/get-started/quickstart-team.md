@@ -1,6 +1,6 @@
 # Quickstart: small team
 
-Run ixway on one always-on host for a small team, behind HTTPS, and see a
+Run Ixway on one always-on host for a small team, behind HTTPS, and see a
 teammate's first request in it. This page is the short path. The
 [small-team self-hosting guide](team-self-hosting.md) explains each choice,
 including managed Postgres, Codex logins and the qualification checklist.
@@ -49,7 +49,7 @@ and pass them on.
    ```
 
    `<HOST_NAME>` is the name your team opens in a browser, such as
-   `ixway.example.com`. Every link ixway generates uses `IXWAY_PUBLIC_URL`.
+   `ixway.example.com`. Every link Ixway generates uses `IXWAY_PUBLIC_URL`.
    `IXWAY_BUILD_REVISION` records the commit you build in the image.
    Non-loopback installs need HTTPS; see
    [public origin and HTTPS](deployment.md#public-origin-and-https).
@@ -67,7 +67,7 @@ and pass them on.
    `mailgun`; `mailgun` also needs `MAILER_DOMAIN`. `MAILER_FROM` must be a
    sender the provider has verified.
 
-5. Build and start ixway, then wait until it answers on the host.
+5. Build and start Ixway, then wait until it answers on the host.
 
    ```sh
    docker compose up --build -d
@@ -86,7 +86,7 @@ and pass them on.
    ```
 
    The first build takes a while. **Check:** the loop prints
-   `{"status":"ready"}`. If `migrate` fails or ixway is not ready within three
+   `{"status":"ready"}`. If `migrate` fails or Ixway is not ready within three
    minutes, it stops and prints the state of each container and the last log lines of `migrate` and
    `ixway`; look the message up in
    [First-run troubleshooting](troubleshooting.md#install).
@@ -124,9 +124,9 @@ and pass them on.
    `curl -fsS 'https://<HOST_NAME>/readyz?surface=application'` prints
    `{"status":"ready"}`.
 
-7. Tell ixway the address the proxy connects from, so sign-in limits apply
+7. Tell Ixway the address the proxy connects from, so sign-in limits apply
    to each client rather than to the proxy. Behind Docker's published port,
-   that address is the gateway of ixway's Compose network.
+   that address is the gateway of Ixway's Compose network.
 
    ```sh
    gateway=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}' "$(docker compose ps -q ixway)")

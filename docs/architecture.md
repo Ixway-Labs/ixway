@@ -61,7 +61,7 @@ efficacy model. Proprietary models, datasets and methodology do not belong in
 this repository, and no core feature assumes that service exists.
 
 Efficiency detection works for the organization and reading works for the
-reader ([ADR-0304](adr/architecture-decisions.md#adr-0304)).
+reader ([ADR-0305](adr/architecture-decisions.md#adr-0305)).
 `Ixway.Efficiency.Detection` decides which projects may be analyzed and
 `Ixway.Efficiency.Scope` is the one custody filter every findings read passes
 through. A new list, export, tool or count must start from it.

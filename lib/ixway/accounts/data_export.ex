@@ -25,7 +25,7 @@ defmodule Ixway.Accounts.DataExport do
      ~w(id org_unit_id expires_at inserted_at updated_at)},
     {:personal_key, "virtual_keys", "owner_user_id = $1 AND custody_kind = 'personal'",
      ~w(id project_id inserted_at)},
-    # Results of Ixway's own detection (ADR-0304), by custody: findings on the
+    # Results of Ixway's own detection (ADR-0305), by custody: findings on the
     # person's personal keys and recommendations held for them.
     {:efficiency_finding,
      "(SELECT f.* FROM efficiency_findings f JOIN virtual_keys k ON k.id = f.virtual_key_id AND k.project_id = f.project_id WHERE k.custody_kind = 'personal' AND k.owner_user_id = $1) AS owned_findings",

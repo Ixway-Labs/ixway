@@ -460,7 +460,7 @@ time and keep asserted identities distinct from authority.
 ### ADR-0066
 
 Individual disclosure controls also constrain per-person reports. Evaluate them
-together with scope and capabilities under [ADR-0214](#adr-0214). [ADR-0304](#adr-0304) settles the self-view for efficiency
+together with scope and capabilities under [ADR-0214](#adr-0214). [ADR-0305](#adr-0305) settles the self-view for efficiency
 findings: the controls never hide a person's own.
 [Current grants and disclosure](core-and-authority.md#current-grants-and-disclosure)
 
@@ -1551,21 +1551,21 @@ evidence.
 ### ADR-0201
 
 Tie replay findings to current occurrences and retain independent review of the
-proposed improvement. [ADR-0304](#adr-0304) moves the disclosure checks from
+proposed improvement. [ADR-0305](#adr-0305) moves the disclosure checks from
 detection to reading and lets a person see their own findings under any floor.
 [Evidence for improvement](intelligence-and-privacy.md#evidence-for-improvement)
 
 ### ADR-0202
 
 Resume scans over retained evidence with a bounded cadence to avoid restarting the
-whole history. [ADR-0304](#adr-0304) reverses the rule that a scan borrows the
+whole history. [ADR-0305](#adr-0305) reverses the rule that a scan borrows the
 authority of the person who enabled it, and replaces the full nightly reread.
 [Evidence for improvement](intelligence-and-privacy.md#evidence-for-improvement)
 
 ### ADR-0203
 
 Combine recommendations within their evidence and custody scope. A shared pattern
-cannot widen disclosure. [ADR-0304](#adr-0304) supplies the separate policy that
+cannot widen disclosure. [ADR-0305](#adr-0305) supplies the separate policy that
 organization-wide patterns needed.
 [Evidence for improvement](intelligence-and-privacy.md#evidence-for-improvement)
 
@@ -1578,7 +1578,7 @@ requires.
 ### ADR-0205
 
 Sending an improvement prompt outside the installation is an explicit export of
-metadata. [ADR-0304](#adr-0304) drops the aggregate-export requirement for a
+metadata. [ADR-0305](#adr-0305) drops the aggregate-export requirement for a
 prompt about the person's own work.
 [Capture and privacy](intelligence-and-privacy.md#capture-and-privacy)
 
@@ -2158,7 +2158,7 @@ A configured backend can label eligible calls from memory and summarize sessions
 ### ADR-0280
 
 Privacy mode on a key or project prevents new body storage and labeling. Structural
-and accounting evidence remains. [ADR-0304](#adr-0304) extends it to efficiency
+and accounting evidence remains. [ADR-0305](#adr-0305) extends it to efficiency
 detection.
 [Capture and privacy](intelligence-and-privacy.md#capture-and-privacy)
 
@@ -2358,6 +2358,14 @@ agreements, statements and adjustments. This limits the approval workflow in
 [Financial history](usage-and-accounting.md#financial-history)
 
 ### ADR-0304
+
+Refuse a request that continues stored Responses state another project created
+through a shared credential. Ownership is a bounded in-memory record on each
+node, rebuilt from the ledger; an unknown id passes. This applies
+[ADR-0004](#adr-0004) to an ownership check.
+[Stored state behind a shared credential](gateway-and-protocols.md#stored-state-behind-a-shared-credential)
+
+### ADR-0305
 
 Detect efficiency findings for the organization. Permissions decide only what each
 reader sees.

@@ -1,6 +1,6 @@
 defmodule Ixway.Efficiency.Scope do
   @moduledoc """
-  What the current reader may see of the stored findings (ADR-0304).
+  What the current reader may see of the stored findings (ADR-0305).
 
   Detection runs for the organization under `Ixway.Efficiency.Detection`. This
   module decides display only, and it is the single place that does: every list,

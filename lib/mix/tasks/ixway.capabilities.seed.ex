@@ -73,10 +73,9 @@ defmodule Mix.Tasks.Ixway.Capabilities.Seed do
   Public so the suite exercises the ingest and the enable rule rather than the
   column widths — the same reason `mix ixway.models.observed` exposes `rows/0`.
 
-  `:zip_date` reaches the Epoch AI adapter, which dates rows that carry no date
-  or version of their own with it and defaults to today. It isn't a switch: a
-  caller that seeds twice and compares has to fix it, or midnight UTC between
-  the two seeds makes every such row a new one.
+  `:zip_date` reaches the Epoch AI adapter in place of the archive's own date,
+  which it gives a new or changed score that has no newer date. It isn't a
+  switch: it lets a caller seed as if on another day.
   """
   @spec seed(opts :: keyword()) :: {:ok, map()} | {:error, term()}
   def seed(opts) do

@@ -1,5 +1,5 @@
 defmodule Ixway.Efficiency.RollupTest do
-  @moduledoc "Who sees organization roll-ups, and what they give away (ADR-0304)."
+  @moduledoc "Who sees organization roll-ups, and what they give away (ADR-0305)."
   use Ixway.DataCase, async: false
 
   import Ixway.AccountsFixtures

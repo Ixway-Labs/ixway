@@ -759,8 +759,10 @@ by policy, per node. `reason` includes `auth` (no key was
 presented, or the key was not recognised), `budget` (the key's budget is
 spent, or its preflight estimate would pass it), `rpm` and `tpm` (the
 key's per-minute limits), `profile` (the key may not use the routing
-profile the request resolved to), and `model` (the key's project does not
-list the model the request named). Budget and per-minute refusals retain at
+profile the request resolved to), `model` (the key's project does not
+list the model the request named), and `stored_response` (the request named
+[stored Responses state](api.md#stored-state-between-projects) another project
+created). Budget and per-minute refusals retain at
 most one diagnostic ledger row per key/reason/UTC minute/node — status
 `gateway_error`, with the limit in
 `error.dimension` — so the dashboard shows them as refused rows against the

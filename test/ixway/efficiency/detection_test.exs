@@ -1,5 +1,5 @@
 defmodule Ixway.Efficiency.DetectionTest do
-  @moduledoc "Which projects Ixway analyzes, and what turning detection off deletes (ADR-0304)."
+  @moduledoc "Which projects Ixway analyzes, and what turning detection off deletes (ADR-0305)."
   use Ixway.DataCase, async: false
 
   alias Ixway.{Access, AccountsFixtures, Efficiency, EfficiencyFixtures, SettingsFixtures}

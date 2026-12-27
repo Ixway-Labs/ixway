@@ -124,6 +124,14 @@
     "  Consent is armed via IXWAY_ROUTING_CLASSIFIER_ON_PATH; without it Rig.start!/2 aborts.",
     "- Why 10.0: the Loopback path read 6.887-6.982ms (1.43x headroom); its seed clears it 5.7x.",
     "",
+    "STORED LANE, a Responses continuation naming 51 stored ids, held to the passthrough lane's own",
+    "ceilings: stored_ttft_added_p50_ms 0.6 / 9.0, stored_per_chunk_added_p50_ms 0.01 / 0.1,",
+    "stored_concurrent_ttft_ratio_p50 12.0 / 36.0. Each request looks up who created every id before",
+    "dispatch and records its reply's id after the last byte (ADR-0304). Both are memory operations,",
+    "so the lane gets no allowance of its own. The run prints how many replies it recorded (320",
+    "clean). Four runs at load 4-6 read added 0.371-0.430ms beside the passthrough lane's",
+    "0.270-0.316, chunk 0.008-0.009 beside 0.007, concurrent 1.31-4.63.",
+    "",
     "CURRENT CALIBRATION, local profile: Apple-silicon laptop, MIX_ENV=test, default lane sizes.",
     "The heavy lanes were re-measured on the re-recorded fixture (373,035 bytes, was 396,891) on",
     "a shared development machine at load 5-7; the fold was unchanged and no ceiling moved.",
@@ -153,7 +161,9 @@
     "                   and concurrent 29.41-41.72 red; all else green, shaped included.",
     "  external_stall   the stub Switchyard 2ms -> 50ms: 98.745 against 60.0; all else green.",
     "  classifier_stall the stub judge 2ms -> 50ms: 56.743 against 10.0; all else green.",
-    "The last three sleep in each request's own process and serialize NOTHING; they redden a",
+    "  stored_stall     50ms on each Responses request: added 54.007, chunk 0.282,",
+    "                   concurrent 27.34, all three red; all else green.",
+    "The last four sleep in each request's own process and serialize NOTHING; they redden a",
     "concurrent ratio only as added latency. So routed_concurrent_ttft_ratio_p50 is wired and",
     "watched red (ADR-0020), but serialization itself is proven only by starve.",
     "",
@@ -213,7 +223,10 @@
     "routed_ttft_added_p50_ms": 7.0,
     "routed_concurrent_ttft_ratio_p50": 20.0,
     "routed_external_ttft_added_p50_ms": 60.0,
-    "classified_ttft_added_p50_ms": 10.0
+    "classified_ttft_added_p50_ms": 10.0,
+    "stored_ttft_added_p50_ms": 0.6,
+    "stored_per_chunk_added_p50_ms": 0.01,
+    "stored_concurrent_ttft_ratio_p50": 12.0
   },
   "ci_ceilings": {
     "ttft_ratio_p50": 20.0,
@@ -230,6 +243,9 @@
     "routed_ttft_added_p50_ms": 21.0,
     "routed_concurrent_ttft_ratio_p50": 60.0,
     "routed_external_ttft_added_p50_ms": 180.0,
-    "classified_ttft_added_p50_ms": 30.0
+    "classified_ttft_added_p50_ms": 30.0,
+    "stored_ttft_added_p50_ms": 9.0,
+    "stored_per_chunk_added_p50_ms": 0.1,
+    "stored_concurrent_ttft_ratio_p50": 36.0
   }
 }

@@ -112,4 +112,45 @@ the request reached the gateway. See
 [ADR-0293](architecture-decisions.md#adr-0293) and
 [ADR-0294](architecture-decisions.md#adr-0294).
 
+## Stored state behind a shared credential
+
+Two projects behind one credential are one caller to the provider, so
+either could continue a response the other created by naming its id. Ixway knows which
+project created each reply it relayed, and refuses the other.
+
+The check reads a table in memory, because the request path may not query
+Postgres. The table is bounded, filled from the ledger at start and
+refreshed from it, so another node's replies arrive after a delay. An id the
+table does not hold is relayed. Refusing unknown ids would break
+continuations created before an upgrade, outside Ixway or past the bound,
+so the record stays a safeguard and the provider's own projects remain the
+real separation.
+
+The owner is the project, not the key. Rotation and a second key in the same
+project keep working, and keys issued without a project share the default
+one, as they do in the ledger. The earlier request keeps an id that two
+projects report. The client gets the provider's own error for an id that does
+not exist, so the answer does not say that it does. This is not proof against
+someone who already holds the id: response headers differ, and a native batch
+is refused where an unknown id is accepted. The recorded decision keeps the
+reason.
+
+Every input item's id counts, whether or not the item carries content, because
+OpenAI answers from its stored copy and ignores the content sent with the id.
+A reply that says `store: false` is not recorded. Some servers store nothing and
+give every caller the same item ids, which would otherwise become the property
+of the first project to receive them.
+
+The check applies when a candidate would look the ids up: a native Responses
+target on a credential Ixway holds. It runs before the first candidate, so
+failover cannot pass around it. A fallback that enters later is checked on its
+own and passed over. Native batches bypass that path and make the same check
+before each provider create.
+
+We considered pinning a continuation to the credential that served it, and
+rewriting ids so that each carries its owner. Pinning answers a different
+question and turns an unavailable credential into a failed request.
+Rewriting ids breaks byte-faithful relay. See
+[ADR-0304](architecture-decisions.md#adr-0304).
+
 [All architecture decisions](architecture-decisions.md)

@@ -61,6 +61,20 @@ defmodule Ixway.Bench.RegressionTest do
     end
   end
 
+  test ":stored_stall holds Responses requests and no others" do
+    held = fn path ->
+      {elapsed_us, :ok} =
+        :timer.tc(fn ->
+          Regression.apply_to_request(:stored_stall, Plug.Test.conn(:post, path))
+        end)
+
+      elapsed_us
+    end
+
+    assert held.("/v1/responses") >= 50_000
+    assert Enum.min(for _attempt <- 1..5, do: held.("/v1/messages")) < 50_000
+  end
+
   describe ":trace_stall" do
     test "targets only the traced gateway arm" do
       traced =

@@ -35,6 +35,7 @@ defmodule Ixway.Bench.StubProvider do
   import Plug.Conn
 
   alias Ixway.Bench.Profile
+  alias Ixway.Bench.StoredLane
 
   @happy_sse Enum.join([
                ~s(event: message_start\ndata: {"type":"message_start","message":{"id":"msg_stub","type":"message","role":"assistant","content":[],"model":"claude-haiku-4-5","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":472,"cache_creation_input_tokens":0,"cache_read_input_tokens":1800,"output_tokens":2}}}\n\n),
@@ -141,6 +142,9 @@ defmodule Ixway.Bench.StubProvider do
     cond do
       classifier_judge?(body, config[:judge_model]) ->
         "classifier-judge"
+
+      forced == "bench-stream" and conn.request_path == "/v1/responses" ->
+        "bench-responses-stream"
 
       forced ->
         forced
@@ -272,6 +276,13 @@ defmodule Ixway.Bench.StubProvider do
     |> put_resp_header("content-type", "text/event-stream")
     |> send_chunked(200)
     |> stream_chunks(bench_stream_chunks())
+  end
+
+  defp respond(conn, "bench-responses-stream", _body) do
+    conn
+    |> put_resp_header("content-type", "text/event-stream")
+    |> send_chunked(200)
+    |> stream_chunks(StoredLane.chunks())
   end
 
   # Ollama's queue-overflow response — its only saturation signal, since it

@@ -1,14 +1,14 @@
 # Quickstart: homelab
 
-Run ixway on one machine for yourself, and see your first request in it. You
-build ixway from source with Docker Compose, then reach it at
+Run Ixway on one machine for yourself, and see your first request in it. You
+build Ixway from source with Docker Compose, then reach it at
 `http://localhost:4000` from the same machine.
 
-{: diagram="first-run" alt="The first run: install, create the owner, sign in, add a provider, create a key, send a request, see it in ixway"}
+{: diagram="first-run" alt="The first run: install, create the owner, sign in, add a provider, create a key, send a request, see it in Ixway"}
 
 You need Docker with Compose v2, `git`, `openssl`, `curl`, and an API key for
 a cloud provider such as Anthropic or OpenAI. You do not need a mail provider.
-ixway keeps sign-in links in a private operator mailbox that you read from the
+Ixway keeps sign-in links in a private operator mailbox that you read from the
 command line.
 
 > #### Built from source {: .info}
@@ -51,10 +51,10 @@ command line.
    The `COMPOSE_FILE` line that `.env.example` ships makes every
    `docker compose` command use the source build, and `IXWAY_BUILD_REVISION`
    records the commit you build in the image. `IXWAY_PUBLIC_URL` is the origin
-   in every link ixway generates, sign-in links included. Keep `ixway.env`
+   in every link Ixway generates, sign-in links included. Keep `ixway.env`
    private: its encryption key protects the provider credentials you store.
 
-3. Build and start ixway, then wait until it answers.
+3. Build and start Ixway, then wait until it answers.
 
    ```sh
    docker compose up --build -d
@@ -72,13 +72,13 @@ command line.
    done
    ```
 
-   Postgres starts first, then a one-shot `migrate` service, then ixway. The
-   loop ends when it prints `{"status":"ready"}`. If `migrate` fails, or ixway
+   Postgres starts first, then a one-shot `migrate` service, then Ixway. The
+   loop ends when it prints `{"status":"ready"}`. If `migrate` fails, or Ixway
    is not ready within three minutes, the loop stops and prints the state of
    each container and the last log lines of `migrate` and `ixway`, without
    printing your settings files. Look the message up in
    [First-run troubleshooting](troubleshooting.md#install). If the logs show
-   ixway still starting, run the loop again.
+   Ixway still starting, run the loop again.
 
 4. Create yourself as the owner. This works once per installation.
 
@@ -156,10 +156,10 @@ For what a request costs, see [pricing](pricing.md).
 ## Next steps {: #next-steps}
 
 - [Connect your tools](connect-your-tools.md): point Claude Code, Codex, an
-  SDK or your own app at ixway.
+  SDK or your own app at Ixway.
 - [Connect a provider](connect-a-provider.md): add more providers, local
   engines or subscriptions.
 - [Check an invoice](check-an-invoice.md): reconcile a provider's
-  invoice against the usage and cost ixway recorded.
-- [Bring your team](bring-your-team.md): invite people once ixway runs on a
+  invoice against the usage and cost Ixway recorded.
+- [Bring your team](bring-your-team.md): invite people once Ixway runs on a
   shared host.

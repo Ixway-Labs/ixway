@@ -71,6 +71,23 @@ defmodule Ixway.CapabilityFixtures do
     archive
   end
 
+  @doc "`zip/1` with every entry stamped `date`, as if the archive were built then."
+  @spec zip_built(date :: :calendar.datetime(), files :: %{String.t() => binary()} | nil) ::
+          binary()
+  def zip_built(date, files \\ nil) do
+    entries =
+      Enum.map(files || files(), fn {name, content} ->
+        info =
+          {:file_info, byte_size(content), :regular, :read_write, date, date, date, 0o100644, 1,
+           0, 0, 0, 0, 0}
+
+        {String.to_charlist(name), content, info}
+      end)
+
+    {:ok, {_name, archive}} = :zip.create(~c"epoch.zip", entries, [:memory])
+    archive
+  end
+
   @doc """
   Writes `zip/1` to a temporary path and hands it to `fun`, cleaning up after.
 

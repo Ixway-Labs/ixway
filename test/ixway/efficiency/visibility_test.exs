@@ -1,7 +1,7 @@
 defmodule Ixway.Efficiency.VisibilityTest do
   @moduledoc """
   Who sees which finding, for every kind of reader, under every display setting
-  and on every read surface (ADR-0304). One project holds a finding on each of
+  and on every read surface (ADR-0305). One project holds a finding on each of
   Alice's key, Bob's key and a system key, all written by detection.
   """
   use Ixway.DataCase, async: false

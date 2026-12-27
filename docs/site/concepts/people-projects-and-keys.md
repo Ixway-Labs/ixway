@@ -54,6 +54,12 @@ change what ixway does with traffic:
 - [**Privacy mode**](capture-and-privacy.md#privacy-mode) stores no bodies
   and labels nothing for every key in the project.
 
+A project does not separate anything at the provider. Projects whose requests
+use one provider credential share that account's stored objects. Ixway refuses
+to continue a stored OpenAI response for a project that did not create it, with
+[limits](api.md#stored-state-between-projects). For real separation, give each
+project a credential from a separate OpenAI project.
+
 > #### A work project is not a project {: .info}
 >
 > Session pages and reports also show the repository a session's work

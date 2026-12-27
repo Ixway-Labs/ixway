@@ -1,6 +1,6 @@
 defmodule Ixway.Efficiency.Detection do
   @moduledoc """
-  The organization's own authority to look for findings (ADR-0304).
+  The organization's own authority to look for findings (ADR-0305).
 
   Detection asks one question: may Ixway analyze this project's traffic? The
   answer is the `efficiency.detection` setting, the project's own on/off

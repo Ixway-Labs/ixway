@@ -6,7 +6,7 @@ defmodule IxwayWeb.Me.FindingsLive do
   Reads `Ixway.Efficiency` through `Ixway.MyUsage.findings_overview/2`, which
   narrows to recommendations about my own custody even for a caller who may
   read deployment-wide. My own findings show under every `insights.*` setting
-  (ADR-0304); organization roll-ups never appear here. The window is the
+  (ADR-0305); organization roll-ups never appear here. The window is the
   Personal picker's (7d by default); one reaching past the thirty retained days
   reads those thirty days. Reviewing happens on each finding's own page; this
   one is read-only.

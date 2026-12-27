@@ -1,6 +1,6 @@
 defmodule Ixway.Efficiency.Scans do
   @moduledoc """
-  Resumable, off-path scans that Ixway runs for the organization (ADR-0304).
+  Resumable, off-path scans that Ixway runs for the organization (ADR-0305).
 
   `Ixway.Efficiency.Detection` decides which projects are analyzed. No person's
   grants are borrowed: a scan reads the whole project's metadata, writes only

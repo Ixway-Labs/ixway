@@ -42,7 +42,7 @@ defmodule Ixway.Bench.Regression do
   documents and outer plug remain unchanged. It reaches the classified lane
   alone because only its explicit judge model selects that response.
 
-  Nine seeds, each aimed at a different gate:
+  Ten seeds, each aimed at a different gate:
 
   | Seed | What it does | Which gate caught it, measured |
   |---|---|---|
@@ -55,6 +55,7 @@ defmodule Ixway.Bench.Regression do
   | `:router_stall` | stalls **inside the strategy** on every request routed through the bench intent | `routed_ttft_added_p50_ms` (ADR-0081); every other lane stays green |
   | `:external_stall` | takes the **stub Switchyard's** decision hop from 2ms to 50ms | `routed_external_ttft_added_p50_ms` (ADR-0082 decision 7); every other lane, the Stage-routed one included, stays green |
   | `:classifier_stall` | takes the StubProvider's explicit **judge-model response** from 2ms to 50ms | `classified_ttft_added_p50_ms` (ADR-0089 decision 5); every other lane, both other routed ones included, stays green |
+  | `:stored_stall` | stalls every Responses request, and only those | the `stored_*` ratchet; every other lane stays green |
 
   One result did **not** go the way the design predicted: a leak large
   enough to matter also costs CPU to allocate, so it disturbs the paired TTFT
@@ -79,6 +80,7 @@ defmodule Ixway.Bench.Regression do
           | :router_stall
           | :external_stall
           | :classifier_stall
+          | :stored_stall
 
   @doc "The seeds `--regression` accepts."
   @spec seeds() :: [seed()]
@@ -92,7 +94,8 @@ defmodule Ixway.Bench.Regression do
       :economic_admission_stall,
       :router_stall,
       :external_stall,
-      :classifier_stall
+      :classifier_stall,
+      :stored_stall
     ]
 
   @doc "Parses a CLI value into a seed, or `:error`."
@@ -179,7 +182,8 @@ defmodule Ixway.Bench.Regression do
              :economic_admission_stall,
              :router_stall,
              :external_stall,
-             :classifier_stall
+             :classifier_stall,
+             :stored_stall
            ],
       do: :ok
 
@@ -288,6 +292,15 @@ defmodule Ixway.Bench.Regression do
       Process.sleep(@shape_stall_ms)
     end
 
+    :ok
+  end
+
+  @stored_stall_ms 50
+
+  # Nothing else in the bench sends Responses, so this reddens the `stored_*`
+  # ceilings alone.
+  def apply_to_request(:stored_stall, conn) do
+    if conn.request_path == "/v1/responses", do: Process.sleep(@stored_stall_ms)
     :ok
   end
 

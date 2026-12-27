@@ -1,7 +1,7 @@
 defmodule Ixway.Efficiency.Rollup do
   @moduledoc """
   How widely a finding type is shared among the people using one harness
-  (ADR-0304), for organization-wide readers only.
+  (ADR-0305), for organization-wide readers only.
 
   Admission is `Ixway.Access.read_population/1 == :org`: an owner, operator,
   leader, finance or security reader who is not limited to a unit. Project

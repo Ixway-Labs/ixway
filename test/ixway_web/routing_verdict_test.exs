@@ -352,6 +352,25 @@ defmodule IxwayWeb.RoutingVerdictTest do
              )
     end
 
+    test "a stored-response refusal says what the client was not told" do
+      label = fn refusal ->
+        decision = intent_decision(%{"feature_values" => %{"stored_response_refusal" => refusal}})
+        Map.new(RoutingVerdict.fields(decision))["Stored response"]
+      end
+
+      assert label.(%{"reason" => "other_project", "reference" => "item"}) ==
+               "refused: an input item names state another project created"
+
+      assert label.(%{"reason" => "other_project", "reference" => "previous_response_id"}) ==
+               "refused: previous_response_id names state another project created"
+
+      assert label.(%{"reason" => "other_project", "reference" => "comparison_response_id"}) ==
+               "refused: comparison_response_id names state another project created"
+
+      assert label.(%{}) == "refused"
+      assert label.(nil) == nil
+    end
+
     test "profile, strategy, mode, reason, fallback and constraints read as prose" do
       decision =
         intent_decision(%{

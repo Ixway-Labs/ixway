@@ -11,6 +11,7 @@ STUBS = r"""
 git() { echo commit; }
 bash() { :; }
 python3() { if [[ "$1" == */verify_index.py ]]; then echo verified; fi; }
+df() { echo "df $2"; }
 docker() {
   case "$*" in
     *Descriptor.Digest*) printf 'sha256:%064d\n' 1 ;;
@@ -44,16 +45,20 @@ class ImageExportTest(unittest.TestCase):
             self.assertIn("--fail-on high", log)
             *before, scan = log.splitlines()
             self.assertTrue(scan.startswith("scan oci-archive:"))
-            return before
+            self.assertEqual(before[-2:], ["Free space before the scan", f"df {ROOT}"])
+            return before[:-2]
 
-    def test_private_export_reclaims_only_the_disposable_build_cache_before_the_scan(self):
-        self.assertEqual(self.build(True, DAEMON), [
-            "verified",
-            f"--host unix:///parent.sock exec {DAEMON} docker --host unix:///var/run/docker.sock "
-            "builder prune --all --force",
-        ])
+    def test_builds_in_the_disposable_daemon_reclaim_only_its_build_cache_before_the_scan(self):
+        for archive in (True, False):
+            with self.subTest(archive=archive):
+                self.assertEqual(self.build(archive, DAEMON), [
+                    "verified",
+                    f"--host unix:///parent.sock exec {DAEMON} docker --host unix:///var/run/docker.sock "
+                    "builder prune --all --force",
+                ])
 
-    def test_release_and_local_builds_leave_daemon_caches_untouched(self):
-        for archive, daemon in [(False, DAEMON), (True, ""), (True, "other-daemon")]:
+    def test_builds_in_any_other_daemon_leave_its_cache_untouched(self):
+        for archive, daemon in [(False, ""), (True, ""), (False, "other-daemon"), (True, "other-daemon"),
+                                (False, DAEMON + "-other")]:
             with self.subTest(archive=archive, daemon=daemon):
                 self.assertEqual(self.build(archive, daemon), ["verified"])

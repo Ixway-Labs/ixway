@@ -5,7 +5,7 @@ defmodule Ixway.Efficiency do
   The public boundary accepts the authenticated account caller, never a project
   name or content digest as authority. Ixway looks for findings on the
   organization's behalf (`Ixway.Efficiency.Detection`), and each reader sees the
-  part of the results `Ixway.Efficiency.Scope` admits them to (ADR-0304). Analysis
+  part of the results `Ixway.Efficiency.Scope` admits them to (ADR-0305). Analysis
   is a bounded Oban job; no settlement or proxy process calls this module. Type, method/config, evidence,
   assessment and human review revisions are independent.
 

@@ -1,6 +1,6 @@
 defmodule Ixway.Repo.Migrations.RunEfficiencyDetectionForTheOrganization do
   @moduledoc """
-  Recurring detection stops borrowing a person's authority (ADR-0304).
+  Recurring detection stops borrowing a person's authority (ADR-0305).
 
   `custodian_id` becomes optional and unused, and removing that account no
   longer deletes the project's schedule and scan history. `enabled` becomes a

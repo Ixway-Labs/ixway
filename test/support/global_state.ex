@@ -93,6 +93,7 @@ defmodule Ixway.GlobalState do
     EngineCapacity,
     ResourceWindow,
     Ixway.Gateway.IntentSessions,
+    Ixway.Gateway.StoredResponses,
     Ixway.Gateway.Routing.External.Cache,
     Ixway.Gateway.Routing.Classifier.Cache,
     Ixway.Gateway.Routing.Escalation.Cache,

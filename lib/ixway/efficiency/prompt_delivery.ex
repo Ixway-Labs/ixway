@@ -1,6 +1,6 @@
 defmodule Ixway.Efficiency.PromptDelivery do
   @moduledoc """
-  User-initiated improvement prompt previews (ADR-0205, ADR-0304).
+  User-initiated improvement prompt previews (ADR-0205, ADR-0305).
 
   Library templates require a current authenticated caller. Populated prompts
   additionally require current finding access. A prompt filled in from the

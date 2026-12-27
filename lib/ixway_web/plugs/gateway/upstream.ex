@@ -30,6 +30,7 @@ defmodule IxwayWeb.Plugs.Gateway.Upstream do
   alias Ixway.SemanticCache
   alias IxwayWeb.Plugs.Gateway.Ingress
   alias IxwayWeb.Plugs.Gateway.Qualification
+  alias IxwayWeb.Plugs.Gateway.StoredOwnership
 
   @deployment_identity_fields ~w(base_url auth dialect provider transport_provider engine
     resource_group resource_authority replica_group deployment_revision model_profiles location models served_models
@@ -230,6 +231,7 @@ defmodule IxwayWeb.Plugs.Gateway.Upstream do
            ),
          :ok <- codex_request_supported(backend, context),
          :ok <- stored_state_supported(context, backend, target, egress_module),
+         :ok <- StoredOwnership.check_attempt(context, target),
          {:ok, auth_headers} <-
            scoped_backend_auth_headers(backend, context, target) do
       headers = forward_headers(context.conn, backend, context.key) ++ auth_headers

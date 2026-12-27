@@ -3,9 +3,9 @@ defmodule Ixway.Batches.NativeWorkerTest do
   alias Ixway.Batches
   alias Ixway.Batches.{Batch, Cipher, Item, NativeWorker}
   alias Ixway.Batches.Native.HTTP
-  alias Ixway.Gateway.{Backend, Keys, ProfileAccess, Registry}
+  alias Ixway.Gateway.{Backend, Keys, ProfileAccess, Registry, StoredResponses}
   alias Ixway.Observe
-  alias Ixway.Observe.Progress
+  alias Ixway.Observe.{Progress, StoredResponseLoader}
   alias Ixway.Operator.{Settings, SettingsCache}
   alias Ixway.Pricing.{PriceRow, Table}
 
@@ -132,6 +132,71 @@ defmodule Ixway.Batches.NativeWorkerTest do
              "key_policy_eligible" => true,
              "restriction" => "operator_enabled_direct_models_only"
            }
+  end
+
+  describe "stored Responses state" do
+    @other_project <<9::128>>
+
+    setup ctx do
+      openai(ctx)
+      StoredResponses.reset()
+      on_exit(&StoredResponses.reset/0)
+    end
+
+    @tag :regression
+    test "of another project refuses the whole batch, at submission and at the claim", ctx do
+      StoredResponses.put(["resp_theirs", "msg_theirs"], @other_project, DateTime.utc_now())
+      Req.Test.stub(NativeStub, fn _ -> flunk("a refused batch must not reach the provider") end)
+
+      for reference <- [
+            %{"previous_response_id" => "resp_theirs"},
+            %{"input" => [%{"type" => "item_reference", "id" => "msg_theirs"}]},
+            %{"input" => [%{"id" => "msg_theirs"}]},
+            %{"input" => [%{"id" => "msg_theirs", "role" => "assistant", "content" => []}]}
+          ] do
+        assert {:error, :native_batch_not_allowed} =
+                 Batches.submit(ctx.key, ctx.token, responses_params(reference))
+      end
+
+      # Accepted while unknown, then learned from another node before the claim.
+      late = responses_params(%{"previous_response_id" => "resp_late"})
+      assert {:ok, batch} = Batches.submit(ctx.key, ctx.token, late)
+      StoredResponses.put(["resp_late"], @other_project, DateTime.utc_now())
+      assert :ok = perform_job(NativeWorker, %{batch_id: batch.id})
+      assert Repo.get!(Batch, batch.id).execution["state"] == "unauthorized"
+    end
+
+    test "of its own project is accepted, and its results are recorded unless not stored", ctx do
+      owner = StoredResponses.owner(ctx.key)
+      StoredResponses.put(["resp_ours"], owner, DateTime.utc_now())
+
+      for {store, recorded?} <- [{true, true}, {false, false}] do
+        fields = %{"previous_response_id" => "resp_ours", "store" => store}
+        params = Map.put(responses_params(fields), "idempotency_key", "store-#{store}")
+        provider_answers("resp_#{store}", "msg_#{store}")
+
+        assert {:ok, batch} = Batches.submit(ctx.key, ctx.token, params)
+        assert {:snooze, 30} = perform_job(NativeWorker, %{batch_id: batch.id})
+        assert :ok = perform_job(NativeWorker, %{batch_id: batch.id})
+
+        for id <- ["resp_#{store}", "msg_#{store}"] do
+          assert StoredResponses.foreign([{:item, id}], @other_project) != nil == recorded?
+        end
+      end
+
+      # The reply can say so when the request does not.
+      params = Map.put(responses_params(%{}), "idempotency_key", "store-unsaid")
+      provider_answers("resp_unsaid", "msg_unsaid", %{store: false})
+      assert {:ok, batch} = Batches.submit(ctx.key, ctx.token, params)
+      assert {:snooze, 30} = perform_job(NativeWorker, %{batch_id: batch.id})
+      assert :ok = perform_job(NativeWorker, %{batch_id: batch.id})
+      refute StoredResponses.foreign([{:item, "msg_unsaid"}], @other_project)
+
+      # The ledger pass agrees, and does not need the recent-traffic index.
+      StoredResponses.reset()
+      assert StoredResponseLoader.load() == 2
+      refute StoredResponses.foreign([{:item, "resp_false"}], @other_project)
+    end
   end
 
   test "ambiguous creation and rescued claims never create a second paid job", ctx do
@@ -630,6 +695,57 @@ defmodule Ixway.Batches.NativeWorkerTest do
       Map.update!(params(["one"]), "requests", fn requests ->
         Enum.map(requests, &Map.put(&1, "path", "/v1/chat/completions"))
       end)
+
+  defp responses_params(fields) do
+    body =
+      Map.merge(%{"model" => "native-model", "max_output_tokens" => 32, "input" => "Go"}, fields)
+
+    Map.update!(params(["one"]), "requests", fn [request] ->
+      [%{request | "path" => "/v1/responses", "body" => body}]
+    end)
+  end
+
+  defp provider_answers(response_id, message_id, fields \\ %{}) do
+    line =
+      Jason.encode!(%{
+        custom_id: "one",
+        response: %{
+          status_code: 200,
+          body:
+            Map.merge(fields, %{
+              id: response_id,
+              object: "response",
+              status: "completed",
+              model: "native-model",
+              output: [
+                %{
+                  type: "message",
+                  id: message_id,
+                  role: "assistant",
+                  content: [%{type: "output_text", text: "done"}]
+                }
+              ],
+              usage: %{input_tokens: 10, output_tokens: 2, total_tokens: 12}
+            })
+        }
+      })
+
+    Req.Test.stub(NativeStub, fn conn ->
+      case {conn.method, conn.request_path} do
+        {"POST", "/v1/files"} ->
+          Req.Test.json(conn, %{id: "file_input"})
+
+        {"POST", "/v1/batches"} ->
+          Req.Test.json(conn, %{id: "batch_one"})
+
+        {"GET", "/v1/batches/batch_one"} ->
+          Req.Test.json(conn, %{status: "completed", output_file_id: "file_output"})
+
+        {"GET", "/v1/files/file_output/content"} ->
+          Plug.Conn.send_resp(conn, 200, line)
+      end
+    end)
+  end
 
   defp withdraw(ctx, _batch, :key_revoked), do: Keys.revoke_key(ctx.key.name)
 

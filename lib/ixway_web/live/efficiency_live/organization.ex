@@ -2,7 +2,7 @@ defmodule IxwayWeb.EfficiencyLive.Organization do
   @moduledoc """
   What the Findings page says about Ixway's own detection: whether a project is
   analyzed, who may change that, its recent scans, and the anonymized patterns
-  organization-wide readers see (ADR-0304).
+  organization-wide readers see (ADR-0305).
   """
   use IxwayWeb, :html
 

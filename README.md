@@ -1,16 +1,136 @@
-# ixway
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="design/telemetry/brand/svg/ixway-lockup-paper.svg"><img src="design/telemetry/brand/svg/ixway-lockup-ink.svg" width="240" alt="Ixway"></picture></p>
 
-ixway is an open-source LLM gateway built with Elixir on the BEAM. Point a
-client at the gateway to route requests and trace usage and spend across
-models, people and projects. One installation serves one organization and can
-run on a single host or a cluster. Advanced commercial analysis is optional.
+<p align="center">Ixway is an open-source gateway between your coding agents and the models they call.<br><strong>See what your coding agents did, what it cost, and where they wasted tokens.</strong></p>
+
+<p align="center"><a href="https://ixway.ai">Website</a> · <a href="https://docs.ixway.ai">Documentation</a> · <a href="#self-host-ixway">Quickstart</a> · <a href="https://github.com/Ixway-Labs/ixway/discussions">Discussions</a></p>
+
+<p align="center"><a href="https://github.com/Ixway-Labs/ixway/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-4a6600?labelColor=0a0d12" alt="License: AGPL-3.0"></a> <a href="https://github.com/Ixway-Labs/ixway/releases/latest"><img src="https://img.shields.io/github/v/release/Ixway-Labs/ixway?label=release&amp;labelColor=0a0d12&amp;color=4a6600" alt="Latest release"></a></p>
+
+<p align="center"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-phone-dark.svg"><source media="(max-width: 640px)" srcset="docs/readme/hero-phone-light.svg"><img src="docs/readme/hero-light.svg" width="838" alt="Animation: requests from Claude Code, Codex, Cursor and OpenCode pass through Ixway to cloud and local models. Ixway lists each request with its model and estimated cost, and marks the part that was waste. Illustrative figures."></picture></p>
+
+## Replay a session
+
+Open a session and watch it back: which agent was working, which tool it called,
+which model answered, and what it had cost by then. Costs are estimates, worked
+out from the usage each provider reports and the prices stored in Ixway. When
+there is no price for a request, Ixway says so instead of showing $0.
+
+Guide: [Review a session](https://docs.ixway.ai/review-a-session.html)
+
+<p align="center"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/readme/replay-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/replay-phone-dark.svg"><source media="(max-width: 640px)" srcset="docs/readme/replay-phone-light.svg"><img src="docs/readme/replay-light.svg" width="838" alt="Animation: a playhead crosses one coding session of 47 turns. The estimated cost climbs from $1.75 to $11.34 while a list shows what the agent read, delegated, tested and edited. Illustrative figures."></picture></p>
+
+## Find wasted tokens
+
+Some of what you pay for does no work: context sent again above the cache rate,
+tool definitions a turn never used, output nobody received. Ixway prices each kind
+and lists the requests behind the context it saw twice and the output that was
+cut off. It also flags patterns, such as a large tool result sent again turn
+after turn, or a tool call that keeps failing.
+
+Guide: [Find waste](https://docs.ixway.ai/find-waste.html)
+
+<p align="center"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/readme/waste-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/waste-phone-dark.svg"><source media="(max-width: 640px)" srcset="docs/readme/waste-phone-light.svg"><img src="docs/readme/waste-light.svg" width="838" alt="Animation: of one session's $11.34, $3.52 went on context sent again above the cache rate, $0.36 on unused tool definitions and $0.20 on discarded output. These are leads to check, not proven savings. Illustrative figures."></picture></p>
+
+## Choose which model gets which work
+
+Put your models in a routing profile, in the order you want them tried, and set
+the lowest quality you will accept. Cloud models and your own hardware can share
+a profile: Ixway works with vLLM, SGLang, llama.cpp and Ollama. If a model is
+rate limited or down, the next one takes over. You can also let
+a strategy pick for you, and try it in Shadow mode first: it records what it
+would have picked while your own order stays in charge.
+
+Guide: [Routing](https://docs.ixway.ai/routing.html)
+
+<p align="center"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/readme/routing-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/routing-phone-dark.svg"><source media="(max-width: 640px)" srcset="docs/readme/routing-phone-light.svg"><img src="docs/readme/routing-light.svg" width="838" alt="Animation: planning work needs Frontier quality, so a cloud model answers. Test work accepts Standard quality, so a local model answers first, with a cloud model next if it fails. Illustrative figures."></picture></p>
+
+## Keep the tools you use
+
+Point a tool at Ixway by changing its base URL and key. Ixway Connect can do it
+for you: it shows each change first and can undo it. Claude Code and Codex can
+keep signing in with your own subscription. Cursor sends requests from its own
+servers, so it needs an Ixway address the internet can reach.
+
+Guide: [Connect your tools](https://docs.ixway.ai/connect-your-tools.html)
+
+<p align="center"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/readme/tools-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tools-phone-dark.svg"><source media="(max-width: 640px)" srcset="docs/readme/tools-phone-light.svg"><img src="docs/readme/tools-light.svg" width="838" alt="Ixway works with Claude Code, Codex, Cursor, OpenCode, Gemini CLI, Copilot CLI, Aider, Continue, Pi, Lemieux, Cline, Zed and more. Two settings change: the base URL and the key."></picture></p>
+
+## See it in the app
+
+A session's replay, with made-up data. Pick any point on the track to see what
+each agent was doing.
+
+<p align="center"><a href="docs/site/images/session-replay-multi-agent-light.webp"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/site/images/session-replay-multi-agent-dark.webp"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/app-replay-phone-dark.webp"><source media="(max-width: 640px)" srcset="docs/readme/app-replay-phone-light.webp"><img src="docs/site/images/session-replay-multi-agent-light.webp" width="838" alt="The Replay tab in Ixway: two agents with their models and tool calls, a track with a playhead at 25 seconds, the cost so far, and a list telling the story of the session."></picture></a></p>
+
+<p align="center"><a href="https://ixway.ai/#overview"><picture><source media="(min-width: 641px) and (prefers-color-scheme: dark)" srcset="docs/readme/overview-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/overview-phone-dark.svg"><source media="(max-width: 640px)" srcset="docs/readme/overview-phone-light.svg"><img src="docs/readme/overview-light.svg" width="838" alt="Watch the 37-second overview on ixway.ai. You know what you spent on AI last month. Do you know where it went?"></picture></a></p>
 
 ## Self-host Ixway
 
-Follow the [homelab quickstart](https://github.com/Ixway-Labs/ixway/blob/main/docs/site/get-started/quickstart-homelab.md)
-or the [small-team quickstart](https://github.com/Ixway-Labs/ixway/blob/main/docs/site/get-started/quickstart-team.md)
-step by step. They build from source with `deploy/compose.build.yaml` and stop
-with diagnostics if ixway does not become ready within three minutes. The
+Anyone can host Ixway, on a laptop, a machine at home or a server for a team.
+It is free software under the
+[AGPL-3.0](https://github.com/Ixway-Labs/ixway/blob/main/LICENSE): run it, change it and use it at work.
+
+### Get it running
+
+1. Get the source, fill in the settings files and start Ixway with Docker Compose.
+2. Create your owner account and sign in.
+3. Add a provider, then create an Ixway key.
+4. Send a request with that key and watch it arrive on the **Live** page.
+
+Two quickstarts give every command:
+
+- [Homelab quickstart](https://docs.ixway.ai/quickstart-homelab.html): just you, on one machine.
+- [Small-team quickstart](https://docs.ixway.ai/quickstart-team.html): one shared host, behind HTTPS.
+
+You need Docker with Compose, `git`, and a provider API key or a model running
+locally. The first start builds Ixway from source, so allow some time. For
+running it long term, see the [deployment guide](https://docs.ixway.ai/deployment.html).
+
+### Connect your providers
+
+Use one of these or mix them. Each is added in Ixway under **Providers & Models**.
+
+| What you have | How it connects |
+|---|---|
+| An API key | Ixway stores it encrypted. Anthropic, OpenAI, Google Gemini, OpenRouter, Groq and more. [Connect a provider](https://docs.ixway.ai/connect-a-provider.html#cloud) |
+| Your own Claude Code or Codex login | The tool stays signed in as you. Ixway forwards the login and holds no copy. [Connect your tools](https://docs.ixway.ai/connect-your-tools.html#sign-in) |
+| One or more ChatGPT subscriptions of your own | Ixway holds the sign-in and can balance work across the accounts. [Codex pooling](https://docs.ixway.ai/codex-pooling.html) |
+| A cloud platform | AWS Bedrock and Google Vertex use the server's cloud identity. [Cloud setup](https://docs.ixway.ai/deployment.html#provider-native-reqllm-backends). Azure OpenAI uses an API key. [Azure settings](https://docs.ixway.ai/providers-openai-compatible.html#provider-table). None of the three has been tested against a live account yet. |
+| Another OpenAI-compatible API | Give Ixway its address and key. [Provider list, with test status](https://docs.ixway.ai/providers-openai-compatible.html#provider-table) |
+| A model on your own hardware | Ollama, vLLM, SGLang or llama.cpp, by address. [Add a local engine](https://docs.ixway.ai/connect-a-provider.html#local) · [Several machines](https://docs.ixway.ai/local-inference-fleet.html) |
+
+Ixway supporting a subscription or a login does not mean the provider permits
+that use. Check your plan, and read the [provider terms](#provider-terms) note.
+
+### Connect your apps
+
+An app needs two things: Ixway's address as its base URL, and an Ixway key. The
+OpenAI, Anthropic and Google SDKs then work as they are.
+[Call the gateway](https://docs.ixway.ai/call-the-gateway.html) covers the requests.
+[Ixway Connect](https://github.com/Ixway-Labs/ixway/blob/main/sdk/connect/README.md) sets up coding tools for you, and the
+[client SDKs](https://docs.ixway.ai/client-sdks.html) add checks and tracing to your own code.
+
+Questions are welcome in
+[Discussions](https://github.com/Ixway-Labs/ixway/discussions).
+
+---
+
+## Reference
+
+[Install details](#install-details) · [Documentation](#documentation) ·
+[Development](#development-requirements) · [Using the gateway](#using-the-gateway) ·
+[Tests](#tests) · [Clustering](#background-jobs-and-clustering) ·
+[Agent tooling](#agent-tooling) · [License](#license)
+
+Ixway is built with Elixir on the BEAM. It routes requests and traces usage and
+spend across models, people and projects. One installation serves one
+organization and can run on a single host or a cluster. Advanced commercial
+analysis is optional.
+
+## Install details
+
+The quickstarts build from source with `deploy/compose.build.yaml` and stop
+with diagnostics if Ixway does not become ready within three minutes. The
 [Compose installation](docs/deployment.md#building-and-starting-an-image) and the
 [single-host team guide](docs/team-self-hosting.md) explain each setting.
 After migration, create the first owner from the Compose directory:
@@ -40,6 +160,8 @@ module reference as grouped ExDoc pages. Open `doc/overview.html` locally.
 `doc/site/`: user and operator guides, the configuration guide and generated
 settings reference, with no module reference. Only the roadmap tracks
 unfinished work.
+
+<a id="requirements"></a>
 
 ## Development requirements
 
@@ -344,6 +466,8 @@ The client SDKs, Ixway Connect, and conformance files under `sdk/` use
 [Apache-2.0](https://github.com/Ixway-Labs/ixway/blob/main/sdk/LICENSE).
 Third-party components retain their own terms and notices. See
 [NOTICE](https://github.com/Ixway-Labs/ixway/blob/main/NOTICE).
+
+<a id="provider-terms"></a>
 
 **Provider terms.** Ixway connects to AI providers with accounts and
 credentials you supply. Each provider's terms, usage policies and plan

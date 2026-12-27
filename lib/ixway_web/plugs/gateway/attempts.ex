@@ -29,6 +29,7 @@ defmodule IxwayWeb.Plugs.Gateway.Attempts do
   alias IxwayWeb.Plugs.Gateway.Qualification
   alias IxwayWeb.Plugs.Gateway.Reservation
   alias IxwayWeb.Plugs.Gateway.Response
+  alias IxwayWeb.Plugs.Gateway.StoredOwnership
   alias IxwayWeb.Plugs.Gateway.Upstream
 
   @failover_statuses [429, 500, 502, 503, 504, 529]
@@ -99,7 +100,11 @@ defmodule IxwayWeb.Plugs.Gateway.Attempts do
     # candidate serves is not a failover. They join the trace only when no
     # candidate served, where `Unreachable` names the limit from them.
     context = Map.put(context, :stored_state_skipped, Enum.reverse(skipped_rev))
-    attempt_candidates(context, candidates, [], nil)
+
+    case StoredOwnership.admit(context, candidates) do
+      {:ok, context} -> attempt_candidates(context, candidates, [], nil)
+      {:refused, conn} -> conn
+    end
   end
 
   # A request continuing provider-stored context is served only by a native
