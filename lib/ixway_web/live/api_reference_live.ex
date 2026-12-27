@@ -8,8 +8,8 @@ defmodule IxwayWeb.APIReferenceLive do
   take and return" without downloading and searching the whole document.
   The guides the SDK READMEs point at are linked beside it. A guide the
   configuration guide covers links to that page under `/docs`, which matches
-  this install's version; the rest live only in the repository's `docs/`,
-  which this page cannot serve itself, and link there.
+  this install's version; this page cannot serve the rest itself, so they link
+  to the public documentation site, which can be ahead of this install.
   """
 
   use IxwayWeb, :live_view
@@ -17,26 +17,26 @@ defmodule IxwayWeb.APIReferenceLive do
   alias Ixway.ClientContract
   alias IxwayWeb.APIContract
 
-  @guides_base "https://github.com/Ixway-Labs/ixway/blob/main/docs/"
+  @guides_base "https://docs.ixway.ai/"
 
-  # A file name links to the repository; `{:docs, path}` to the in-app page
-  # that covers the guide. A function, not an attribute, so `Docs.url/1`
+  # A page name links to the documentation site; `{:docs, path}` to the in-app
+  # page that covers the guide. A function, not an attribute, so `Docs.url/1`
   # runs at runtime and the docs drift test still sees its literal id.
   defp guides do
     [
-      {"api.md", "API and harness integration",
+      {"api.html", "API and harness integration",
        "Discovery, sessions and subagents, routing profiles and strategies, feedback"},
-      {"api-keys.md", "API keys and authority",
+      {"api-keys.html", "API keys and authority",
        "Inference and platform keys, custody, scopes and rotation"},
       {{:docs, Ixway.Docs.url("providers-and-models#adding-a-provider")}, "Managed routing setup",
        "Providers, routing profiles, client keys"},
-      {"route-economics.md", "Route economics",
+      {"route-economics.html", "Route economics",
        "Quotes, route prices, receipts, compaction advice, the System One API"},
-      {"routing-and-batches.md", "Economic routing and inference queues",
+      {"routing-and-batches.html", "Economic routing and inference queues",
        "Priority waiting and durable batches"},
-      {"execution-observability.md", "Execution observability",
+      {"execution-observability.html", "Execution observability",
        "OTLP traces, telemetry credentials, annotations"},
-      {"metrics.md", "Metrics", "The /metrics exposition and OTLP push"}
+      {"metrics.html", "Metrics", "The /metrics exposition and OTLP push"}
     ]
     |> Enum.map(&guide/1)
   end
@@ -56,7 +56,7 @@ defmodule IxwayWeb.APIReferenceLive do
   end
 
   defp guide({{:docs, _path}, _title, _about} = in_app), do: in_app
-  defp guide({file, title, about}), do: {@guides_base <> file, title, about}
+  defp guide({page, title, about}), do: {@guides_base <> page, title, about}
 
   @impl true
   def render(assigns) do

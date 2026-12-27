@@ -95,6 +95,8 @@ class ReleaseChannelTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Prepare release first"):
             source.prepare("2099.12.2", False)
         self.assertEqual(source.next_version(self.today), version, "an unreleased version is reused")
+        self.assertIn(f"\nIXWAY_IMAGE_TAG={version}\n", Path("deploy/.env.example").read_text(),
+                      "a checkout of the release installs its own image")
         first = source.candidate()
         self.assertEqual(first, version + "-rc.1")
         self.publish("candidate", first)

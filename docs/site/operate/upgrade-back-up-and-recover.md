@@ -11,20 +11,34 @@ release, so restrict who can reach it.
 ## Upgrade {: #upgrade}
 
 Before upgrading, take a database backup you have restored once, and keep the
-exact source revision, configuration and encryption keyring. Then build the
-new release, run its migrations once, and recreate the server with the same
-Compose overrides. Old code is not guaranteed to work against a new schema,
-so plan rollback separately. See
+exact release or source revision, configuration and encryption keyring. Then
+start the new release with the same Compose overrides: Compose runs its
+migrations once and recreates the server. Old code is not guaranteed to work
+against a new schema, so plan rollback separately. See
 [operate, upgrade and recover](team-self-hosting.md#7-operate-upgrade-and-recover)
-and [building and starting an image](deployment.md#building-and-starting-an-image).
+and [running a published image](deployment.md#pulling-and-starting-a-promoted-image).
 
-> #### Source builds and published images {: .info}
+To move an installation of the published image to the newest release, run this
+in `deploy/`. To pick another release, check out its tag instead. Your `.env`
+and `ixway.env` stay as they are.
+
+```sh
+git fetch --tags
+git checkout "$(git tag --list 'v*' --sort=-version:refname | grep -v -- -rc | head -n 1)"
+sed -i.bak "s|^IXWAY_IMAGE_TAG=.*|IXWAY_IMAGE_TAG=$(git describe --tags --exact-match --exclude '*-rc*' | sed 's/^v//')|" .env
+rm -f .env.bak
+docker compose pull
+docker compose up -d
+```
+
+If you pin a digest with `IXWAY_IMAGE_REF`, set it to the new release's digest
+too: it takes precedence over `IXWAY_IMAGE_TAG`.
+
+> #### Source builds {: .info}
 >
-> A source install upgrades by rebuilding from the new checkout with
-> `deploy/compose.build.yaml`. An install that runs a
-> [published image](deployment.md#pulling-and-starting-a-promoted-image)
-> upgrades by setting `IXWAY_IMAGE_TAG` to the new release and running
-> `docker compose pull`.
+> An install that you [build from source](deployment.md#building-and-starting-an-image)
+> upgrades by rebuilding from the new checkout: replace the `pull` line with
+> `docker compose build ixway`.
 
 Some releases need a one-off job afterwards, such as **Rebuild rollups** or
 **Re-derive requests**. Run them from **Settings › Instance › Operations**; see

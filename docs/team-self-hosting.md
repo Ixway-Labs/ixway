@@ -2,7 +2,8 @@
 
 This is the starting path for **one organization**, several people and projects,
 and gateway-owned Codex logins. Use an always-on Linux VM (for example EC2 or
-Compute Engine), a host TLS reverse proxy and the source-build Compose stack.
+Compute Engine), a host TLS reverse proxy and the Compose stack with a published
+release image.
 It is not a hosted multi-tenant service, an HA design, or a measured sizing,
 latency or monthly-cost promise. No GPU is needed to proxy cloud providers;
 local inference is a separate capacity decision.
@@ -15,8 +16,9 @@ part of this guide.
 ## 1. Choose and protect the host
 
 Provision a supported Docker/Compose Linux host with persistent disk, adequate
-RAM for the release build, PostgreSQL, model/tokenizer caches and expected
-streams. Choose an architecture supported by the pinned container bases. Measure
+RAM for PostgreSQL, model/tokenizer caches and expected
+streams, and for the release build if you build from source. The published image
+supports amd64 and arm64. Measure
 memory, connection use, derivation lag and stream concurrency before choosing
 production instance size; do not size it from user count alone. Include disk,
 backups, egress, domain, mail, database and monitoring in cost estimates.
@@ -35,28 +37,34 @@ stream and load-balancer deadlines, shutdown/drain, storage, networking and
 rollout connection budgets. SSE keepalives do not extend a platform's total
 request deadline. They are not the primary path qualified by this guide.
 
-## 2. Prepare secrets and build the same release for migrations and serving
+## 2. Prepare secrets and run one release for migrations and serving {: #2-prepare-secrets-and-build-the-same-release-for-migrations-and-serving}
 
-Check out a reviewed release SHA and install Docker with Compose. The source
-build verifies the locked Wolfi APKs with the pinned package signing key.
-This guide qualifies a source build;
-[verified builds](deployment.md#versions-and-verified-builds) covers checking
-one. To run a published release image instead, see
-[pulling a published image](deployment.md#pulling-and-starting-a-promoted-image).
+Install Docker with Compose, then check out the newest release. The release tag
+you check out picks the version; to run another one, check out its tag instead,
+for example `git checkout v2026.12.1`.
 
 ```sh
-cd ixway/deploy
+git clone https://github.com/Ixway-Labs/ixway
+cd ixway
+git checkout "$(git tag --list 'v*' --sort=-version:refname | grep -v -- -rc | head -n 1)"
+cd deploy
 cp .env.example .env
 cp ixway.env.example ixway.env
 chmod 600 .env ixway.env
+sed -i.bak \
+  -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=compose.yaml|" \
+  -e "s|^IXWAY_IMAGE_TAG=.*|IXWAY_IMAGE_TAG=$(git describe --tags --exact-match --exclude '*-rc*' | sed 's/^v//')|" \
+  .env
+rm -f .env.bak
+grep '^IXWAY_IMAGE_TAG=' .env
 ```
 
-The `COMPOSE_FILE` line that `.env.example` ships makes every `docker compose`
-command in `deploy/` use the source build. Restrict the two settings files, as above. The build makes
-`config/runtime.exs` and `priv/` readable inside the image, so a checkout made
-under `umask 077` also works.
+The last line prints the release that both Ixway services run, such as
+`IXWAY_IMAGE_TAG=2026.12.1`. Keep the two settings files readable only by you,
+as above. [Verify the release's signature](releasing.md#verify-a-release)
+before you rely on it.
 
-To pin both Ixway services to a pre-pulled digest, set `IXWAY_IMAGE_REF` to the
+To pin both Ixway services to a digest instead, set `IXWAY_IMAGE_REF` to the
 complete `repository@sha256:…` reference in `.env`. Set `POSTGRES_IMAGE_REF`
 independently to a compatible PostgreSQL image. `IXWAY_RUNTIME_ENV_FILE` accepts
 an absolute path outside the checkout. Docker Compose 2.30 or newer reads that
@@ -96,17 +104,14 @@ from the database. Older encrypted stores can still need historical browser
 roots; follow [rotation and restore](deployment.md#encryption-custody-rotation-and-restore)
 before retiring any key or `SECRET_KEY_BASE`.
 
-Leave `IXWAY_IMAGE` and `IXWAY_IMAGE_TAG` populated in `.env` even for a source
-build: base Compose interpolation still checks them; the build override replaces
-both service images. Set `IXWAY_LOCAL_TAG` to identify your candidate. Do not
-print resolved `docker compose config` into logs: it contains secrets.
+Do not print resolved `docker compose config` into logs: it contains secrets.
 
 ```sh
 docker compose config --quiet
-docker compose build ixway
+docker compose pull
 docker compose up -d
 tries=0
-until curl -fs --max-time 5 'http://127.0.0.1:4000/readyz?surface=application'; do
+until curl -fs --max-time 5 "http://$(docker compose port ixway 4000 2>/dev/null)/readyz?surface=application"; do
   tries=$((tries + 1))
   if [ "$tries" -ge 36 ] ||
       docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' | grep -q '^migrate exited [1-9]'; then
@@ -119,7 +124,7 @@ until curl -fs --max-time 5 'http://127.0.0.1:4000/readyz?surface=application'; 
 done
 ```
 
-Both `migrate` and `ixway` use that same local image. The loop stops when
+Both `migrate` and `ixway` use that same image. The loop stops when
 `migrate` fails or after three minutes, and prints container states and recent
 logs, not settings.
 Confirm the one-shot migration exited successfully before diagnosing server
@@ -127,13 +132,36 @@ startup. PostgreSQL data lives in `postgres-data`; downloaded caches live in
 `ixway-cache`. Never use `down -v` on a retained installation. A cache volume
 is not a database backup.
 
+### Build from source instead {: #build-from-source}
+
+Skip this if you run the published image. The source build verifies the locked
+Wolfi APKs with the pinned package signing key;
+[verified builds](deployment.md#versions-and-verified-builds) covers checking
+one. Check out a reviewed release and prepare the settings as above, then run
+this in `deploy/` in place of `docker compose pull`:
+
+```sh
+sed -i.bak \
+  -e "s|^COMPOSE_FILE=compose.yaml|COMPOSE_FILE=compose.yaml:compose.build.yaml|" \
+  -e "s|^IXWAY_BUILD_REVISION=.*|IXWAY_BUILD_REVISION=$(git rev-parse HEAD)|" \
+  .env
+rm -f .env.bak
+docker compose build ixway
+```
+
+Every `docker compose` command in `deploy/` then uses the image you built, for
+both services. Leave `IXWAY_IMAGE` and `IXWAY_IMAGE_TAG` as they are: the
+build override replaces them. Set `IXWAY_LOCAL_TAG` to identify your candidate.
+The build makes `config/runtime.exs` and `priv/` readable inside the image, so
+a checkout made under `umask 077` also works.
+
 ### Run a qualified image with Podman
 
 A [verified build](deployment.md#versions-and-verified-builds) uses Docker
 Buildx and qualifies the final OCI artifact with attestations and Grype. On a
 native Linux Podman host, use that artifact's digest with both the one-shot
-migration and the gateway. Pass `-f compose.yaml` so the source-build override
-named in `.env` is not used. [Podman Compose delegates to a Compose provider](https://docs.podman.io/en/latest/markdown/podman-compose.1.html).
+migration and the gateway. Pass `-f compose.yaml` so a source-build override
+named in `.env` is never used. [Podman Compose delegates to a Compose provider](https://docs.podman.io/en/latest/markdown/podman-compose.1.html).
 The commands here use the Docker Compose provider from Ubuntu’s `docker-compose-v2`
 package. On other systems, set `PODMAN_COMPOSE_PROVIDER` to the installed
 Docker Compose executable. Podman needs service-name resolution on the project
@@ -635,8 +663,10 @@ exact billing ledger under overload.
   not let two installations refresh the same provider login. A rotated token in
   an old backup can require a fresh login, not a retry loop.
 - Before upgrading, take a restorable database backup and preserve the exact
-  source/image reference, configuration and keyring. Build the candidate, run its
-  migrations once, and recreate the server with the same Compose overrides.
+  source/image reference, configuration and keyring. Pull the new release (or
+  build it), run its migrations once, and recreate the server with the same
+  Compose overrides; [upgrade](https://docs.ixway.ai/upgrade-back-up-and-recover.html#upgrade)
+  has the commands.
   Qualify rollback separately: old code is not automatically compatible with a
   new schema. Do not edit shipped migrations or run destructive volume commands.
 - Restore into an isolated network, verify decryption with the retained keyring,
@@ -678,8 +708,8 @@ image. Its network has no outbound access and it publishes no port, so the copy
 can reach neither providers nor clients and cannot refresh a provider login
 that the live installation holds. `!reset` needs Compose 2.24 or later. Set
 `stamp` to the backup you restore, and point `IXWAY_RUNTIME_ENV_FILE` at the
-retained keyring, wherever you keep it. On the published-image path, leave
-`compose.build.yaml` out of `COMPOSE_FILE`.
+retained keyring, wherever you keep it. If you build from source, put
+`compose.build.yaml` after `compose.yaml` in `COMPOSE_FILE`.
 
 ```sh
 cat > compose.restore.yaml <<'EOF'
@@ -693,7 +723,7 @@ networks:
 EOF
 stamp=20261217T014118Z
 export COMPOSE_PROJECT_NAME=ixway-restore
-export COMPOSE_FILE=compose.yaml:compose.build.yaml:compose.restore.yaml
+export COMPOSE_FILE=compose.yaml:compose.restore.yaml
 export IXWAY_RUNTIME_ENV_FILE=$HOME/ixway-keyring/ixway-$stamp.env
 docker compose up -d --wait postgres
 docker compose exec -T postgres pg_restore -U ixway -d ixway --exit-on-error < ~/ixway-backups/ixway-$stamp.dump
@@ -724,7 +754,7 @@ project's database, so check the name first.
 To recover onto the copy instead, stop the old installation with
 `docker compose stop` in a shell without the exports above. Then, in the drill
 shell, run `docker compose down`, which keeps the volumes,
-`export COMPOSE_FILE=compose.yaml:compose.build.yaml` and `docker compose up -d`.
+`export COMPOSE_FILE=compose.yaml` and `docker compose up -d`.
 The copy then publishes its port and reaches providers again. Put the
 `COMPOSE_PROJECT_NAME` and `IXWAY_RUNTIME_ENV_FILE` values into `.env`, so
 later commands address the copy. Its network is new, so repeat the

@@ -39,7 +39,8 @@ mix ixway.release.version --promote 2026.12.1-rc.2                 # 2026.12.1
 1. **Prepare release.** Dispatch it on `main`. It runs
    `scripts/prepare_release.py --prepare`, which picks the next number for the
    current month from the release tags and changelog. It stamps that version
-   into `mix.exs` and the local container defaults, and moves the changelog's
+   into `mix.exs`, the local container defaults and the image tag in
+   `deploy/.env.example`, and moves the changelog's
    `## Unreleased` notes under a new `## YEAR.MONTH.NUMBER` heading with a
    comparison link. The bot opens a `chore(release): prepare vVERSION` PR and
    merges it once the required checks pass. If it times out, merge the PR by

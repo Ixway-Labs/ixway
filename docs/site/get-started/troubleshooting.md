@@ -11,7 +11,8 @@ share it.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `docker compose up` stops with "port is already allocated" or "address already in use" for `127.0.0.1:4000`. | Another program on this machine already listens on port 4000. | Publish ixway on another host port, as in [Use another host port](#another-port). |
+| `docker compose up` stops with "port is already allocated" or "address already in use" for `127.0.0.1:4000`. | Another program or container already uses port 4000. | Publish ixway on another host port, as in [Use another host port](#another-port). |
+| The readiness check prints an answer, but `http://localhost:4000` shows another application, or `docker compose ps -a` shows no running `ixway`. | Another program on this machine already answers on port 4000. With Docker in a virtual machine, as on macOS, Compose may not report the conflict. | Publish ixway on another host port, as in [Use another host port](#another-port). |
 | `docker compose ps -a` shows `migrate` as `Exited (1)`, and `ixway` never starts. | The migration job refused its settings. Run `docker compose logs migrate` to see why. Common messages: "IXWAY_ADMIN_TOKEN is still the placeholder from the example file", "IXWAY_ENCRYPTION_KEYS requires named base64 32-byte keys", or `password authentication failed`. | Replace every `replace-with-…` value in `ixway.env`. For a password failure, `POSTGRES_PASSWORD` changed after the database volume was created: put the original back in `.env`. |
 | `GET /readyz` answers 503 with `{"status":"not_ready","reason":"no_routable_backends"}`. | Plain `/readyz` checks that the gateway can route traffic. A new install has no provider yet. | During setup, check `/readyz?surface=application`, which needs no provider. Plain `/readyz` turns ready once you [add a provider](connect-a-provider.md). |
 | Pages load, but "Lost connection. Reconnecting…" stays up and buttons do nothing. | The browser's host name differs from the host in `IXWAY_PUBLIC_URL`, so the live connection is refused. A proxy that drops WebSocket upgrades does the same. | Open ixway at exactly the `IXWAY_PUBLIC_URL` origin, for example `localhost`, not `127.0.0.1`. Make the proxy pass WebSocket upgrades. |
@@ -28,8 +29,8 @@ share it.
 Compose adds port lists together, so the replacement port needs `!override`,
 which Compose 2.24 and later understand. This example publishes ixway on
 port 4300 and adds `compose.port.yaml` to the files that `COMPOSE_FILE` in
-`.env` already names, for a source build or a published image. Run it in
-`deploy/`.
+`.env` already names, for a published image or a source build. Run it once in
+`deploy/`, after the step that generates the secrets.
 
 ```sh
 cat > compose.port.yaml <<'EOF'
@@ -41,11 +42,13 @@ EOF
 sed -i.bak 's|^COMPOSE_FILE=.*|&:compose.port.yaml|' .env
 sed -i.bak 's|^IXWAY_PUBLIC_URL=.*|IXWAY_PUBLIC_URL=http://localhost:4300|' ixway.env
 rm -f .env.bak ixway.env.bak
-docker compose up -d
 ```
 
-Then use `localhost:4300` wherever the quickstart says `localhost:4000`,
-including the readiness check, and request a new sign-in link.
+Behind an HTTPS proxy, leave out the `IXWAY_PUBLIC_URL` line and point the
+proxy at the new port instead. If ixway is already installed, apply the change
+with `docker compose up -d` and request a new sign-in link. During a first
+install, go back to the quickstart and continue. Its readiness check finds the
+port itself; use `localhost:4300` wherever else it says `localhost:4000`.
 
 ## Keys and requests {: #requests}
 

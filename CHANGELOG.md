@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **The guides install the published image:** the quickstarts and the
+  self-hosting guides check out the newest release and run its image from
+  `ghcr.io/ixway-labs/ixway` instead of building from source. A new
+  `deploy/.env` runs the published image too. To keep building from source, set
+  `COMPOSE_FILE=compose.yaml:compose.build.yaml` in it. An existing `.env` is not
+  affected.
+- **Live counts each request once:** the count beside **Pause** on **Requests ›
+  Live** could be higher than the number of requests, because a request that
+  finished just before its details were stored was counted again. The same
+  happened to requests that fell back to another provider, and to those that
+  started just before the page opened.
+- **API Documentation links its guides on docs.ixway.ai:** six links under
+  **Guides** opened the Markdown files on GitHub.
+
 ## 2026.12.1
 
 [All changes on GitHub](https://github.com/Ixway-Labs/ixway/compare/3873b2060a03c2f032aace2f2dc168ede765ad96...v2026.12.1)

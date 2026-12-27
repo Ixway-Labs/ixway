@@ -5,8 +5,9 @@ teammate's first request in it. This page is the short path. The
 [small-team self-hosting guide](team-self-hosting.md) explains each choice,
 including managed Postgres, Codex logins and the qualification checklist.
 
-You need a Linux host with Docker and Compose v2, `git` and `openssl`, a host
-name your team can reach over HTTPS, and a provider API key. A mail provider
+You need a Linux host with Docker, Compose 2.30 or later, `git`, `openssl` and
+`curl`, a host name your team can reach over HTTPS, and a provider API key. The
+published release image runs on amd64 and arm64. A mail provider
 is optional. Without one, you read sign-in links from the operator mailbox
 and pass them on.
 
@@ -21,22 +22,28 @@ and pass them on.
 1. Prepare the host. Expose only HTTPS (443), and 80 if your certificate
    needs it. Do not expose ports 4000, 5432 or the Erlang distribution ports.
 
-2. Get the source and protect the settings files.
+2. Get the newest release and protect the settings files.
 
    ```sh
    git clone https://github.com/Ixway-Labs/ixway
-   cd ixway/deploy
+   cd ixway
+   git checkout "$(git tag --list 'v*' --sort=-version:refname | grep -v -- -rc | head -n 1)"
+   cd deploy
    cp .env.example .env
    cp ixway.env.example ixway.env
    chmod 600 .env ixway.env
    ```
 
-3. Generate the secrets and set the public URL.
+   The release you check out is the version you run. To run another one, check
+   out its tag instead, for example `git checkout v2026.12.1`.
+
+3. Select the release image, generate the secrets and set the public URL.
 
    ```sh
    sed -i.bak \
      -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" \
-     -e "s|^IXWAY_BUILD_REVISION=.*|IXWAY_BUILD_REVISION=$(git rev-parse HEAD)|" \
+     -e "s|^COMPOSE_FILE=.*|COMPOSE_FILE=compose.yaml|" \
+     -e "s|^IXWAY_IMAGE_TAG=.*|IXWAY_IMAGE_TAG=$(git describe --tags --exact-match --exclude '*-rc*' | sed 's/^v//')|" \
      .env
    sed -i.bak \
      -e "s|^SECRET_KEY_BASE=.*|SECRET_KEY_BASE=$(openssl rand -base64 64 | tr -d '\n')|" \
@@ -46,11 +53,13 @@ and pass them on.
      -e "s|^PHX_HOST=.*|PHX_HOST=<HOST_NAME>|" \
      ixway.env
    rm -f .env.bak ixway.env.bak
+   grep '^IXWAY_IMAGE_TAG=' .env
    ```
 
-   `<HOST_NAME>` is the name your team opens in a browser, such as
-   `ixway.example.com`. Every link Ixway generates uses `IXWAY_PUBLIC_URL`.
-   `IXWAY_BUILD_REVISION` records the commit you build in the image.
+   **Check:** the last line prints the release you checked out, such as
+   `IXWAY_IMAGE_TAG=2026.12.1`. `<HOST_NAME>` is the name your team opens in a
+   browser, such as `ixway.example.com`. Every link Ixway generates uses
+   `IXWAY_PUBLIC_URL`.
    Non-loopback installs need HTTPS; see
    [public origin and HTTPS](deployment.md#public-origin-and-https).
 
@@ -67,12 +76,14 @@ and pass them on.
    `mailgun`; `mailgun` also needs `MAILER_DOMAIN`. `MAILER_FROM` must be a
    sender the provider has verified.
 
-5. Build and start Ixway, then wait until it answers on the host.
+5. Start Ixway, then wait until it answers on the host. This needs port 4000
+   free on `127.0.0.1`; if it is not,
+   [set another host port](troubleshooting.md#another-port) first.
 
    ```sh
-   docker compose up --build -d
+   docker compose up -d
    tries=0
-   until curl -fs --max-time 5 'http://127.0.0.1:4000/readyz?surface=application'; do
+   until curl -fs --max-time 5 "http://$(docker compose port ixway 4000 2>/dev/null)/readyz?surface=application"; do
      tries=$((tries + 1))
      if [ "$tries" -ge 36 ] ||
          docker compose ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}' | grep -q '^migrate exited [1-9]'; then
@@ -85,7 +96,9 @@ and pass them on.
    done
    ```
 
-   The first build takes a while. **Check:** the loop prints
+   The first start downloads the image. To compile Ixway yourself, first
+   [build from source](quickstart-homelab.md#build-from-source).
+   **Check:** the loop prints
    `{"status":"ready"}`. If `migrate` fails or Ixway is not ready within three
    minutes, it stops and prints the state of each container and the last log lines of `migrate` and
    `ixway`; look the message up in
@@ -141,7 +154,7 @@ and pass them on.
    `0`. The gateway can change when the Compose network is recreated, for
    example after `docker compose down`. Run this step again then.
 
-8. Create the owner and sign in. Follow steps 4 to 7 of the
+8. Create the owner and sign in. Follow steps 5 to 8 of the
    [homelab quickstart](quickstart-homelab.md#install), opening
    `https://<HOST_NAME>/users/log-in` instead of `localhost`. With mail set up,
    the link arrives by email instead of the operator mailbox. Optionally add an

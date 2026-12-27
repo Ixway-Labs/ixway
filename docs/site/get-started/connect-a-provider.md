@@ -29,7 +29,8 @@ panel lists exactly what **Save provider** will write.
 2. Choose **Add provider**.
 3. Choose a tile, such as **Anthropic**, **OpenAI** or **OpenRouter**. For
    another hosted API (Groq, DeepSeek, Mistral, xAI and others), use
-   **More providers**.
+   **More providers**. If it is not there either, use the
+   [**OpenAI-compatible** tile](#openai-compatible).
 4. Optional: change **Name**, the provider's ID, which cannot change after
    you save. **Label** sets a display name.
 5. Leave **Credential** on **Store a new key**. Paste the raw key into
@@ -49,6 +50,29 @@ from the server. **AWS Bedrock** and **Google Vertex** use the server's own
 cloud identity. Each tile's options are in
 [providers and models](providers-and-models.md#adding-a-provider). Models
 the catalogue does not price stay [unpriced](pricing.md#unpriced).
+
+### Any other OpenAI-compatible API {: #openai-compatible}
+
+The **OpenAI-compatible** tile connects an API that ixway has no preset for,
+as long as it answers OpenAI Chat Completions requests under `/v1`. Follow the
+steps above with these differences:
+
+1. Choose **OpenAI-compatible** and set **Name**, such as `my-api`. The preset
+   name is `compatible`.
+2. Enter **Endpoint URL**: the server root, such as `https://api.example.com`.
+   ixway adds `/v1` and drops a pasted trailing `/v1`.
+3. **Store a new key** needs a key. If the API takes none, set **Credential**
+   to **No authentication**.
+4. If **Check connection** gets no model list, choose **Continue without the
+   model list** and enter the exact **Model IDs**.
+5. **Prices** has no catalogue rates for a provider ixway does not know. Its
+   models and requests show as [unpriced](pricing.md#unpriced), not as $0.
+   After you save the provider, declare your rates as
+   [price overrides](pricing.md#overrides). They apply to requests made from
+   then on.
+
+If the API uses another path prefix or header, choose **All fields** below the
+tiles; see [OpenAI-compatible APIs](providers-openai-compatible.md).
 
 ## Add a local engine {: #local}
 

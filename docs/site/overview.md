@@ -8,11 +8,12 @@ developers pointing a client at the gateway.
 
 {: diagram="ixway-at-a-glance" alt="Clients send requests through ixway to providers and local engines; ixway records usage and cost"}
 
-> #### Installed from source {: .info}
+> #### Which version these pages describe {: .info}
 >
-> These pages describe the source they were built from. The quickstarts build
-> the image from a checkout of that source, so what you install matches what
-> you read here.
+> The quickstarts install the newest published release. These pages can be a
+> little ahead of it; the [changelog](../../CHANGELOG.md) lists what is not
+> released yet. In your installation, **Docs** in the header matches the
+> version you run.
 
 ## Choose your path {: #choose-your-path}
 

@@ -46,13 +46,21 @@ defmodule IxwayWeb.APIReferenceLiveTest do
     test "links the guides the SDK READMEs point at", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/api-docs")
 
+      # Each opens a page the public site is built from, so none can 404.
+      published = Enum.map(Mix.Project.get!().site_guides(), &Path.basename(&1, ".md"))
+
       for guide <-
-            ~w(api-keys.md route-economics.md routing-and-batches.md execution-observability.md) do
-        assert has_element?(view, ~s(#api-guides a[href$="docs/#{guide}"]))
+            ~w(api api-keys route-economics routing-and-batches execution-observability metrics) do
+        assert guide in published
+
+        assert has_element?(
+                 view,
+                 ~s(#api-guides a[href="https://docs.ixway.ai/#{guide}.html"][target="_blank"])
+               )
       end
 
       # A guide the configuration guide covers opens in-app, matching this
-      # install's version, not the repository's main branch.
+      # install's version, not the public site.
       assert has_element?(
                view,
                ~s(#api-guides a[href="/docs/providers-and-models#adding-a-provider"]),
