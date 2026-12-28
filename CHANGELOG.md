@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2026.12.2
+
+[All changes on GitHub](https://github.com/Ixway-Labs/ixway/compare/a4db67cc7fe6dccc082046f3d3f788662c63c44b...v2026.12.2)
+
 - **Behaviour change: Ixway looks for efficiency findings on the organization's
   behalf, and permissions decide who sees them:** a recurring scan used to run
   with the access of the person who enabled it, so it stopped when they left,
