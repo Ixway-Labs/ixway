@@ -51,6 +51,10 @@
   started just before the page opened.
 - **API Documentation links its guides on docs.ixway.ai:** six links under
   **Guides** opened the Markdown files on GitHub.
+- **HTTP client update for CVE-2026-155482:** Mint, the library Ixway uses to
+  call providers, is updated to 1.12.2. A server Ixway called could send a very
+  long `Content-Length` header and make Ixway spend CPU on every part of the
+  response. The advisory rates it medium.
 
 ## 2026.12.1
 
