@@ -168,7 +168,7 @@ defmodule Ixway.Efficiency.Issues do
       from(f in Finding,
         join: i in subquery(listable),
         on: i.id == f.issue_id and i.project_id == f.project_id and i.type_id == f.type_id,
-        join: k in "virtual_keys",
+        join: k in subquery(Scope.visible_keys(scope, scope.projects)),
         on: k.id == f.virtual_key_id and k.project_id == f.project_id,
         where: f.last_seen_at >= ^cutoff,
         where:
@@ -196,7 +196,7 @@ defmodule Ixway.Efficiency.Issues do
   def people(caller, opts \\ []) do
     scope = Scope.for_caller(caller, opts[:project_id])
 
-    if scope.system or scope.people do
+    if Enum.any?(scope.projects, &Scope.people?(scope, &1)) do
       scope
       |> eligible()
       |> where([i], i.scope_kind == "individual")
@@ -380,23 +380,21 @@ defmodule Ixway.Efficiency.Issues do
   end
 
   defp eligible(scope, bounds \\ nil) do
-    projects = Enum.filter(scope.projects, &Scope.allowed?(scope, &1))
-    evidence = candidate_evidence(bounds)
+    evidence = candidate_evidence(scope, bounds)
 
     from i in Issue,
       as: :candidate,
-      where: i.project_id in ^projects,
-      where:
-        i.project_id in ^scope.aggregate_projects or
-          (i.scope_kind == "individual" and i.scope_subject_id in ^List.wrap(scope.self_owner)),
+      where: i.project_id in ^scope.projects,
       where: exists(subquery(evidence))
   end
 
-  defp candidate_evidence(bounds) do
+  # A recommendation is listed when at least one of its findings is on a key
+  # the reader may see; its audience must match that key's custody.
+  defp candidate_evidence(scope, bounds) do
     cutoff = DateTime.add(DateTime.utc_now(), -30, :day)
 
     from(f in Finding,
-      join: k in "virtual_keys",
+      join: k in subquery(Scope.visible_keys(scope, scope.projects)),
       on: k.id == f.virtual_key_id and k.project_id == f.project_id,
       where:
         f.issue_id == parent_as(:candidate).id and
@@ -432,7 +430,7 @@ defmodule Ixway.Efficiency.Issues do
       order_by: [
         desc:
           fragment(
-            "(SELECT max(f.last_seen_at) FROM efficiency_findings f WHERE f.issue_id = ?)",
+            "(SELECT max(f.last_seen_at) FROM efficiency_findings f JOIN virtual_keys k ON k.id = f.virtual_key_id AND NOT k.privacy_mode WHERE f.issue_id = ?)",
             i.id
           ),
         desc: i.id
@@ -449,7 +447,7 @@ defmodule Ixway.Efficiency.Issues do
       query,
       [i],
       fragment(
-        "coalesce(?, (SELECT CASE WHEN count(DISTINCT f.review_state) = 1 THEN min(f.review_state) WHEN bool_or(f.review_state = 'open') THEN 'open' ELSE 'mixed' END FROM efficiency_findings f WHERE f.issue_id = ? AND f.last_seen_at >= ?))",
+        "coalesce(?, (SELECT CASE WHEN count(DISTINCT f.review_state) = 1 THEN min(f.review_state) WHEN bool_or(f.review_state = 'open') THEN 'open' ELSE 'mixed' END FROM efficiency_findings f JOIN virtual_keys k ON k.id = f.virtual_key_id AND NOT k.privacy_mode WHERE f.issue_id = ? AND f.last_seen_at >= ?))",
         i.review_state,
         i.id,
         ^cutoff

@@ -39,6 +39,7 @@ defmodule Ixway.ManagedPolicy do
     analytics.maintainer_enabled
     ask.enabled
     ask.include_content
+    efficiency.detection
     extract.call_exclude_tools
     extract.call_policy
     extract.call_tools

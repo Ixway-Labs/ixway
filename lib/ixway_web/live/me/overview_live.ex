@@ -36,6 +36,10 @@ defmodule IxwayWeb.Me.OverviewLive do
     socket
     |> assign(:filter, filter)
     |> assign(:window_query, Filters.encode(filter, default_window: :week))
+    |> assign(
+      :findings_query,
+      Filters.encode(Shared.findings_window(filter), default_window: :week)
+    )
   end
 
   @impl true
@@ -52,6 +56,7 @@ defmodule IxwayWeb.Me.OverviewLive do
   defp read(socket) do
     caller = socket.assigns.current_scope
     bounds = Filters.period_bounds(socket.assigns.filter)
+    findings_window = Shared.findings_window(socket.assigns.filter)
 
     AsyncRead.start(socket, fn ->
       %{from: from, to: to} = bounds
@@ -71,7 +76,7 @@ defmodule IxwayWeb.Me.OverviewLive do
         models: models,
         model_colors:
           Breakdown.colors(Enum.map(models, &{&1.model || Terms.missing(:model), &1.cost_usd})),
-        open_findings: open_findings(caller)
+        open_findings: MyUsage.open_findings(caller, Shared.report_bounds(findings_window))
       }
       |> Map.merge(sessions(caller, from, to))
     end)
@@ -83,13 +88,6 @@ defmodule IxwayWeb.Me.OverviewLive do
     sessions = MyUsage.sessions(caller, from, to, 5)
     refs = for %{id: id} when is_binary(id) <- sessions, do: {:session, id}
     %{sessions: sessions, admitted: IxwayWeb.AccessPolicy.admitted_details(caller, refs)}
-  end
-
-  defp open_findings(caller) do
-    case MyUsage.findings(caller) do
-      {:ok, findings} -> Enum.count(findings, &(&1.review_state == "open"))
-      {:error, _} -> nil
-    end
   end
 
   @impl true
@@ -289,7 +287,7 @@ defmodule IxwayWeb.Me.OverviewLive do
           <p class="px-4 py-3">
             <.link
               id="me-open-findings"
-              navigate={~p"/me/findings"}
+              navigate={~p"/me/findings?#{@findings_query}"}
               class="link link-hover tabular-nums"
             >
               {if @open_findings, do: delimit(@open_findings), else: "—"} open {if @open_findings == 1,

@@ -89,7 +89,7 @@ defmodule Ixway.Efficiency.Presentation do
         provenance = assessment.evidence["provenance"] || %{}
 
         coverage =
-          if row.project_id in scope.aggregate_projects,
+          if Scope.people?(scope, row.project_id),
             do: assessment.coverage,
             else: %{
               "scope" =>
@@ -148,7 +148,9 @@ defmodule Ixway.Efficiency.Presentation do
       finding: finding(scope, row),
       occurrences:
         occurrences |> with_calls(allowed_content) |> Enum.map(&public_occurrence(&1, captured)),
-      owned_by_caller: owned_by_caller?(scope, row),
+      # The request and session pages admit a reader who is not org-wide only
+      # for their own rows.
+      owned_by_caller: Scope.own_key?(scope.caller, row.virtual_key_id),
       assessments: assessments,
       reviews: reviews,
       comparisons: comparisons,
@@ -161,19 +163,6 @@ defmodule Ixway.Efficiency.Presentation do
       comparison_options: comparison_options(scope, row)
     }
   end
-
-  # Whether the finding is the viewer's own custody: the request and session
-  # pages admit a reader who is not org-wide only for their own rows.
-  defp owned_by_caller?(%{caller: %{actor_id: actor_id}}, row) when is_binary(actor_id) do
-    Repo.exists?(
-      from k in "virtual_keys",
-        where: k.id == type(^row.virtual_key_id, :binary_id),
-        where: k.custody_kind == "personal",
-        where: k.owner_user_id == type(^actor_id, :binary_id)
-    )
-  end
-
-  defp owned_by_caller?(_scope, _row), do: false
 
   # The tool call each occurrence's block answers, joined on the block hash
   # within the request's own session and agent: its tool name, the call to

@@ -1,7 +1,7 @@
 defmodule Ixway.Efficiency.Store do
   @moduledoc """
   Transactional finding import. Sources propose; the host recomputes every
-  deterministic candidate from the authorized snapshot. No supplied prose,
+  deterministic candidate from detection's own snapshot. No supplied prose,
   authority, reviewer fields or savings assertion crosses this v1 boundary.
 
   Project advisory locks serialize imports across nodes. The independent unique
@@ -9,14 +9,30 @@ defmodule Ixway.Efficiency.Store do
   reconnects a finding when retention removes an original carrier anchor.
   """
   import Ecto.Query
-  alias Ixway.Efficiency.{Assessment, Catalog, Finding, Issues, Method, Occurrence, Run, Scope}
+
+  alias Ixway.Efficiency.{
+    Assessment,
+    Catalog,
+    Detection,
+    Finding,
+    Issues,
+    Method,
+    Occurrence,
+    Run
+  }
+
   alias Ixway.Observe.Blocks.Store, as: BlockStore
+  alias Ixway.Observe.RequestRecord
   alias Ixway.Repo
 
-  @doc "Recomputes candidate evidence and imports validated findings in a transaction."
-  @spec persist(caller :: term(), snapshot :: map(), candidates :: [map()], source :: String.t()) ::
-          {:ok, map()} | {:error, atom()}
-  def persist(caller, snapshot, candidates, source) do
+  @doc "Recomputes candidate evidence and imports validated findings in a transaction. `requester_id` records who asked for a manual scan; it grants nothing."
+  @spec persist(
+          snapshot :: map(),
+          candidates :: [map()],
+          source :: String.t(),
+          requester_id :: String.t() | nil
+        ) :: {:ok, map()} | {:error, atom()}
+  def persist(snapshot, candidates, source, requester_id \\ nil) do
     method = Method.for_config(snapshot.config)
     canonical = method.candidates(snapshot, snapshot.config)
 
@@ -29,9 +45,9 @@ defmodule Ixway.Efficiency.Store do
         BlockStore.references_lock()
       ])
 
-      if current_evidence?(method, caller, snapshot, candidates) do
+      if current_evidence?(method, snapshot, candidates) do
         Catalog.persist!()
-        run = run!(caller, snapshot, source)
+        run = run!(requester_id, snapshot, source)
         findings = Enum.map(candidates, &candidate!(method, &1, run))
 
         {:ok,
@@ -44,10 +60,20 @@ defmodule Ixway.Efficiency.Store do
     end
   end
 
-  defp current_evidence?(method, caller, snapshot, candidates) do
-    scope = Scope.for_caller(caller, snapshot.project_id)
-    base = Scope.requests(scope, snapshot.project_id)
-    Scope.allowed?(scope, snapshot.project_id) and method.current_evidence?(base, candidates)
+  defp current_evidence?(method, snapshot, candidates) do
+    Detection.active?(snapshot.project_id) and
+      method.current_evidence?(named_requests(snapshot.project_id, candidates), candidates)
+  end
+
+  # The recheck runs under the authority lock. It settles which of the requests
+  # the candidates name are still analyzable once, before the detector's joins,
+  # and never reads the project's whole history.
+  defp named_requests(project_id, candidates) do
+    ids = for c <- candidates, o <- c.occurrences, uniq: true, do: o.request_id
+    named = project_id |> Detection.requests() |> where([request: r], r.id in ^ids)
+
+    from(r in {"named_requests", RequestRecord}, as: :request)
+    |> with_cte("named_requests", as: ^named, materialized: true)
   end
 
   defp valid?(candidates, canonical) when is_list(candidates) do
@@ -60,7 +86,7 @@ defmodule Ixway.Efficiency.Store do
   defp occurrences_valid?(method, candidates),
     do: Enum.all?(candidates, &(validate_occurrences(method, &1.occurrences) == :ok))
 
-  defp run!(caller, snapshot, source) do
+  defp run!(requester_id, snapshot, source) do
     Repo.insert!(%Run{
       project_id: snapshot.project_id,
       source: source,
@@ -70,7 +96,7 @@ defmodule Ixway.Efficiency.Store do
       coverage: snapshot.coverage,
       window_start: snapshot.window_start,
       window_end: snapshot.window_end,
-      actor_id: caller.actor_id,
+      actor_id: requester_id,
       snapshot_hash: digest(snapshot)
     })
   end

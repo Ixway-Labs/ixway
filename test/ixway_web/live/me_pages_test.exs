@@ -573,6 +573,53 @@ defmodule IxwayWeb.MePagesTest do
       assert has_element?(overview, "#me-open-findings", "1 open finding")
     end
 
+    test "Overview counts and links the same period Findings lists", ctx do
+      [mine] = finding_ids(ctx.alice)
+
+      # Last seen before the default week, inside the thirty retained days.
+      Ixway.Repo.update_all(
+        from(f in Ixway.Efficiency.Finding, where: f.id == ^mine),
+        set: [last_seen_at: DateTime.add(DateTime.utc_now(), -10, :day)]
+      )
+
+      week = open(ctx, :alice, ~p"/me")
+      assert has_element?(week, "#me-open-findings[href='/me/findings']", "0 open findings")
+
+      # A window past the retained days reads all of them on both pages.
+      for window <- ~w(month quarter) do
+        view = open(ctx, :alice, ~p"/me?window=#{window}")
+
+        assert has_element?(
+                 view,
+                 "#me-open-findings[href='/me/findings?window=month']",
+                 "1 open finding"
+               )
+      end
+    end
+
+    test "the notification bell counts my new findings and follows my access", ctx do
+      [mine] = finding_ids(ctx.alice)
+      view = open(ctx, :alice, ~p"/me")
+      Tayori.Test.open_news(view)
+      item = view |> element("#news-findings") |> render()
+      assert item =~ "1 new finding in your work"
+      assert item =~ ~s(href="/me/findings")
+
+      # An owner who may read everyone's findings is told only about their own.
+      owner = open(ctx, :owner, ~p"/me")
+      Tayori.Test.open_news(owner)
+      assert owner |> element("#news-findings") |> render() =~ "1 new finding in your work"
+
+      Ixway.Repo.update_all(
+        from(f in Ixway.Efficiency.Finding, where: f.id == ^mine),
+        set: [review_state: "reviewed"]
+      )
+
+      Tayori.Test.close_news(view)
+      Tayori.Test.open_news(view)
+      refute has_element?(view, "#news-findings")
+    end
+
     test "a finding in a session someone else also worked in leads to my requests in it", ctx do
       [mine] = finding_ids(ctx.alice)
       sid = join(ctx.bob, ctx.alice)

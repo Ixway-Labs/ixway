@@ -90,7 +90,7 @@ table answers "why is this page empty?".
 |---|---|---|
 | Turn and tool-call labels, Purpose | A **Labeling backend** chosen under **Settings › Intelligence**, plus stored text or **Analyze without stored bodies** | Yes, until you choose a backend |
 | Session summaries | Labeling, **Allow session summaries**, at least one labeled turn, and a session that has gone quiet | No, once labeling is on |
-| Findings | **Scan project**, or **Enable recurring scans**, on the Findings page | Yes |
+| Findings | [Efficiency detection](data-and-privacy.md#efficiency-detection) on for the project | No on a new installation. An upgraded one analyzes only projects somebody turned on |
 | Ask | **Enable Ask**, an **Ask model**, an active key with the `ask` role, queries turned on, and a model that can call tools in tools mode | Yes |
 | Outputs | Captured content for the turns that produced them | No, while capture is on |
 | Bodies on a request page | Capture allowed for that key, and the raw body within its window and size limit | No |

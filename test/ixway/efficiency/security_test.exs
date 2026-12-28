@@ -396,16 +396,25 @@ defmodule Ixway.Efficiency.SecurityTest do
     assert detail.finding.metrics["verified_savings_usd"] == nil
   end
 
-  test "queued analysis reauthorizes revoked actors and does not coalesce different owners" do
+  test "a queued scan runs as detection and the person who asked still sees only their own" do
     f = EfficiencyFixtures.seed()
     alice = member(f.project.id)
-    bob = member(f.project.id)
-    assert {:ok, first} = Efficiency.enqueue(alice.scope, f.project.id)
-    assert {:ok, second} = Efficiency.enqueue(bob.scope, f.project.id)
+    lead = member(f.project.id, "project_admin")
+    EfficiencyFixtures.seed(project: f.project, caller: alice.scope)
+    own = EfficiencyFixtures.seed(project: f.project, caller: lead.scope)
+
+    assert {:error, :forbidden} = Efficiency.enqueue(alice.scope, f.project.id)
+    assert {:ok, first} = Efficiency.enqueue(lead.scope, f.project.id)
+    assert {:ok, second} = Efficiency.enqueue(lead.scope, f.project.id)
     assert first.id != second.id
-    Repo.delete!(alice.grant)
-    assert {:discard, :forbidden} = Worker.perform(first)
-    assert Repo.aggregate(Run, :count) == 0
+    assert :ok = Worker.perform(first)
+    assert Repo.aggregate(Finding, :count) == 3
+    assert Repo.one!(Run).actor_id == lead.scope.actor_id
+
+    assert {:ok, [%{id: id}]} = Efficiency.list(lead.scope)
+    assert Repo.get!(Finding, id).virtual_key_id == own.key.id
+    # The same rule holds for the identifiers an immediate analysis returns.
+    assert {:ok, %{finding_ids: [^id]}} = Efficiency.analyze(lead.scope, f.project.id)
   end
 
   test "evidence removed after selection cannot be imported as a fresh finding", %{owner: owner} do
@@ -425,7 +434,7 @@ defmodule Ixway.Efficiency.SecurityTest do
 
   test "revocation between source execution and import leaves no analysis records" do
     project_fixture = EfficiencyFixtures.seed()
-    member = member(project_fixture.project.id)
+    member = member(project_fixture.project.id, "project_admin")
     f = EfficiencyFixtures.seed(project: project_fixture.project, caller: member.scope)
     source(RevokingSource)
 

@@ -1,9 +1,17 @@
 defmodule IxwayWeb.NewsBell do
-  @moduledoc "The signed-in reader's product news, setup checklist and outstanding MCP reviews."
+  @moduledoc """
+  The signed-in reader's product news, setup checklist, outstanding MCP reviews
+  and new findings in their own work.
+
+  The findings item is a count computed for this reader on every update, not a
+  News entry: `Ixway.Efficiency.Scope` decides it each time, so it goes when the
+  access, the finding or detection does. It never counts anybody else's work.
+  """
   use IxwayWeb, :live_component
 
   alias Ixway.Access, as: Authority
   alias Ixway.Admin.Plans
+  alias Ixway.MyUsage
   alias IxwayWeb.{Charts, DashboardSidebar}
   alias IxwayWeb.Configure.SetupArea
 
@@ -51,7 +59,8 @@ defmodule IxwayWeb.NewsBell do
   end
 
   @impl true
-  def update(%{refresh: true}, socket), do: {:ok, load_reviews(socket)}
+  def update(%{refresh: true}, socket),
+    do: {:ok, socket |> load_reviews() |> load_findings()}
 
   def update(%{refresh_setup: ref}, %{assigns: %{setup_ref: ref}} = socket),
     do: {:ok, load_setup(socket)}
@@ -73,6 +82,7 @@ defmodule IxwayWeb.NewsBell do
     socket = if changed?, do: reset_setup(socket), else: socket
     refresh? = changed? or opened?
     socket = if refresh?, do: load_reviews(socket), else: socket
+    socket = load_findings(socket)
 
     appeared? = visible? and !visible_before?
     # Include unfinished setup in the destination's first badge. A mounted
@@ -169,6 +179,11 @@ defmodule IxwayWeb.NewsBell do
     assign(socket, reviews: reviews, expiry_timer: timer)
   end
 
+  defp load_findings(socket) do
+    count = Authority.pass(fn -> MyUsage.new_findings(socket.assigns.scope) end)
+    assign(socket, :new_findings, count)
+  end
+
   attr :entry, :map, required: true
 
   @spec dismiss(assigns :: map()) :: Phoenix.LiveView.Rendered.t()
@@ -189,6 +204,8 @@ defmodule IxwayWeb.NewsBell do
     reviews = length(assigns.reviews)
     unread = assigns.tayori.unread
     remaining = Enum.count(assigns.setup_steps, &(&1.state != :done))
+    # One item however many findings: the badge counts things to look at.
+    findings = min(assigns.new_findings, 1)
 
     label =
       [
@@ -197,13 +214,18 @@ defmodule IxwayWeb.NewsBell do
         if(unread > 0, do: Tayori.Messages.unread(assigns.tayori.messages, unread)),
         if(reviews > 0,
           do: "#{reviews} MCP #{if reviews == 1, do: "change", else: "changes"} to review"
-        )
+        ),
+        if(findings > 0, do: findings_label(assigns.new_findings))
       ]
       |> Enum.reject(&is_nil/1)
       |> Enum.join(", ")
 
     assigns =
-      assign(assigns, count: unread + reviews + remaining, remaining: remaining, label: label)
+      assign(assigns,
+        count: unread + reviews + remaining + findings,
+        remaining: remaining,
+        label: label
+      )
 
     ~H"""
     <div id={@id}>
@@ -332,9 +354,35 @@ defmodule IxwayWeb.NewsBell do
           </ul>
         </section>
       </.portal>
+      <.portal
+        :for={
+          {id, target, shown?} <- [
+            {"news-findings", "#tayori-panel .tayori-panel-header",
+             @tayori.open and is_nil(@tayori.entry)},
+            {"archive-findings", "#news-archive-reviews", @archive}
+          ]
+        }
+        :if={shown? and @new_findings > 0}
+        id={id}
+        target={target}
+      >
+        <section class="ix-news-reviews" aria-labelledby={"#{id}-title"}>
+          <h3 id={"#{id}-title"} class="text-sm font-semibold">Your findings</h3>
+          <.link
+            navigate={~p"/me/findings"}
+            class="flex items-center justify-between gap-2 py-2 text-sm hover:underline"
+          >
+            <span>{findings_label(@new_findings)} in your work</span>
+            <.icon name="hero-arrow-right-micro" class="size-4 shrink-0" />
+          </.link>
+        </section>
+      </.portal>
     </div>
     """
   end
+
+  defp findings_label(1), do: "1 new finding"
+  defp findings_label(count), do: "#{delimit(count)} new findings"
 
   defp setup_label(0), do: nil
   defp setup_label(1), do: "1 setup step remaining"

@@ -441,7 +441,7 @@ defmodule IxwayWeb.EfficiencyReviewTest do
     corpus = EfficiencyFixtures.seed(project: ctx.project, caller: caller)
 
     {:ok, _} =
-      Efficiency.analyze(caller, corpus.project.id, since: corpus.since, until: corpus.until)
+      Efficiency.analyze(owner(), corpus.project.id, since: corpus.since, until: corpus.until)
 
     {:ok, [issue]} = Efficiency.issues(caller, project_id: corpus.project.id)
     {:ok, detail} = Efficiency.issue(caller, issue.id)
@@ -827,7 +827,7 @@ defmodule IxwayWeb.EfficiencyReviewTest do
     corpus = EfficiencyFixtures.seed(project: ctx.project, caller: caller)
 
     {:ok, run} =
-      Efficiency.analyze(caller, corpus.project.id, since: corpus.since, until: corpus.until)
+      Efficiency.analyze(owner(), corpus.project.id, since: corpus.since, until: corpus.until)
 
     [id] = run.finding_ids
     {:ok, finding} = Efficiency.get(caller, id)
@@ -862,7 +862,7 @@ defmodule IxwayWeb.EfficiencyReviewTest do
     corpus = EfficiencyFixtures.seed(project: ctx.project, caller: caller)
 
     {:ok, run} =
-      Efficiency.analyze(caller, corpus.project.id, since: corpus.since, until: corpus.until)
+      Efficiency.analyze(owner(), corpus.project.id, since: corpus.since, until: corpus.until)
 
     [id] = run.finding_ids
     {:ok, detail} = Efficiency.get(caller, id)
@@ -902,10 +902,13 @@ defmodule IxwayWeb.EfficiencyReviewTest do
            )
 
     refute html =~ ctx.hidden.name
-    assert has_element?(view, "#efficiency-scan[disabled]")
+    refute has_element?(view, "#efficiency-scan")
     assert has_element?(view, "#page-tab-library[href='/efficiency/library']", "Library")
     refute has_element?(view, "a[href='/waste']")
   end
+
+  # Members do not start scans; the organization's detection does.
+  defp owner, do: Access.scope(user_fixture())
 
   # Evidence past its windows: the capture purged and the content forgotten.
   defp expire_evidence(request_ids) do

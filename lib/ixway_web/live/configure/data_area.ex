@@ -18,6 +18,16 @@ defmodule IxwayWeb.Configure.DataArea do
   @impl true
   def tab(assigns) do
     ~H"""
+    <div
+      :if={@purge_overdue_since}
+      id="efficiency-purge-overdue"
+      role="status"
+      class="alert alert-warning alert-soft mb-4 text-sm"
+    >
+      <p>
+        Deleting efficiency findings, requested {IxwayWeb.TimeText.display(@purge_overdue_since)}, has not finished. New scans wait; job errors are in <code>oban_jobs</code>.
+      </p>
+    </div>
     <SettingRow.page
       :if={@page_rows != []}
       area={@area}
@@ -141,13 +151,14 @@ defmodule IxwayWeb.Configure.DataArea do
           <p class="max-w-prose text-xs text-base-content/60">
             Set the minimum group size to ten and hide narratives on person pages.
             Capture, retention and external analysis permissions are unchanged.
+            Efficiency detection also stays as it is; it has its own off setting.
           </p>
           <button
             id="enterprise-posture"
             type="button"
             phx-click="insights_enterprise_posture"
             disabled={!@can_manage_configuration}
-            data-confirm="Set the aggregation floor to 10 and turn per-person narratives off?"
+            data-confirm="Set the aggregation floor to 10 and turn per-person narratives off? This does not stop efficiency detection: Ixway keeps analyzing each person's requests and shows people their own findings. To stop it and delete stored findings, set Efficiency detection to Off."
             class="btn btn-outline btn-sm"
           >
             Apply team aggregation preset

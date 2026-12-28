@@ -80,11 +80,15 @@ defmodule IxwayWeb.MeFindingsWindowTest do
     assert has_element?(view, "#me-findings-empty", "No findings in this window")
   end
 
-  test "an unreadable window, or a preset past the retained days, reads 7d", %{conn: conn} do
-    for window <- ["fortnight", "quarter", "all"] do
+  test "an unreadable window reads 7d; one past the retained days reads those 30d", %{conn: conn} do
+    for {window, shown, preset} <- [
+          {"fortnight", "7d", "week"},
+          {"quarter", "30d", "month"},
+          {"all", "30d", "month"}
+        ] do
       view = open(conn, ~p"/me/findings?window=#{window}")
-      assert has_element?(view, "p.page-scope", "7d · mine")
-      assert has_element?(view, "#filter-window-week[checked]")
+      assert has_element?(view, "p.page-scope", "#{shown} · mine")
+      assert has_element?(view, "#filter-window-#{preset}[checked]")
       refute has_element?(view, "#filter-window-#{window}")
       assert has_element?(view, "#findings-stat-findings", "1")
     end

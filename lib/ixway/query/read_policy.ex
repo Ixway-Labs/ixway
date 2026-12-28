@@ -3,10 +3,10 @@ defmodule Ixway.Query.ReadPolicy do
   alias Ixway.Operator.Settings
   alias Ixway.Org.Gate
 
-  @keys ~w(query.enabled query.prose_visible query.max_window_days query.row_cap insights.individual_level insights.min_group_size insights.individual_narratives ask.include_content)
+  @keys ~w(query.enabled query.prose_visible query.max_window_days query.row_cap insights.individual_level insights.min_group_size insights.individual_narratives ask.include_content efficiency.detection)
   @topic "ixway:query:read_policy:effective"
 
-  @doc "Lists the settings that can change query execution or disclosure."
+  @doc "Lists the settings that can change query execution or disclosure. Efficiency detection is one: off hides its results at once."
   @spec keys() :: [String.t()]
   def keys, do: @keys
 

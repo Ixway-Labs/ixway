@@ -4,7 +4,6 @@ defmodule Ixway.Efficiency.ToolDefinitionExposureTest do
   alias Ixway.{Access, AccountsFixtures, Efficiency, EfficiencyFixtures}
   alias Ixway.Efficiency.{Detector, Finding, Issue, Occurrence, Scan, Worker}
   alias Ixway.Efficiency.Prompts
-  alias Ixway.Query.Scope, as: QueryScope
 
   @type_id "ixway.tool_definition_exposure"
 
@@ -21,7 +20,7 @@ defmodule Ixway.Efficiency.ToolDefinitionExposureTest do
 
   setup do
     user = AccountsFixtures.user_fixture(%{role: "owner"})
-    %{caller: Access.scope(user), scope: QueryScope.for_user(user)}
+    %{caller: Access.scope(user)}
   end
 
   # "read" is the tool the fixture invokes once per session; "deploy" is
@@ -46,13 +45,12 @@ defmodule Ixway.Efficiency.ToolDefinitionExposureTest do
       )
 
   test "large definitions supplied in four requests are inventoried without token claims", %{
-    caller: caller,
-    scope: scope
+    caller: caller
   } do
     f = seed(caller)
 
     assert {:ok, snapshot} =
-             Detector.detect(scope, f.project.id,
+             Detector.detect(f.project.id,
                type_id: @type_id,
                since: f.since,
                until: f.until
@@ -74,7 +72,7 @@ defmodule Ixway.Efficiency.ToolDefinitionExposureTest do
 
     # The same window still yields replay's finding, under its own type.
     assert {:ok, replay} =
-             Detector.detect(scope, f.project.id, since: f.since, until: f.until)
+             Detector.detect(f.project.id, since: f.since, until: f.until)
 
     assert [%{type_id: "ixway.tool_result_replay"}] = replay.candidates
   end
@@ -253,6 +251,34 @@ defmodule Ixway.Efficiency.ToolDefinitionExposureTest do
 
     assert {:error, :invalid_detector_config} =
              Efficiency.enqueue(caller, f.project.id, type_id: "ixway.suspected_loop")
+  end
+
+  test "a definition first sent after a key's early traffic still reaches its threshold", %{
+    caller: caller
+  } do
+    # More requests than the bounded first look covers, none with a definition.
+    early = seed(caller, tools: [], requests: 45, since: DateTime.add(DateTime.utc_now(), -600))
+
+    late =
+      seed(caller,
+        project: early.project,
+        key: early.key,
+        tools: [EfficiencyFixtures.tool_definition("deploy")]
+      )
+
+    assert {:ok, snapshot} =
+             Detector.detect(early.project.id,
+               type_id: @type_id,
+               since: early.since,
+               until: late.until,
+               paged: true,
+               selection_since: late.since,
+               request_limit: 1
+             )
+
+    # The page holds one request; the other three are its witnesses.
+    assert [candidate] = snapshot.candidates
+    assert Enum.sort(Enum.map(candidate.occurrences, & &1.request_id)) == Enum.sort(late.ids)
   end
 
   test "the overview lists definition findings without re-sent result figures", %{

@@ -4,6 +4,7 @@ defmodule IxwayWeb.SettingsControlPlaneTest do
   import Phoenix.LiveViewTest
   import IxwayWeb.ConfigureReview
 
+  alias Ixway.Efficiency.Purge
   alias Ixway.Operator.GatewayConfig
 
   alias Ixway.Operator.{
@@ -582,6 +583,27 @@ defmodule IxwayWeb.SettingsControlPlaneTest do
 
     assert has_element?(view, "label[for='value-egress-pool_size']")
     assert has_element?(view, "#value-egress-pool_size[aria-describedby='help-egress-pool_size']")
+  end
+
+  test "the efficiency detection choices say which projects they cover", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/configure/data")
+
+    for {value, label} <- [all: "Every project", selected: "Projects turned on", off: "Off"] do
+      assert has_element?(
+               view,
+               "#setting-efficiency-detection input[value=#{value}][aria-label='#{label}']"
+             )
+    end
+  end
+
+  test "a detection deletion that does not finish warns the operator", %{conn: conn} do
+    :ok = Purge.request()
+    {:ok, view, _html} = live(conn, ~p"/configure/data")
+    refute has_element?(view, "#efficiency-purge-overdue")
+
+    Repo.update_all(Oban.Job, set: [inserted_at: DateTime.add(DateTime.utc_now(), -2, :hour)])
+    {:ok, view, _html} = live(conn, ~p"/configure/data")
+    assert has_element?(view, "#efficiency-purge-overdue[role=status]", "has not finished")
   end
 
   test "an unconfigured dropdown cannot crash or create an implicit override", %{conn: conn} do

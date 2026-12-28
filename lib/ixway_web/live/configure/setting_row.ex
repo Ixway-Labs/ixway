@@ -902,7 +902,9 @@ defmodule IxwayWeb.Configure.SettingRow do
       id={@id}
       name="setting[value]"
       value={@setting.form_value}
-      options={Enum.map(@setting.options, &{option_label(&1), option_value(&1)})}
+      options={
+        Enum.map(@setting.options, &{setting_option_label(@setting.key, &1), option_value(&1)})
+      }
       disabled={@disabled}
       aria-labelledby={"label-#{dom_key(@setting.key)}"}
       aria-describedby={@describedby}
@@ -1233,6 +1235,9 @@ defmodule IxwayWeb.Configure.SettingRow do
 
   defp setting_option_label("gateway.new_key_capture", "creator_choice"),
     do: "Key creator chooses"
+
+  defp setting_option_label("efficiency.detection", "all"), do: "Every project"
+  defp setting_option_label("efficiency.detection", "selected"), do: "Projects turned on"
 
   defp setting_option_label(_key, option), do: option_label(option)
 

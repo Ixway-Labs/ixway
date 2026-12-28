@@ -49,6 +49,25 @@ defmodule Ixway.SettingsFixtures do
     source
   end
 
+  @doc """
+  Restores only the node's settings cache, for tests whose writes roll back.
+  Returns a change source. `preserve_settings/1` would delete committed rows
+  from outside the test's open transaction and could wait on its locks.
+  """
+  def preserve_cached_settings(keys) do
+    table = SettingsCache.table()
+    cached = Map.new(keys, &{&1, :ets.lookup(table, &1)})
+
+    on_exit(fn ->
+      for {key, rows} <- cached do
+        :ets.delete(table, key)
+        Enum.each(rows, &:ets.insert(table, &1))
+      end
+    end)
+
+    "settings-fixture-#{Ecto.UUID.generate()}"
+  end
+
   defp restore_settings(keys, source, original) do
     :ok = Sandbox.checkout(Repo, sandbox: false)
 

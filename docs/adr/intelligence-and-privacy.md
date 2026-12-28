@@ -17,7 +17,8 @@ Use key or project privacy mode to exclude traffic from new body capture
 and insight labeling. Recheck eligibility before pending tasks read
 offers or attach reused labels. A stored copy from a different key cannot
 override the privacy choice for this occurrence. A session summary must
-respect the privacy of contributing requests.
+respect the privacy of contributing requests. Efficiency detection skips
+private keys and projects as well.
 
 Accounting, routing facts, block identities and structural tool evidence
 can remain. That includes the origin of an MCP server declared to a
@@ -108,5 +109,35 @@ revisions when comparing fingerprints. A hash or vector can still reveal
 relationships between inputs, so generating one locally gives no automatic
 permission to export it. See [ADR-0079](architecture-decisions.md#adr-0079)
 and [ADR-0193](architecture-decisions.md#adr-0193).
+
+## Who detection works for
+
+A scan once ran with the grants of the person who enabled it. When that
+person left, the organization's findings stopped. The scan also obeyed
+the settings that protect people from being singled out, so a group floor
+meant for managers hid a person's own findings from that person.
+
+Separate the two questions. Whether Ixway may analyze a project belongs
+to the organization: a setting, the project's own choice and privacy mode.
+Who may see a result belongs to each reader and is decided again on every
+read. The alternative, filtering during detection, stores one person's
+disclosure rules in the results. A later policy change would then miss
+some findings or expose others.
+
+The price is that a finding about someone can exist before anyone may
+read it. One custody filter must therefore stand behind every list,
+detail, prompt, export and count. Detection's identity labels audit
+entries and grants no access, so losing the filter cannot be excused by a
+powerful service account.
+
+An organization still needs to know that a problem is common. A roll-up
+answers that for organization-wide readers with banded counts over a
+minimum number of people. It names nobody and says nothing about groups
+it left out, because a mentioned remainder can be subtracted. "Nearly
+everybody" is withheld too, since it names each colleague of whoever is
+unaffected, and people whose projects are not analyzed cannot stand in
+for the unaffected. New work moves rows once a day, so one person's
+session cannot be watched moving a count.
+See [ADR-0305](architecture-decisions.md#adr-0305).
 
 [All architecture decisions](architecture-decisions.md)

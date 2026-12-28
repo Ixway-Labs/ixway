@@ -162,9 +162,9 @@ memoization avoids duplicate labels. Before a new efficiency scan, the showcase
 refreshes PostgreSQL statistics on the seven relations the scan reads.
 Completed efficiency scans with matching
 window, configuration and method version are reused unless newly stored or
-derived rows require another traversal. An expired interrupted manual scan is
-blocked by the normal authority check before a fresh authenticated scan replaces
-it. Foreign or executing jobs cause refusal rather than being drained.
+derived rows require another traversal. An interrupted manual scan is blocked
+before a fresh one replaces it. Foreign or executing jobs cause refusal rather
+than being drained.
 
 Receipts include source revision/dirty state, catalog version/hash, clock,
 request/session IDs, accepted versus existing rows, derivation and chain results,

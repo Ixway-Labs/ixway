@@ -39,6 +39,15 @@ defmodule IxwayWeb.Me.Shared do
   @spec report_window(params :: map()) :: Filter.t()
   def report_window(params), do: Filters.parse(params, [:window], @report_opts)
 
+  @doc """
+  The window Personal › Findings answers for `filter`: the same one, or the
+  thirty retained days when it reaches past them. The Overview counts open
+  findings over the same window, so its link leads to the findings it counted.
+  """
+  @spec findings_window(filter :: Filter.t()) :: Filter.t()
+  def findings_window(filter),
+    do: IxwayWeb.FindingsOverview.retained(filter, report_window(%{"window" => "month"}))
+
   @doc "Keeps the canonical window parameters when linking between personal reports."
   @spec report_params(params :: map()) :: map()
   def report_params(params), do: Filters.to_params(params, [:window], @report_opts)

@@ -11,13 +11,15 @@ Settings (`operate_instance`), which owners and operators hold.
 ## Notifications {: #notifications}
 
 Select **Notifications** (the bell) in the header. Its number counts unread
-updates, unfinished setup steps and MCP changes waiting for your review.
+updates, unfinished setup steps and MCP changes waiting for your review. New
+efficiency findings in your own work add one, however many there are.
 
 | Section | Who sees it | What to do |
 |---|---|---|
 | Product updates | Everyone | Read, then select **Dismiss** |
 | Setup checklist | Owners and operators | Follow the next step; a count such as `2 of 5` shows progress |
 | **MCP changes to review** | The person asked to approve | Select a change to review it |
+| **Your findings** | Anyone with new findings in their own work, for seven days or until they are reviewed | Select it to open **Personal › Findings** |
 
 **All notifications** opens the archive at `/news`. When nothing is
 waiting, it reads `You're all caught up!`.

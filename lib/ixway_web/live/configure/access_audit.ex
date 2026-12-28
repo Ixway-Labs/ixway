@@ -595,6 +595,7 @@ defmodule IxwayWeb.Configure.AccessAudit do
 
   defp actor_text(%{email: email}) when is_binary(email), do: {email, nil}
   defp actor_text(%{type: "system"}), do: {"Deployment operator", "System"}
+  defp actor_text(%{type: "detection"}), do: {"Efficiency detection", "Ixway"}
   defp actor_text(%{type: "deployment_operator"}), do: {"Deployment operator", "System"}
 
   defp actor_text(%{type: "service", name: name}),

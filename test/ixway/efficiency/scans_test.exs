@@ -1,21 +1,23 @@
 defmodule Ixway.Efficiency.ScansTest do
   use Ixway.DataCase, async: false
-  alias Ixway.{Access, AccountsFixtures, Efficiency, EfficiencyFixtures}
-  alias Ixway.Accounts.{AccessAudit, AccessGrant, User, UserToken}
-  alias Ixway.Accounts.Scope, as: AccountScope
+  alias Ixway.{Access, AccountsFixtures, Efficiency, EfficiencyFixtures, SettingsFixtures}
+  alias Ixway.Accounts.{AccessAudit, AccessGrant, User}
 
   alias Ixway.Efficiency.{
+    Dispatch,
     Finding,
     Occurrence,
     Retention,
     RetentionWorker,
+    Run,
     Scan,
     Scans,
     Schedule,
     Worker
   }
 
-  alias Ixway.Observe.ContentBlock
+  alias Ixway.Observe.{ContentBlock, RequestRecord}
+  alias Ixway.Operator.Settings
 
   # A schedule runs one scan per registered type; these tests follow replay's,
   # whose options predate `type_id`.
@@ -53,7 +55,7 @@ defmodule Ixway.Efficiency.ScansTest do
     assert Repo.aggregate(Occurrence, :count) == 4
   end
 
-  test "recurring authority survives logout but rejects account revocation", %{
+  test "recurring scans outlive the person who turned them on, and are audited as detection", %{
     caller: caller,
     f: f
   } do
@@ -64,15 +66,23 @@ defmodule Ixway.Efficiency.ScansTest do
              )
 
     scan = Repo.one!(from s in replay_scans(), where: s.project_id == ^f.project.id)
-    Repo.delete_all(from t in UserToken, where: t.user_id == ^caller.actor_id)
+    Repo.update_all(from(u in User, where: u.id == ^caller.actor_id), set: [status: "suspended"])
     assert :ok = Scans.perform(scan.id, 0)
     assert Repo.get!(Scan, scan.id).status == "complete"
     assert Repo.aggregate(Finding, :count) == 1
-    Scans.dispatch("refresh")
-    refresh = Repo.one!(from s in replay_scans(), where: s.mode == "refresh")
-    Repo.update_all(from(u in User, where: u.id == ^caller.actor_id), set: [status: "suspended"])
-    assert {:discard, :forbidden} = Scans.perform(refresh.id, 0)
-    assert Repo.get!(Scan, refresh.id).revision == 0
+    assert Repo.one!(Run).actor_id == nil
+
+    assert [%{actor_type: "detection", actor_id: nil, outcome: "allowed"}] =
+             Repo.all(
+               from a in AccessAudit,
+                 where: a.action == "efficiency_scan",
+                 where: fragment("?->>'project_id'", a.metadata) == ^f.project.id
+             )
+
+    assert Repo.exists?(
+             from a in AccessAudit,
+               where: a.action == "efficiency_schedule" and a.actor_id == ^caller.actor_id
+           )
   end
 
   test "pause invalidates queued pages and enable compares current revision", %{
@@ -99,17 +109,28 @@ defmodule Ixway.Efficiency.ScansTest do
     assert :ok = Scans.perform(scan.id, 0)
     assert Repo.get!(Scan, scan.id).status == "blocked"
     assert Repo.aggregate(Finding, :count) == 0
-    Scans.dispatch("refresh")
+    Dispatch.run("refresh")
     assert Repo.aggregate(replay_scans(), :count) == 1
   end
 
-  test "hourly skips idle projects; nightly revisits evidence and preserves dismissal", %{
+  test "an unchanged project costs no scan, lock or audit entry", %{caller: caller, f: f} do
+    {:ok, _} = Efficiency.configure_schedule(caller, f.project.id, enabled: true)
+    finish_all()
+    audits = Repo.aggregate(AccessAudit, :count)
+    scans = Repo.aggregate(Scan, :count)
+
+    assert nil == Dispatch.run("incremental")
+    assert nil == Dispatch.run("refresh")
+    assert Repo.aggregate(AccessAudit, :count) == audits
+    assert Repo.aggregate(Scan, :count) == scans
+  end
+
+  test "nightly rereads from the earliest late request and preserves dismissal", %{
     caller: caller,
     f: f
   } do
     {:ok, _} = Efficiency.configure_schedule(caller, f.project.id, enabled: true)
-    scan = Repo.one!(replay_scans())
-    finish(scan.id)
+    finish_all()
     [finding] = Repo.all(Finding)
 
     {:ok, _} =
@@ -119,18 +140,22 @@ defmodule Ixway.Efficiency.ScansTest do
         rationale: "Necessary reference"
       })
 
-    assert nil == Scans.dispatch("incremental")
-    assert Repo.aggregate(replay_scans(), :count) == 1
+    [_first, second | _] = Enum.sort_by(Repo.all(RequestRecord), & &1.requested_at)
+
+    Repo.update_all(from(r in RequestRecord, where: r.id == ^second.id),
+      set: [derived_at: DateTime.add(second.requested_at, 2 * 3600)]
+    )
 
     Repo.update_all(from(c in ContentBlock, where: c.block_type == "tool_result"),
       set: [token_len: 42, tokenizer: "fixture@2"]
     )
 
-    Scans.dispatch("refresh")
-    Scans.dispatch("refresh")
-    assert Repo.aggregate(replay_scans(), :count) == 2
+    Dispatch.run("refresh")
+    Dispatch.run("refresh")
     refresh = Repo.one!(from s in replay_scans(), where: s.mode == "refresh")
-    finish(refresh.id)
+    assert refresh.selection_start == second.requested_at
+    finish_all()
+    assert Repo.get!(Scan, refresh.id).requests == 3
     assert Repo.get!(Finding, finding.id).review_state == "dismissed"
     assert Enum.all?(Repo.all(Occurrence), &(&1.local_tokens == 42))
     assert Repo.get_by!(Schedule, project_id: f.project.id).last_refresh_at
@@ -144,22 +169,22 @@ defmodule Ixway.Efficiency.ScansTest do
 
     # A later visit starts the fast method again while replay's first page is queued.
     now = DateTime.add(slow.window_end, 10)
-    request = Repo.one!(from r in Ixway.Observe.RequestRecord, limit: 1)
+    request = Repo.one!(from r in RequestRecord, limit: 1)
 
-    Repo.update_all(from(r in Ixway.Observe.RequestRecord, where: r.id == ^request.id),
+    Repo.update_all(from(r in RequestRecord, where: r.id == ^request.id),
       set: [requested_at: DateTime.add(now, -1)]
     )
 
-    Scans.dispatch("incremental", nil, now)
+    Dispatch.run("incremental", nil, now)
     next = Repo.one!(from s in Scan, where: s.window_end == ^now)
     finish(next.id)
     finish(slow.id)
 
     assert Repo.get!(Schedule, slow.schedule_id).last_incremental_end == now
     later = DateTime.add(now, 1)
-    Scans.dispatch("incremental", nil, later)
+    Dispatch.run("incremental", nil, later)
     catch_up = Repo.one!(from s in replay_scans(), where: s.window_end == ^later)
-    assert catch_up.selection_start == slow.window_end
+    assert catch_up.selection_start == DateTime.add(slow.window_end, -3600)
   end
 
   test "reader failure does not advance progress or publish a completed scan", %{
@@ -193,7 +218,7 @@ defmodule Ixway.Efficiency.ScansTest do
              Efficiency.coverage(caller, f.project.id)
   end
 
-  test "custodian grant and people disclosure are checked without browser assurance", %{f: f} do
+  test "a project administrator manages detection without any people grant", %{f: f} do
     user = AccountsFixtures.user_fixture(%{role: "member"})
 
     grant =
@@ -201,25 +226,35 @@ defmodule Ixway.Efficiency.ScansTest do
         user_id: user.id,
         project_id: f.project.id,
         role: "project_admin",
-        people_read: true
+        people_read: false
       })
 
     caller = Access.scope(user)
-    assert {:ok, _} = Efficiency.configure_schedule(caller, f.project.id, enabled: true)
+    source = SettingsFixtures.preserve_cached_settings(["insights.min_group_size"])
+    {:ok, _} = Settings.put("insights.min_group_size", 10, nil, source)
+
+    assert {:ok, %{can_manage: true, detection: :on, progress_visible: false, scans: []}} =
+             Efficiency.coverage(caller, f.project.id)
+
+    assert {:ok, %{enabled: true}} =
+             Efficiency.configure_schedule(caller, f.project.id, enabled: true)
+
+    # Removing the person who turned it on changes nothing about the scan.
+    Repo.delete!(grant)
     scan = Repo.one!(replay_scans())
-    Repo.update!(Ecto.Changeset.change(grant, people_read: false))
-    assert {:discard, :forbidden} = Scans.perform(scan.id, 0)
-    assert Repo.get!(Scan, scan.id).last_error == "forbidden"
-    assert Repo.aggregate(Finding, :count) == 0
+    assert :ok = Scans.perform(scan.id, 0)
+    assert Repo.aggregate(Finding, :count) == 1
 
     assert {:error, :forbidden} =
              Efficiency.configure_schedule(caller, f.project.id,
-               enabled: true,
+               enabled: false,
                expected_revision: 1
              )
+
+    assert {:error, :forbidden} = Efficiency.enqueue(caller, f.project.id)
   end
 
-  test "enabling requires fresh assurance but queued custody does not borrow it", %{f: f} do
+  test "a stale sign-in can see detection's state but not change it or ask for a scan", %{f: f} do
     user = AccountsFixtures.user_fixture(%{role: "member"})
 
     Repo.insert!(%AccessGrant{
@@ -230,10 +265,13 @@ defmodule Ixway.Efficiency.ScansTest do
     })
 
     unassured = Access.scope(%{id: user.id})
+    assert {:ok, %{can_manage: false}} = Efficiency.coverage(unassured, f.project.id)
 
     assert {:error, :forbidden} =
              Efficiency.configure_schedule(unassured, f.project.id, enabled: true)
 
+    assert {:error, :forbidden} = Efficiency.enqueue(unassured, f.project.id)
+    assert {:error, :forbidden} = Efficiency.analyze(unassured, f.project.id)
     assert Repo.aggregate(Schedule, :count) == 0
   end
 
@@ -246,17 +284,17 @@ defmodule Ixway.Efficiency.ScansTest do
     assert incremental.options["min_result_bytes"] == 16_384
     assert incremental.options["min_input_requests"] == 4
     assert incremental.options["request_limit"] == 500
-    Scans.dispatch("refresh")
-    Scans.dispatch("incremental")
-    assert Repo.aggregate(replay_scans(), :count) == 2
+    Dispatch.run("refresh")
+    Dispatch.run("incremental")
+    assert Repo.aggregate(replay_scans(), :count) == 1
     assert Repo.get!(Scan, incremental.id).revision == 0
     assert Repo.get!(Scan, incremental.id).window_end == incremental.window_end
     changed = Map.put(incremental.options, "method_version", "old-method")
     Repo.update!(Ecto.Changeset.change(incremental, options: changed))
     assert {:discard, :method_changed} = Scans.perform(incremental.id, 0)
     assert Repo.get!(Scan, incremental.id).status == "blocked"
-    Scans.dispatch("incremental")
-    assert Repo.aggregate(replay_scans(), :count) == 3
+    Dispatch.run("incremental")
+    assert Repo.aggregate(replay_scans(), :count) == 2
   end
 
   test "expired checkpoints are suppressed and physically collected", %{caller: caller, f: f} do
@@ -300,61 +338,9 @@ defmodule Ixway.Efficiency.ScansTest do
     assert Repo.get!(Scan, scan.id)
   end
 
-  test "trusted deployment provision checks custody and audits the system actor", %{
-    caller: caller,
-    f: f
-  } do
-    operator = Access.deployment_operator()
-
-    assert {:ok, %{revision: 1}} =
-             Scans.configure_for_custodian(operator, caller.actor_id, f.project.id,
-               enabled: true,
-               expected_revision: 0
-             )
-
-    assert Repo.get_by!(Schedule, project_id: f.project.id).custodian_id == caller.actor_id
-    assert Repo.one!(replay_scans()).mode == "incremental"
-    audits = Repo.all(from a in AccessAudit, where: a.action == "efficiency_schedule_provision")
-    assert Enum.sort(Enum.map(audits, & &1.outcome)) == ~w(authorized transaction_committed)
-    assert Enum.all?(audits, &(&1.actor_type == "system"))
-
-    assert {:error, :conflict} =
-             Scans.configure_for_custodian(operator, caller.actor_id, f.project.id,
-               enabled: true,
-               expected_revision: 0
-             )
-  end
-
-  test "deployment provisioning is unavailable to human and service scopes", %{
-    caller: caller,
-    f: f
-  } do
-    service = %AccountScope{actor_type: :service, actor_id: caller.actor_id}
-
-    for actor <- [caller, service, nil] do
-      assert {:error, :forbidden} =
-               Scans.configure_for_custodian(actor, caller.actor_id, f.project.id, enabled: true)
-    end
-
-    assert Repo.aggregate(Schedule, :count) == 0
-  end
-
-  test "deployment provision cannot delegate to an unauthorized or suspended custodian", %{
-    caller: caller,
-    f: f
-  } do
-    member = AccountsFixtures.user_fixture(%{role: "member"})
-    operator = Access.deployment_operator()
-
-    assert {:error, :forbidden} =
-             Scans.configure_for_custodian(operator, member.id, f.project.id, enabled: true)
-
-    Repo.update_all(from(u in User, where: u.id == ^caller.actor_id), set: [status: "suspended"])
-
-    assert {:error, :forbidden} =
-             Scans.configure_for_custodian(operator, caller.actor_id, f.project.id, enabled: true)
-
-    assert Repo.aggregate(Schedule, :count) == 0
+  defp finish_all do
+    for scan <- Repo.all(from s in Scan, where: s.status in ["pending", "running"]),
+        do: finish(scan.id)
   end
 
   defp finish(id, remaining \\ 20)

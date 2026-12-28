@@ -75,7 +75,7 @@ defmodule Ixway.Demo.AnalyticsTest do
     assert Repo.get!(Scan, job.args["scan_id"]).status == "pending"
   end
 
-  test "expired manual authority is blocked normally before a fresh bounded scan" do
+  test "an interrupted manual scan is closed before a fresh bounded one" do
     {:ok, context} = context("resume")
     assert {:ok, replay} = Replay.run(context, session_limit: 1)
 
@@ -91,7 +91,7 @@ defmodule Ixway.Demo.AnalyticsTest do
     refute report.scan_id == job.args["scan_id"]
     stale = Repo.get!(Scan, job.args["scan_id"])
     assert stale.status == "blocked"
-    assert stale.last_error == "forbidden"
+    assert stale.last_error == "superseded"
     assert Repo.get!(Oban.Job, job.id).state == "cancelled"
     assert report.status == "complete"
     assert {:ok, repeated} = Analytics.run(context, replay)

@@ -343,6 +343,11 @@ defmodule Ixway.Operator.Settings.Catalogue do
     # defaults are permissive (a platform engineer looking at their own team);
     # `Ixway.Org.enterprise_posture_checked/2` is the one action that flips to
     # the documented enterprise preset (floor 10, no narratives).
+    "efficiency.detection" => %{
+      env: "IXWAY_EFFICIENCY_DETECTION",
+      default: "all",
+      type: {:enum, ~w(all selected off)}
+    },
     "insights.individual_level" => %{
       env: "IXWAY_INSIGHTS_INDIVIDUAL_LEVEL",
       default: true,
@@ -928,6 +933,7 @@ defmodule Ixway.Operator.Settings.Catalogue do
     "sessions" => {"Sessions", "Session settlement and summary timing."},
     "classify" =>
       {"Classification", "Compaction phrase rules and the tools that spawn subagents."},
+    "efficiency" => {"Efficiency findings", "Which projects Ixway analyzes for avoidable work."},
     "insights" => {"People & Teams", "Who may be named in per-person insight surfaces."},
     "query" => {"Query Surface", "Bounds on the read-only explorer and query API."},
     "ask" =>

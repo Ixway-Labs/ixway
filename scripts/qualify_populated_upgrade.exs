@@ -75,6 +75,9 @@ defmodule Ixway.PopulatedUpgradeQualification do
   # Backfill populated legacy occurrence rows (no kind/discriminator) forward.
   @occurrence_identity_version 20_261_113_130_000
   @audit_command_match_version 20_261_122_225_126
+  # Schedules and the saved settings of a populated installation decide what
+  # detection does after the upgrade.
+  @organization_detection_version 20_261_225_090_000
   @recent_webhook_receipts_version 20_261_129_030_001
   @intelligence_checks_version 20_261_129_210_000
   # A new ledger dependent, created forward beside populated ledger rows.
@@ -147,12 +150,13 @@ defmodule Ixway.PopulatedUpgradeQualification do
       create!(Keyword.put(restored, :template, bad[:database]))
       qualify_refusal!(bad, corrupt)
       Application.put_env(:ixway, Repo, good)
-      legacy_browser = seed_before_browser_policy!()
+      legacy_browser = seed_before_browser_policy!(fixture)
       :ok = Release.migrate()
       qualify_derive_claims_upgrade!()
       qualify_audit_command_match_upgrade!(fixture)
       qualify_findings_index_upgrade!(fixture)
       qualify_rollup_input_upgrade!(fixture)
+      qualify_organization_detection_upgrade!(fixture)
       configure_runtime!()
       {:ok, _} = Application.ensure_all_started(:ixway)
       qualify_legacy_mcp!(legacy_browser)
@@ -172,10 +176,17 @@ defmodule Ixway.PopulatedUpgradeQualification do
     end
   end
 
-  defp seed_before_browser_policy! do
+  defp seed_before_browser_policy!(fixture) do
     {:ok, legacy, _started} =
       Ecto.Migrator.with_repo(Repo, fn repo ->
         Ecto.Migrator.run(repo, :up, to_exclusive: @browser_idle_policy_version)
+
+        # Accounts from before authorization start pending. A person whose
+        # scans were still running had been activated since.
+        repo.query!("UPDATE users SET status = 'active', role = 'operator', people_read = true WHERE id = $1::text::uuid", [
+          fixture.custodian
+        ])
+
         now = DateTime.utc_now(:second)
 
         user =
@@ -307,7 +318,8 @@ defmodule Ixway.PopulatedUpgradeQualification do
           @cloud_agent_pilot_version,
           @efficiency_consolidation_version,
           @findings_index_version,
-          @occurrence_identity_version
+          @occurrence_identity_version,
+          @organization_detection_version
         ]
 
   defp baseline!(config, directory, invalid?) do
@@ -351,6 +363,8 @@ defmodule Ixway.PopulatedUpgradeQualification do
           :member,
           :alpha,
           :beta,
+          :gamma,
+          :custodian,
           :key,
           :mixed,
           :pruned,
@@ -389,7 +403,11 @@ defmodule Ixway.PopulatedUpgradeQualification do
 
     owner_proofs = seed_owner_proofs!(ids.owner)
 
-    for {id, slug} <- [{ids.alpha, "upgrade-alpha"}, {ids.beta, "upgrade-beta"}] do
+    for {id, slug} <- [
+          {ids.alpha, "upgrade-alpha"},
+          {ids.beta, "upgrade-beta"},
+          {ids.gamma, "upgrade-gamma"}
+        ] do
       Repo.query!(
         "INSERT INTO projects(id,slug,name,inserted_at,updated_at) VALUES ($1::text::uuid,$2,$2,now(),now())",
         [id, slug]
@@ -513,6 +531,28 @@ defmodule Ixway.PopulatedUpgradeQualification do
         VALUES (gen_random_uuid(),$1::text::uuid,$2::text::uuid,$3,$4,now(),128,now(),now())
         """,
         [ids.efficiency_finding, ids.occurrence_request, position, hash]
+      )
+    end
+
+    Repo.query!(
+      "INSERT INTO users(id,email,confirmed_at,inserted_at,updated_at) VALUES ($1::text::uuid,'upgrade-custodian@example.test',now(),now(),now())",
+      [ids.custodian]
+    )
+
+    # One project still being scanned, one its administrator had paused, and an
+    # idle one whose scans had stopped without anybody turning them off.
+    for {project, enabled, scanned_at} <- [
+          {ids.alpha, true, NaiveDateTime.utc_now()},
+          {ids.beta, false, NaiveDateTime.utc_now()},
+          {ids.gamma, true, ~N[2026-09-01 12:00:00]}
+        ] do
+      Repo.query!(
+        """
+        INSERT INTO efficiency_schedules
+          (id,project_id,custodian_id,enabled,revision,last_incremental_end,inserted_at,updated_at)
+        VALUES (gen_random_uuid(),$1::text::uuid,$2::text::uuid,$3,1,$4,now(),now())
+        """,
+        [project, ids.custodian, enabled, scanned_at]
       )
     end
 
@@ -1133,6 +1173,48 @@ defmodule Ixway.PopulatedUpgradeQualification do
       end)
 
     IO.puts("PASS populated rollups read Input as unknown until a rebuild")
+  end
+
+  # An upgrade analyzes no project that was not already being scanned, and no
+  # longer loses a project's choice with the account that made it.
+  defp qualify_organization_detection_upgrade!(fixture) do
+    ensure!(
+      @organization_detection_version not in fixture.versions,
+      "organization detection absent from baseline"
+    )
+
+    {:ok, :ok, _started} =
+      Ecto.Migrator.with_repo(Repo, fn repo ->
+        ensure!(
+          repo.query!("SELECT value FROM operator_settings WHERE key = 'efficiency.detection'").rows ==
+            [[%{"value" => "selected"}]],
+          "a populated installation keeps detection to the projects it had enabled"
+        )
+
+        ensure!(
+          repo.query!(
+            "SELECT project_id::text, enabled FROM efficiency_schedules ORDER BY enabled DESC NULLS LAST"
+          ).rows == [[fixture.alpha, true], [fixture.beta, false], [fixture.gamma, nil]],
+          "running and paused projects keep their choice and a stopped one does not restart"
+        )
+
+        {:error, :kept} =
+          repo.transaction(fn ->
+            repo.query!("DELETE FROM users WHERE id = $1::text::uuid", [fixture.custodian])
+
+            ensure!(
+              repo.query!("SELECT count(*), count(custodian_id) FROM efficiency_schedules").rows ==
+                [[3, 0]],
+              "deleting the person who enabled a project keeps its schedule"
+            )
+
+            repo.rollback(:kept)
+          end)
+
+        :ok
+      end)
+
+    IO.puts("PASS upgrade keeps each project's detection choice and starts no new analysis")
   end
 
   defp qualify_audit_command_match_upgrade!(fixture) do

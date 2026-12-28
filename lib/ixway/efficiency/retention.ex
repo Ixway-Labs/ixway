@@ -5,12 +5,14 @@ defmodule Ixway.Efficiency.Retention do
   Reviewer free text is scrubbed once no retained evidence has an open
   content window (all of it forgotten or expired); a finding seen only with
   capture off keeps its notes until the finding itself expires.
+  Findings of a key or project that entered privacy mode are deleted too, with
+  the project's runs and scans.
   Reads enforce the same boundary immediately, independently of this sweep.
   The immutable public catalog is not traffic and does not expire.
   """
   require Logger
   import Ecto.Query
-  alias Ixway.Efficiency.{Finding, Issue, IssueReview, Review, Run, Scan}
+  alias Ixway.Efficiency.{Finding, Issue, IssueReview, Review, Run, Scan, Schedule}
   alias Ixway.Repo
 
   @doc "Removes expired scan history in bounded batches up to the cleanup deadline."
@@ -56,6 +58,20 @@ defmodule Ixway.Efficiency.Retention do
         select: f.id
 
     {deleted, _} = Repo.delete_all(from f in Finding, where: f.id in subquery(stale))
+
+    # Privacy mode turned on after a finding was stored: reads already hide it.
+    private =
+      from f in Finding,
+        join: k in "virtual_keys",
+        on: k.id == f.virtual_key_id,
+        join: p in "projects",
+        on: p.id == f.project_id,
+        where: k.privacy_mode or p.privacy_mode,
+        limit: 100,
+        select: f.id
+
+    {hidden, _} = Repo.delete_all(from f in Finding, where: f.id in subquery(private))
+    hidden = hidden + private_history(now)
 
     old_runs =
       from r in Run,
@@ -131,6 +147,30 @@ defmodule Ixway.Efficiency.Retention do
 
     {issues, _} = Repo.delete_all(from i in Issue, where: i.id in subquery(orphaned))
 
-    deleted + runs + scrubbed + scans + parent_scrubbed + issues
+    deleted + hidden + runs + scrubbed + scans + parent_scrubbed + issues
+  end
+
+  # Scan and run counts describe the private project's traffic. Forgetting how
+  # far it was scanned lets the project be read afresh if privacy mode ends.
+  defp private_history(now) do
+    private = from p in "projects", where: p.privacy_mode, select: p.id
+
+    Repo.update_all(
+      from(s in Schedule,
+        where: s.project_id in subquery(private),
+        where: not is_nil(s.last_incremental_end) or not is_nil(s.last_refresh_at)
+      ),
+      set: [last_incremental_end: nil, last_refresh_at: nil, updated_at: now]
+    )
+
+    [Run, Scan]
+    |> Enum.map(fn schema ->
+      rows =
+        from r in schema, where: r.project_id in subquery(private), limit: 100, select: r.id
+
+      {count, _} = Repo.delete_all(from r in schema, where: r.id in subquery(rows))
+      count
+    end)
+    |> Enum.sum()
   end
 end

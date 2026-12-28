@@ -1,23 +1,16 @@
 defmodule Ixway.Efficiency.DetectorTest do
   use Ixway.DataCase, async: false
 
-  alias Ixway.AccountsFixtures
   alias Ixway.Efficiency.{Detector, Reader, Replay}
   alias Ixway.EfficiencyFixtures
   alias Ixway.Observe.{Accretion, ContentBlock, Derive, RequestRecord, ToolCall}
-  alias Ixway.Query.Scope
+  alias Ixway.Operator.Settings
+  alias Ixway.SettingsFixtures
   alias Ixway.TreeCorpus
 
-  setup do
-    user = AccountsFixtures.user_fixture(%{role: "owner"})
-    %{scope: Scope.for_user(user)}
-  end
-
-  test "paired large reference carries into four inherited inputs with unknown avoidability", %{
-    scope: scope
-  } do
+  test "paired large reference carries into four inherited inputs with unknown avoidability" do
     f = EfficiencyFixtures.seed(tool: "skill")
-    assert {:ok, snapshot} = detect(scope, f)
+    assert {:ok, snapshot} = detect(f)
     assert [candidate] = snapshot.candidates
     assert candidate.metrics["distinct_input_requests"] == 4
     assert candidate.metrics["input_positions"] == 4
@@ -48,16 +41,14 @@ defmodule Ixway.Efficiency.DetectorTest do
     assert physical < full
   end
 
-  test "single required read and small repeated results do not meet pilot eligibility", %{
-    scope: scope
-  } do
-    assert {:ok, %{candidates: []}} = detect(scope, EfficiencyFixtures.seed(requests: 1))
-    assert {:ok, %{candidates: []}} = detect(scope, EfficiencyFixtures.seed(text: "short result"))
+  test "single required read and small repeated results do not meet pilot eligibility" do
+    assert {:ok, %{candidates: []}} = detect(EfficiencyFixtures.seed(requests: 1))
+    assert {:ok, %{candidates: []}} = detect(EfficiencyFixtures.seed(text: "short result"))
   end
 
-  test "positions cannot substitute for distinct requests", %{scope: scope} do
+  test "positions cannot substitute for distinct requests" do
     f = EfficiencyFixtures.seed(requests: 3)
-    assert {:ok, %{candidates: []} = snapshot} = detect(scope, f)
+    assert {:ok, %{candidates: []} = snapshot} = detect(f)
 
     duplicated = %{
       snapshot
@@ -68,30 +59,26 @@ defmodule Ixway.Efficiency.DetectorTest do
     assert Replay.candidates(duplicated, snapshot.config) == []
   end
 
-  test "rerun and actual reset-accretion preserve grouping and occurrence identity", %{
-    scope: scope
-  } do
+  test "rerun and actual reset-accretion preserve grouping and occurrence identity" do
     f = EfficiencyFixtures.seed()
-    {:ok, before} = detect(scope, f)
+    {:ok, before} = detect(f)
     [first] = before.candidates
     session = Repo.get!(RequestRecord, hd(f.ids)).derived_session_id
     original_calls = Repo.all(from t in ToolCall, select: t.id)
     :ok = Accretion.reset(session)
     Enum.each(f.ids, fn id -> :ok = Derive.perform(%Oban.Job{args: %{"request_id" => id}}) end)
     refute Repo.all(from t in ToolCall, select: t.id) == original_calls
-    {:ok, after_reset} = detect(scope, f)
+    {:ok, after_reset} = detect(f)
     [rebuilt] = after_reset.candidates
     assert first.group_key == rebuilt.group_key
     assert first.occurrences == rebuilt.occurrences
-    {:ok, again} = detect(scope, f)
+    {:ok, again} = detect(f)
     assert again.candidates == after_reset.candidates
   end
 
-  test "late tokenizer enrichment changes measures but no identities; signatures not required", %{
-    scope: scope
-  } do
+  test "late tokenizer enrichment changes measures but no identities; signatures not required" do
     f = EfficiencyFixtures.seed()
-    {:ok, before} = detect(scope, f)
+    {:ok, before} = detect(f)
     [candidate] = before.candidates
     hash = Base.decode16!(candidate.result_hash, case: :lower)
 
@@ -99,7 +86,7 @@ defmodule Ixway.Efficiency.DetectorTest do
       set: [token_len: 123, tokenizer: "test@revision", call_sha256: nil]
     )
 
-    {:ok, after_count} = detect(scope, f)
+    {:ok, after_count} = detect(f)
     [counted] = after_count.candidates
     assert counted.group_key == candidate.group_key
     assert counted.metrics["local_token_occurrences"] == 492
@@ -108,17 +95,20 @@ defmodule Ixway.Efficiency.DetectorTest do
     assert counted.metrics["verified_improvement"] == nil
   end
 
-  test "bounds disclose partial coverage and invalid configuration is refused", %{scope: scope} do
+  test "bounds disclose partial coverage and invalid configuration is refused" do
     f = EfficiencyFixtures.seed()
-    assert {:ok, partial} = detect(scope, f, request_limit: 2)
+    assert {:ok, partial} = detect(f, request_limit: 2)
     assert partial.coverage["partial"]
     assert partial.candidates == []
-    assert {:error, :invalid_detector_config} = Detector.detect(scope, f.project.id, until: "bad")
-    assert {:error, :invalid_detector_config} = detect(scope, f, position_limit: 50_000)
-    assert {:error, :forbidden} = detect(Scope.for_user(nil), f)
+    assert {:error, :invalid_detector_config} = Detector.detect(f.project.id, until: "bad")
+    assert {:error, :invalid_detector_config} = detect(f, position_limit: 50_000)
+
+    SettingsFixtures.preserve_cached_settings(["efficiency.detection"])
+    {:ok, _} = Settings.put("efficiency.detection", "off", nil, "test")
+    assert {:error, :forbidden} = detect(f)
   end
 
-  test "capped repeated scans select the newest traffic instead of an old prefix", %{scope: scope} do
+  test "capped repeated scans select the newest traffic instead of an old prefix" do
     old = EfficiencyFixtures.seed(since: DateTime.add(DateTime.utc_now(), -600))
 
     recent =
@@ -129,7 +119,7 @@ defmodule Ixway.Efficiency.DetectorTest do
       )
 
     {:ok, snapshot} =
-      Detector.detect(scope, old.project.id,
+      Detector.detect(old.project.id,
         since: old.since,
         until: recent.until,
         request_limit: 4
@@ -142,13 +132,11 @@ defmodule Ixway.Efficiency.DetectorTest do
     assert Enum.sort(Enum.map(candidate.occurrences, & &1.request_id)) == Enum.sort(recent.ids)
   end
 
-  test "source snapshot metadata has a hard byte budget and contains no request prose", %{
-    scope: scope
-  } do
+  test "source snapshot metadata has a hard byte budget and contains no request prose" do
     f = EfficiencyFixtures.seed(requests: 8)
 
     {:ok, snapshot} =
-      Reader.read(scope, f.project.id,
+      Reader.read(f.project.id,
         since: f.since,
         until: f.until,
         metadata_byte_limit: 4096
@@ -166,19 +154,19 @@ defmodule Ixway.Efficiency.DetectorTest do
            )
   end
 
-  test "a missing pair cannot manufacture evidence", %{scope: scope} do
+  test "a missing pair cannot manufacture evidence" do
     f = EfficiencyFixtures.seed()
     Repo.update_all(ToolCall, set: [result_message_id: nil])
-    assert {:ok, %{candidates: []}} = detect(scope, f)
+    assert {:ok, %{candidates: []}} = detect(f)
   end
 
-  test "ambiguous session provenance is excluded", %{scope: scope} do
+  test "ambiguous session provenance is excluded" do
     f = EfficiencyFixtures.seed()
     Repo.update_all("sessions", set: [project_scope_state: "ambiguous", project_id: nil])
-    assert {:ok, %{candidates: []}} = detect(scope, f)
+    assert {:ok, %{candidates: []}} = detect(f)
   end
 
-  test "legacy custody grants no candidate selection", %{scope: scope} do
+  test "legacy custody grants no candidate selection" do
     {:ok, project} =
       Ixway.Execution.create_project(%{name: "Legacy", slug: "legacy-#{Ecto.UUID.generate()}"})
 
@@ -191,36 +179,34 @@ defmodule Ixway.Efficiency.DetectorTest do
       })
 
     f = EfficiencyFixtures.seed(project: project, key: key)
-    assert {:ok, %{candidates: []}} = detect(scope, f)
+    assert {:ok, %{candidates: []}} = detect(f)
   end
 
-  test "known transformations are excluded and disclosed", %{scope: scope} do
+  test "known transformations are excluded and disclosed" do
     f = EfficiencyFixtures.seed()
 
     Repo.update_all(from(r in RequestRecord, where: r.id in ^f.ids),
       set: [shape_outcome: "shaped"]
     )
 
-    assert {:ok, snapshot} = detect(scope, f)
+    assert {:ok, snapshot} = detect(f)
     assert snapshot.candidates == []
     assert snapshot.coverage["requests_excluded_transformed"] == 4
   end
 
-  test "overlapping windows keep original anchors even when use messages are reminted later", %{
-    scope: scope
-  } do
+  test "overlapping windows keep original anchors even when use messages are reminted later" do
     f = EfficiencyFixtures.seed()
-    {:ok, before} = detect(scope, f)
+    {:ok, before} = detect(f)
     [first] = before.candidates
     last_id = List.last(f.ids)
     Repo.update_all(Ixway.Observe.Message, set: [first_request_id: last_id])
-    {:ok, after_remint} = detect(scope, f, since: DateTime.add(f.since, 2), min_input_requests: 2)
+    {:ok, after_remint} = detect(f, since: DateTime.add(f.since, 2), min_input_requests: 2)
     [later] = after_remint.candidates
     assert first.group_key == later.group_key
     assert later.anchor_request_id == first.anchor_request_id
   end
 
-  test "an input precedes its own response, and input wins an unknown-clock tie", %{scope: scope} do
+  test "an input precedes its own response, and input wins an unknown-clock tie" do
     f = EfficiencyFixtures.seed()
     first_id = hd(f.ids)
     first = Repo.get!(RequestRecord, first_id)
@@ -231,16 +217,16 @@ defmodule Ixway.Efficiency.DetectorTest do
       set: [completed_at: DateTime.add(first.requested_at, 1)]
     )
 
-    assert {:ok, %{candidates: [candidate]}} = detect(scope, f)
+    assert {:ok, %{candidates: [candidate]}} = detect(f)
     assert candidate.anchor_direction == "input"
     assert candidate.provenance["first_seen_clock"] == "request_received"
     Repo.update_all(from(r in RequestRecord, where: r.id == ^first_id), set: [completed_at: nil])
-    assert {:ok, %{candidates: [tied]}} = detect(scope, f)
+    assert {:ok, %{candidates: [tied]}} = detect(f)
     assert tied.anchor_direction == "input"
     assert tied.group_key == candidate.group_key
   end
 
-  test "a future output cannot anchor an earlier input occurrence", %{scope: scope} do
+  test "a future output cannot anchor an earlier input occurrence" do
     f = EfficiencyFixtures.seed()
     call = Repo.one!(ToolCall)
     first_id = hd(f.ids)
@@ -260,12 +246,10 @@ defmodule Ixway.Efficiency.DetectorTest do
       set: [completed_at: DateTime.add(f.until, 10)]
     )
 
-    assert {:ok, %{candidates: []}} = detect(scope, f)
+    assert {:ok, %{candidates: []}} = detect(f)
   end
 
-  test "the earliest eligible anchor uses observation clocks across input and output copies", %{
-    scope: scope
-  } do
+  test "the earliest eligible anchor uses observation clocks across input and output copies" do
     f = EfficiencyFixtures.seed()
     first = Repo.get!(RequestRecord, hd(f.ids))
     call = Repo.one!(ToolCall)
@@ -277,16 +261,14 @@ defmodule Ixway.Efficiency.DetectorTest do
     copy_use_to_output(late.id, call.use_block_hash, first.id)
     copy_use_to_output(early.id, call.use_block_hash, first.id)
 
-    assert {:ok, %{candidates: [candidate]}} = detect(scope, f)
+    assert {:ok, %{candidates: [candidate]}} = detect(f)
     assert candidate.anchor_request_id == early.id
     assert candidate.anchor_direction == "output"
     assert candidate.provenance["first_seen_clock"] == "response_completed"
     assert candidate.metrics["distinct_input_requests"] == 4
   end
 
-  test "sanitized captured traffic establishes actual replay with its measured threshold", %{
-    scope: scope
-  } do
+  test "sanitized captured traffic establishes actual replay with its measured threshold" do
     {:ok, project} =
       Ixway.Execution.create_project(%{name: "Corpus", slug: "corpus-#{Ecto.UUID.generate()}"})
 
@@ -301,7 +283,7 @@ defmodule Ixway.Efficiency.DetectorTest do
     end)
 
     assert {:ok, snapshot} =
-             Detector.detect(scope, project.id,
+             Detector.detect(project.id,
                since: now,
                until: DateTime.add(now, 60),
                min_input_requests: 2
@@ -317,8 +299,8 @@ defmodule Ixway.Efficiency.DetectorTest do
            )
   end
 
-  defp detect(scope, f, opts \\ []) do
-    Detector.detect(scope, f.project.id, Keyword.merge([since: f.since, until: f.until], opts))
+  defp detect(f, opts \\ []) do
+    Detector.detect(f.project.id, Keyword.merge([since: f.since, until: f.until], opts))
   end
 
   defp output_carrier(source, requested_offset, completed_offset) do

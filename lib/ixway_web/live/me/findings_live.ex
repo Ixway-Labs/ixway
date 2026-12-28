@@ -1,13 +1,15 @@
 defmodule IxwayWeb.Me.FindingsLive do
   @moduledoc """
-  Personal › Findings: the large tool results my sessions carried forward,
-  by tool and by day, then each finding with its size and re-send figures.
+  Personal › Findings: what Ixway found in my own work, of every finding type,
+  by type and by day, then each finding with its figures.
 
-  Reads `Ixway.Efficiency` through `Ixway.MyUsage.findings_overview/1`, which
+  Reads `Ixway.Efficiency` through `Ixway.MyUsage.findings_overview/2`, which
   narrows to recommendations about my own custody even for a caller who may
-  read deployment-wide. The window is the Personal picker's (7d by default);
-  one reaching past the thirty retained days reads the default instead. Reviewing stays on the Efficiency page; this one is
-  read-only.
+  read deployment-wide. My own findings show under every `insights.*` setting
+  (ADR-0305); organization roll-ups never appear here. The window is the
+  Personal picker's (7d by default); one reaching past the thirty retained days
+  reads those thirty days. Reviewing happens on each finding's own page; this
+  one is read-only.
   """
   use IxwayWeb, :live_view
 
@@ -49,10 +51,7 @@ defmodule IxwayWeb.Me.FindingsLive do
   @impl true
   def handle_async(:read, result, socket), do: {:noreply, AsyncRead.landed(result, socket)}
 
-  # The window in the URL, or the default 7d when it reaches past the thirty
-  # retained days a findings read can answer.
-  defp window(params),
-    do: FindingsOverview.retained(Shared.report_window(params), Shared.report_window(%{}))
+  defp window(params), do: params |> Shared.report_window() |> Shared.findings_window()
 
   defp selected_types(params, labels) do
     params["type"]

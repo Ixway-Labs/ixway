@@ -1,6 +1,7 @@
 defmodule Ixway.Operator.Settings do
   alias Ixway.Billing.Authority
   alias Ixway.Economics.Tariffs
+  alias Ixway.Efficiency.Purge
   alias Ixway.Intelligence.{Assignments, Connections}
   alias Ixway.MCP.Tokens
   alias Ixway.Observe.Extract.DecisionConfig
@@ -335,6 +336,7 @@ defmodule Ixway.Operator.Settings do
 
         record_browser_session_policy(key)
         retire_disabled_mcp_oauth(key)
+        purge_detection(key)
 
         Repo.insert!(%SettingChange{
           correlation_id: Ixway.Commands.correlation_id(),
@@ -430,6 +432,14 @@ defmodule Ixway.Operator.Settings do
 
     :ok
   end
+
+  # Turning detection off deletes its stored results in the same commit's wake.
+  defp purge_detection("efficiency.detection" = key) do
+    if current_resolution(key).value == "off", do: Purge.request()
+    :ok
+  end
+
+  defp purge_detection(_key), do: :ok
 
   defp retire_disabled_mcp_oauth(@control_mcp_oauth_key) do
     if not control_mcp_oauth_enabled?(), do: Tokens.revoke_oauth_grants()
@@ -647,6 +657,7 @@ defmodule Ixway.Operator.Settings do
     "audit" => :configure_privacy,
     "retention" => :configure_privacy,
     "outputs" => :configure_privacy,
+    "efficiency" => :configure_privacy,
     "insights" => :configure_privacy,
     "pricing" => :configure_pricing,
     "gateway" => :configure_gateway,
@@ -797,6 +808,7 @@ defmodule Ixway.Operator.Settings do
           Repo.delete!(setting)
           record_browser_session_policy(key)
           retire_disabled_mcp_oauth(key)
+          purge_detection(key)
 
           Repo.insert!(%SettingChange{
             correlation_id: Ixway.Commands.correlation_id(),

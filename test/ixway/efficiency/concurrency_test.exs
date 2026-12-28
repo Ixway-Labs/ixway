@@ -319,6 +319,10 @@ defmodule Ixway.Efficiency.ConcurrencyTest do
       Repo.query!("SELECT pg_advisory_xact_lock($1)", [BlockStore.references_lock()])
 
       Repo.delete_all(
+        from a in AccessAudit, where: fragment("?->>'project_id'", a.metadata) == ^project
+      )
+
+      Repo.delete_all(
         from j in Oban.Job,
           where:
             fragment("?->>'project_id'", j.args) == ^project or
