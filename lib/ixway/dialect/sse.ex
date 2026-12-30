@@ -12,20 +12,18 @@ defmodule Ixway.Dialect.SSE do
   @type event :: %{event: String.t() | nil, data: binary()}
   @type json_event :: %{event: String.t() | nil, json: map() | nil, data: binary()}
 
-  # Every spelling of `\r?\n\r?\n` (and `\r?\n` below), written out so the
-  # split runs on `:binary.split/3` instead of a regex — measurably cheaper on
-  # multi-MB captured bodies. `:binary.split/3` picks the leftmost
-  # match and, on a tie, the longest, which is exactly what the greedy regex
-  # matched.
-  @event_separators ["\r\n\r\n", "\r\n\n", "\n\r\n", "\n\n"]
-  @line_separators ["\r\n", "\n"]
+  # SSE accepts CRLF, LF, and bare CR. A blank line is two line endings,
+  # consuming CRLF as one ending. Binary splitting takes the longest match
+  # at a position, so an ending that includes CRLF wins over its prefix.
+  @event_separators ["\r\n\r\n", "\r\n\n", "\r\n\r", "\r\r\n", "\r\r", "\n\r\n", "\n\n", "\n\r"]
+  @line_separators ["\r\n", "\n", "\r"]
 
   @doc "Return a bounded tail starting at an event boundary."
   @spec event_tail(binary(), pos_integer()) :: binary()
   def event_tail(bytes, limit) when byte_size(bytes) <= limit, do: bytes
 
   def event_tail(bytes, limit) do
-    # Include the three bytes that can end an LF/CRLF blank line at the cutoff.
+    # Look back for a blank line of up to four bytes that straddles the cutoff.
     # A line break alone could split a multiline data field into a new event.
     start = max(byte_size(bytes) - limit - 3, 0)
     scope = {start, byte_size(bytes) - start}

@@ -415,15 +415,11 @@ defmodule Ixway.Observe.Redactor do
   end
 
   # A reader joins an event's `data:` fields with newlines and ignores a line
-  # without a field name, so each line of the data needs its own field. A value
-  # that ends in a bare carriage return would merge with a plain newline into
-  # one CRLF; ending the frame's lines with CRLF keeps the two apart.
+  # without a field name, so each line of the decoded data needs its own field.
   defp frame(event, data) do
     fields = data |> String.split("\n") |> Enum.map(&"data: #{&1}")
     fields = if event, do: ["event: #{event}" | fields], else: fields
-    line_end = if Enum.any?(fields, &String.contains?(&1, "\r")), do: "\r\n", else: "\n"
-
-    Enum.map_join(fields, &(&1 <> line_end)) <> line_end
+    Enum.join(fields, "\n") <> "\n\n"
   end
 
   defp weave(<<>>, _filler, acc), do: acc
