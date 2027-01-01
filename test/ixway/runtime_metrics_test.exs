@@ -62,7 +62,6 @@ defmodule Ixway.RuntimeMetricsTest do
 
       send(server, :sample)
       assert {:error, :runtime_metrics_unavailable} = RuntimeMetrics.status(server)
-      GenServer.stop(server)
     end
   end
 
@@ -125,53 +124,49 @@ defmodule Ixway.RuntimeMetricsTest do
   end
 
   defp sampler do
-    now = 1_790_000_000_000
-
-    {:ok, clock} =
-      Agent.start_link(fn ->
-        %{
-          at: now,
-          tick: 0,
-          failed: false,
-          metrics: %{
-            cpu_usec: 0,
-            memory_bytes: 0,
-            streams: 0,
-            run_queue: 0,
-            observation_backlog: 0,
-            job_backlog: 1
-          }
-        }
-      end)
-
+    clock = start_supervised!({Agent, &initial_clock/0}, id: make_ref(), restart: :temporary)
     boot = Ecto.UUID.generate()
 
-    {:ok, server} =
-      RuntimeMetrics.start_link(
-        enabled: true,
-        name: nil,
-        cpu_budget_millis: 250,
-        memory_budget_bytes: 1_073_741_824,
-        profile_id: "250m-1GiB",
-        interval_ms: 3_600_000,
-        boot: fn -> boot end,
-        wall: fn -> Agent.get(clock, & &1.at) end,
-        monotonic: fn -> Agent.get(clock, & &1.tick) end,
-        probe: fn ->
-          Agent.get(clock, fn state ->
-            if state.failed, do: {:error, :unavailable}, else: {:ok, state.metrics}
-          end)
-        end
-      )
+    opts = [
+      enabled: true,
+      name: nil,
+      cpu_budget_millis: 250,
+      memory_budget_bytes: 1_073_741_824,
+      profile_id: "250m-1GiB",
+      interval_ms: 3_600_000,
+      boot: fn -> boot end,
+      wall: fn -> Agent.get(clock, & &1.at) end,
+      monotonic: fn -> Agent.get(clock, & &1.tick) end,
+      probe: fn ->
+        Agent.get(clock, fn state ->
+          if state.failed, do: {:error, :unavailable}, else: {:ok, state.metrics}
+        end)
+      end
+    ]
 
-    RuntimeMetrics.status(server)
+    server = start_supervised!({RuntimeMetrics, opts}, id: make_ref(), restart: :temporary)
 
-    on_exit(fn ->
-      if Process.alive?(server), do: GenServer.stop(server)
-      if Process.alive?(clock), do: Agent.stop(clock)
-    end)
+    # Tests feed the counters directly. Detach the global handler after the
+    # initial sample so it cannot outlive the supervised sampler.
+    :ok = :telemetry.detach(:sys.get_state(server).handler)
 
     {server, clock, boot}
+  end
+
+  defp initial_clock do
+    %{
+      at: 1_790_000_000_000,
+      tick: 0,
+      failed: false,
+      metrics: %{
+        cpu_usec: 0,
+        memory_bytes: 0,
+        streams: 0,
+        run_queue: 0,
+        observation_backlog: 0,
+        job_backlog: 1
+      }
+    }
   end
 
   defp advance(clock, ms, metrics),
