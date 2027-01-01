@@ -92,19 +92,21 @@ defmodule Ixway.Dialect.SSETest do
     end
 
     test "splits on every CR/LF spelling of a blank line, including mixed ones" do
-      # LF+CRLF and CRLF+LF are what a proxy that re-chunks a capture can
-      # produce; the old regex split (`\r?\n\r?\n`) accepted them and the
-      # binary splitter must keep doing so.
-      assert SSE.parse("data: a\n\r\ndata: b\r\n\ndata: c\r\n\r\ndata: d\n\n") == [
-               %{event: nil, data: "a"},
-               %{event: nil, data: "b"},
-               %{event: nil, data: "c"},
-               %{event: nil, data: "d"}
-             ]
+      for first <- ["\r\n", "\n", "\r"],
+          second <- ["\r\n", "\n", "\r"],
+          first <> second != "\r\n" do
+        assert SSE.parse("data: a" <> first <> second <> "data: b\n\n") == [
+                 %{event: nil, data: "a"},
+                 %{event: nil, data: "b"}
+               ]
+      end
     end
 
-    test "a lone CR splits neither a line nor an event" do
-      assert SSE.parse("data: pay\rload\n\n") == [%{event: nil, data: "pay\rload"}]
+    test "bare CR and CRLF both join data lines inside a single event" do
+      for newline <- ["\r", "\r\n"] do
+        stream = "data: first" <> newline <> "data: second\r\r"
+        assert SSE.parse(stream) == [%{event: nil, data: "first\nsecond"}]
+      end
     end
   end
 

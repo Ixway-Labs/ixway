@@ -228,14 +228,14 @@ defmodule Ixway.Observe.Extract.DigestTest do
       # binary_id, so a digest that survives reset/re-derive byte-identical
       # proves no id, timestamp, or unordered iteration leaked in.
       TreeCorpus.seed_and_derive(store_content: true)
-      first = digests_by_boundary_identity()
+      first = turn_digests()
+      assert length(first) == 8
 
       session_id = Repo.one!(from s in Ixway.Observe.Session, select: type(s.id, Ecto.UUID))
       :ok = Accretion.reset(session_id)
       rederive_all()
 
-      assert digests_by_boundary_identity() == first
-      assert map_size(first) > 0
+      assert turn_digests() == first
     end
   end
 
@@ -343,11 +343,19 @@ defmodule Ixway.Observe.Extract.DigestTest do
     end
   end
 
-  defp digests_by_boundary_identity do
+  # A cancelled turn and its resend share a boundary identity but have different
+  # continuations. The original requests survive reset, so order by request and
+  # message position to compare both turns without relying on regenerated IDs.
+  defp turn_digests do
     boundaries =
-      Repo.all(from m in Message, where: m.turn_boundary, select: {m.identity, m.turn_id})
+      Repo.all(
+        from m in Message,
+          where: m.turn_boundary,
+          order_by: [m.first_request_id, m.seq],
+          select: {m.identity, m.turn_id}
+      )
 
-    for {identity, turn_id} <- boundaries, into: %{} do
+    for {identity, turn_id} <- boundaries do
       {:ok, messages} = Digest.load_turn(turn_id)
       {identity, Digest.build(messages)}
     end

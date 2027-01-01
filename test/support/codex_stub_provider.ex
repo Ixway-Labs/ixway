@@ -68,6 +68,9 @@ defmodule Ixway.CodexStubProvider do
   @error_429 ~s({"error":{"message":"Rate limit reached.",) <>
                ~s("type":"rate_limit_error","param":null,"code":"rate_limit_exceeded"}})
 
+  @doc "The successful stream framed with bare CR line endings."
+  def bare_cr_stream_chunks, do: Enum.map(@stream_chunks, &String.replace(&1, "\n", "\r"))
+
   @doc "A free-form Codex exec call, including its namespace and literal program."
   def custom_stream_chunks do
     item = %{
@@ -144,6 +147,7 @@ defmodule Ixway.CodexStubProvider do
   end
 
   defp respond(conn, "happy-stream"), do: stream(conn, @stream_chunks)
+  defp respond(conn, "bare-cr-stream"), do: stream(conn, bare_cr_stream_chunks())
   defp respond(conn, "custom-stream"), do: stream(conn, custom_stream_chunks())
 
   defp respond(conn, "failed-stream") do

@@ -54,7 +54,7 @@ defmodule Ixway.Egress.StreamEndTest do
     end
 
     test "a tail starting inside a multiline event preserves its data boundaries" do
-      for newline <- ["\n", "\r\n"] do
+      for newline <- ["\n", "\r\n", "\r"] do
         first = "data: " <> String.duplicate("x", 3_000) <> newline
         sentinel = "data: [DONE]" <> newline <> newline
 
@@ -87,6 +87,12 @@ defmodule Ixway.Egress.StreamEndTest do
 
       assert StreamEnd.error_event?(:openai_chat, ~s(data: {"error":{"message":"x"}}\n\n))
       refute StreamEnd.error_event?(:openai_chat, ~s(data: {"choices":[]}\n\n))
+    end
+
+    test "bare CR terminates an error event only after its blank line" do
+      error = ~s(event: error\rdata: {"type":"error"}\r)
+      refute StreamEnd.error_event?(:responses, error)
+      assert StreamEnd.error_event?(:responses, error <> "\r")
     end
   end
 

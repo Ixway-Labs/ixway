@@ -159,6 +159,20 @@ defmodule IxwayWeb.Plugs.GatewayCodexIngressTest do
 
       refute settled(thread).interrupted
     end
+
+    test "relays a completed bare-CR event stream without appending an error", %{token: token} do
+      swap_backend_to(CodexStubProvider.start(always: "bare-cr-stream"))
+
+      thread = "codex-bare-cr-#{System.unique_integer([:positive])}"
+      conn = responses(token, @model, stream: true, thread: thread)
+
+      assert conn.status == 200
+      assert conn.resp_body == IO.iodata_to_binary(CodexStubProvider.bare_cr_stream_chunks())
+
+      record = settled(thread)
+      refute record.interrupted
+      assert record.usage["output_tokens"] == 40
+    end
   end
 
   describe "settlement records what Codex actually spent" do

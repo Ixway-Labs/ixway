@@ -116,17 +116,15 @@ defmodule Ixway.Observe.RedactorTest do
     test "every length keeps its size, whitespace and identity, and differs between exports" do
       other = String.duplicate("x", 32)
 
-      for size <- [16, 31, 32, 33, 63, 64, 65, 4_097] do
-        body = "a \t\r\nb-" |> String.duplicate(size) |> binary_part(0, size)
+      for {redact, sample} <- [{&Redactor.text/2, "a \t\r\nb-"}, {&redacted_event/2, "a \t\nb-"}],
+          size <- [16, 31, 32, 33, 63, 64, 65, 4_097] do
+        body = sample |> String.duplicate(size) |> binary_part(0, size)
+        redacted = redact.(body, @key)
 
-        for redact <- [&Redactor.text/2, &redacted_event/2] do
-          redacted = redact.(body, @key)
-
-          assert byte_size(redacted) == size
-          assert blanks(redacted) == blanks(body)
-          assert redacted == redact.(body, @key)
-          refute redacted == redact.(body, other)
-        end
+        assert byte_size(redacted) == size
+        assert blanks(redacted) == blanks(body)
+        assert redacted == redact.(body, @key)
+        refute redacted == redact.(body, other)
       end
     end
 
@@ -538,8 +536,8 @@ defmodule Ixway.Observe.RedactorTest do
             {"blank at each end", "data:\ndata: middle\ndata:\n\n", [{nil, "\nmiddle\n"}]},
             {"only an empty line", "data:\n\n", [{nil, ""}]},
             {"leading spaces", "data:   first\ndata:\tsecond\n\n", [{nil, "  first\n\tsecond"}]},
-            {"bare carriage returns", "data: a\rb\r\r\ndata: c\r\r\n\r\n",
-             [{nil, "a\rb\r\nc\r"}]},
+            {"bare carriage returns", "data: first\rdata:\rdata: third\r\rdata: [DONE]\r\r",
+             [{nil, "first\n\nthird"}, {nil, "[DONE]"}]},
             {"named, then the terminator",
              "event: ping\ndata: first\ndata: second\n\ndata: [DONE]\n\n",
              [{"ping", "first\nsecond"}, {nil, "[DONE]"}]}
