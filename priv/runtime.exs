@@ -341,6 +341,21 @@ end
 
 config :ixway, IxwayWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+if System.get_env("IXWAY_EXPERIMENT_ROADRUNNER") == "true" do
+  config :ixway, IxwayWeb.Endpoint, adapter: Roadrunner.PhoenixAdapter
+
+  if config_env() == :prod do
+    # Match Bandit's dual-stack binding on the production IPv6 wildcard.
+    config :ixway, IxwayWeb.Endpoint, http: [roadrunner: %{ipv6_v6only: false}]
+  end
+else
+  # Ixway.Drain gives in-flight requests their grace period before the endpoint
+  # stops. Do not add a second grace period for each Thousand Island acceptor
+  # after that deadline (ADR-0176).
+  config :ixway, IxwayWeb.Endpoint,
+    http: [thousand_island_options: [shutdown_timeout: :brutal_kill]]
+end
+
 # Graceful shutdown (ADR-0176): how long a stopping node waits for its
 # in-flight gateway requests while readiness answers 503 `draining`. Keep it
 # below the orchestrator's termination grace minus any preStop sleep, with a

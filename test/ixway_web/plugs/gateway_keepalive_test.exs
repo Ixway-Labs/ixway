@@ -16,19 +16,22 @@ defmodule IxwayWeb.Plugs.GatewayKeepaliveTest do
   JSON parsed as a request line.
 
   `Plug.Test` cannot see any of this — its adapter has no socket — so these
-  tests drive Bandit over a real loopback connection and send a second
-  request on the same socket after the refusal.
+  tests drive the Phoenix HTTP adapters over real loopback connections and
+  send a second request on the same socket after the refusal.
   """
 
-  use Ixway.DataCase, async: false
+  use Ixway.DataCase,
+    async: false,
+    parameterize: [%{server: :bandit}, %{server: :roadrunner}]
 
   alias Ixway.Bench.StubProvider
   alias Ixway.Gateway.{Keys, RateLimit, Registry}
   alias Ixway.Observe
+  alias IxwayWeb.Endpoint
 
   @model "claude-keepalive-test"
 
-  setup do
+  setup %{server: server} do
     on_exit(fn -> Observe.sync() end)
 
     original = Application.get_env(:ixway, Ixway.Gateway)
@@ -57,18 +60,28 @@ defmodule IxwayWeb.Plugs.GatewayKeepaliveTest do
       Registry.reload()
     end)
 
-    pid =
-      start_supervised!(
-        {Bandit, plug: IxwayWeb.Plugs.Gateway, scheme: :http, ip: :loopback, port: 0},
-        id: make_ref()
-      )
-
-    {:ok, {_ip, port}} = ThousandIsland.listener_info(pid)
+    port = start_listener(server)
     {:ok, socket} = connect(port)
     on_exit(fn -> :gen_tcp.close(socket) end)
 
-    %{socket: socket}
+    %{port: port, socket: socket}
   end
+
+  defp start_listener(:bandit) do
+    [spec] = Bandit.PhoenixAdapter.child_specs(Endpoint, listener_options())
+    pid = start_supervised!(spec)
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(pid)
+    port
+  end
+
+  defp start_listener(:roadrunner) do
+    [spec] = Roadrunner.PhoenixAdapter.child_specs(Endpoint, listener_options())
+    start_supervised!(spec)
+    {:ok, {_ip, port}} = Roadrunner.PhoenixAdapter.server_info(Endpoint, :http)
+    port
+  end
+
+  defp listener_options, do: [otp_app: :ixway, http: [ip: {127, 0, 0, 1}, port: 0]]
 
   defp mint!(attrs) do
     {:ok, _key, token} =
@@ -123,7 +136,7 @@ defmodule IxwayWeb.Plugs.GatewayKeepaliveTest do
     post(socket, token, "/v1/messages", body(%{}))
     {400, headers, refusal, <<>>} = recv_response(socket)
     assert Jason.decode!(refusal)["error"]["message"] =~ "missing model field"
-    refute Map.has_key?(headers, "connection")
+    refute headers["connection"] == "close"
 
     # The next request on the same socket must be answered, not eaten by a
     # drain of a body that was already consumed.
@@ -152,6 +165,8 @@ defmodule IxwayWeb.Plugs.GatewayKeepaliveTest do
   end
 
   test "a per-key rate refusal keeps the connection usable for the next request", %{
+    server: server,
+    port: port,
     socket: socket
   } do
     token = mint!(%{rpm_limit: 1})
@@ -159,13 +174,33 @@ defmodule IxwayWeb.Plugs.GatewayKeepaliveTest do
     # The first request is proxied; the second is the minute's 429 — the
     # refusal one benchmark run answered 286 times, each on a stale conn.
     post(socket, token, "/v1/messages", body(%{"model" => @model}))
-    {200, _headers, _relayed, <<>>} = recv_response(socket)
+    {200, headers, _relayed, <<>>} = recv_response(socket)
+    socket = next_socket(server, socket, port, headers)
 
     post(socket, token, "/v1/messages", body(%{"model" => @model}))
     {429, headers, refusal, <<>>} = recv_response(socket)
     assert Jason.decode!(refusal)["error"]["type"] == "rate_limit_error"
     assert Map.has_key?(headers, "retry-after")
-    refute Map.has_key?(headers, "connection")
+    refute headers["connection"] == "close"
+
+    get_models(socket, token)
+    {200, _headers, models, _rest} = recv_response(socket)
+    assert Jason.decode!(models)["object"] == "list"
+  end
+
+  test "a streamed response preserves the upstream SSE and follows the adapter's reuse policy", %{
+    server: server,
+    port: port,
+    socket: socket
+  } do
+    token = mint!(%{})
+    post(socket, token, "/v1/messages", body(%{"model" => @model, "stream" => true}))
+
+    {200, %{"content-type" => "text/event-stream" <> _} = headers, response, <<>>} =
+      recv_response(socket)
+
+    assert response == StubProvider.happy_sse()
+    socket = next_socket(server, socket, port, headers)
 
     get_models(socket, token)
     {200, _headers, models, _rest} = recv_response(socket)
@@ -187,6 +222,22 @@ defmodule IxwayWeb.Plugs.GatewayKeepaliveTest do
     {429, headers, refusal, <<>>} = recv_response(socket)
     assert Map.has_key?(headers, "retry-after")
     assert Jason.decode!(refusal)["error"]["type"] == "rate_limit_error"
+  end
+
+  @recv_deadline_ms 2_000
+
+  defp next_socket(:bandit, socket, _port, headers) do
+    refute headers["connection"] == "close"
+    socket
+  end
+
+  # Roadrunner 0.18 closes HTTP/1.1 connections after chunked responses.
+  defp next_socket(:roadrunner, socket, port, headers) do
+    assert headers["connection"] == "close"
+    assert {:error, :closed} = :gen_tcp.recv(socket, 0, @recv_deadline_ms)
+    {:ok, next} = connect(port)
+    on_exit(fn -> :gen_tcp.close(next) end)
+    next
   end
 
   defp connect(port),
