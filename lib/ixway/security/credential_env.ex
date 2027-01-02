@@ -32,7 +32,7 @@ defmodule Ixway.Security.CredentialEnv do
   # Individually reserved bootstrap and deployment variables.
   @reserved_exact MapSet.new(~w(
     SECRET_KEY_BASE DATABASE_URL QUERY_DATABASE_URL PGPASSWORD POSTGRES_PASSWORD IXWAY_COMPOSE_DB_PASSWORD
-    MAILER_API_KEY IXWAY_API_KEY IXWAY_CLOUD_ORIGIN
+    MAILER_API_KEY IXWAY_API_KEY IXWAY_CLOUD_ORIGIN IXWAY_EXPERIMENT_ROADRUNNER
   ))
 
   # Everything the release and runtime configuration read as Ixway's own.

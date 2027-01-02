@@ -178,6 +178,7 @@ defmodule Ixway.MixProject do
        ref: "ad0a042446ac3197530ad071729ca16b3a41cdf5",
        override: true},
       {:bandit, "~> 1.14"},
+      {:roadrunner_plug, "0.4.5"},
 
       # Observation plane: Broadway parallelizes settlement preparation while
       # the chain writer stays single (see Ixway.Observe.Pipeline).

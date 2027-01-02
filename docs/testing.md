@@ -179,6 +179,18 @@ a recurring slowdown, capture the input shape in a bounded synthetic fixture
 and update the [benchmark harness feedback mapping](local-benchmarks.md#feed-a-benchmark-harness-finding-back-into-ixway)
 so the next report selects that case.
 
+### Comparing Phoenix HTTP adapters
+
+Start a disposable release with `IXWAY_EXPERIMENT_ROADRUNNER=true` to serve the
+Phoenix endpoint through Roadrunner. Omit the variable for the Bandit control.
+Use the same release build, workload, runtime limits and synthetic upstream
+for both arms. Start each run with a fresh database and report throughput,
+latency, stream completion and settlement together. `mix bench.overhead`
+hosts the gateway plug directly on Bandit, so use the running Phoenix endpoint
+for this comparison. Roadrunner 0.18 closes HTTP/1.1 connections after
+chunked responses. Keep connection reuse enabled on the load client so the
+comparison includes the new connections this behavior requires.
+
 ### Gateway and routing benchmarks
 
 The gated benchmarks below are maintainer tooling. Public guides describe

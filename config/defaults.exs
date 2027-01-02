@@ -393,14 +393,6 @@ config :ixway, Ixway.Observe.Retention,
 config :ixway, IxwayWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
-  # A stopping node gives its in-flight requests their time in `Ixway.Drain`,
-  # before the endpoint stops; a connection still busy when it does has
-  # outlived the drain deadline. Thousand Island would otherwise wait its
-  # `shutdown_timeout` (15s) for those once *per acceptor*, one acceptor after
-  # another — three streams held a stopping release for 37s — so the
-  # endpoint's own grace is none at all (ADR-0176). Deep-merged with the
-  # `http:` options the environment files set.
-  http: [thousand_island_options: [shutdown_timeout: :brutal_kill]],
   render_errors: [
     formats: [html: IxwayWeb.ErrorHTML, json: IxwayWeb.ErrorJSON],
     layout: false
