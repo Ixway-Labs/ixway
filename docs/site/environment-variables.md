@@ -34,6 +34,7 @@ column says when:
 | `SECRET_KEY_BASE` | none (required) | Signs browser sessions and cookies. Use a random value of at least 64 characters, kept out of source control. Also the root of encrypted values written before `IXWAY_ENCRYPTION_KEYS` existed. | Boot |
 | `PHX_SERVER` | unset (the image sets `true`) | Starts the HTTP listener. Any value turns it on, including `false`; unset it to run a release without serving. | Boot |
 | `PORT` | `4000` | Listen port. The listener binds every interface. | Boot |
+| `IXWAY_EXPERIMENT_ROADRUNNER` | unset | `true` selects Roadrunner for a disposable adapter comparison. Bandit is the default. | Boot |
 | `IXWAY_PUBLIC_URL` | `https://PHX_HOST` | Origin (scheme, host, optional port) of every generated link: sign-in and invite links, harness base URLs. Use HTTPS except on loopback; any other plain-HTTP origin draws a boot warning. A path, query or credentials stop the release at boot. See [Public origin and HTTPS](deployment.md#public-origin-and-https). | Boot |
 | `IXWAY_CLAUDE_SUBSCRIPTION_MODELS` | unset | Comma-separated Anthropic model IDs for the dedicated [Claude subscription relay](claude-subscription-relay.md). An empty list disables the endpoint. | Boot |
 | `IXWAY_CLAUDE_SUBSCRIPTION_RAW_CAPTURE` | `false` | Allows the relay to retain raw captures when the global and key settings also allow it. | Boot |
