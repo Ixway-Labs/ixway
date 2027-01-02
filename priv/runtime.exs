@@ -342,12 +342,16 @@ end
 config :ixway, IxwayWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
 if System.get_env("IXWAY_EXPERIMENT_ROADRUNNER") == "true" do
-  config :ixway, IxwayWeb.Endpoint, adapter: Roadrunner.PhoenixAdapter
+  # Roadrunner defaults to HTTP/1.1. Match Bandit's HTTP/2 support and
+  # dual-stack binding on the production IPv6 wildcard.
+  roadrunner = %{protocols: [:http1, :http2]}
 
-  if config_env() == :prod do
-    # Match Bandit's dual-stack binding on the production IPv6 wildcard.
-    config :ixway, IxwayWeb.Endpoint, http: [roadrunner: %{ipv6_v6only: false}]
-  end
+  roadrunner =
+    if config_env() == :prod, do: Map.put(roadrunner, :ipv6_v6only, false), else: roadrunner
+
+  config :ixway, IxwayWeb.Endpoint,
+    adapter: Roadrunner.PhoenixAdapter,
+    http: [roadrunner: roadrunner]
 else
   # Ixway.Drain gives in-flight requests their grace period before the endpoint
   # stops. Do not add a second grace period for each Thousand Island acceptor
